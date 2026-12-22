@@ -1,12 +1,45 @@
 /**
- * 交互式 SVG 数学图象实验室组件（零依赖、离线可用、支持浅色/深色护眼主题）
- * 支持 7 个高中核心交互预设：quadratic / hook / exp_log / unitcircle / circle / conic / derivative
+ * 交互式 SVG 数学图象实验室（v3.0.0：7 个动态实验 + Brilliant 式动手调参过关挑战）
  */
 
-import { renderTex } from '../math-render.js';
+import { renderRichText, renderTex } from '../math-render.js';
+import { store } from '../store.js';
+import { icon } from './icons.js';
+import { burstConfetti, sfx } from './sfx.js';
 
 const W = 340;
 const H = 240;
+
+const MISSIONS = {
+  quadratic: {
+    goalText: '挑战：拖动滑杆让抛物线与 $x$ 轴**相切**（$|\\Delta| \\le 0.3$ 且 $a \\ne 0$）',
+    check: (P) => Math.abs(P.a) >= 0.15 && Math.abs(P.b * P.b - 4 * P.a * P.c) <= 0.3
+  },
+  hook: {
+    goalText: '挑战：拖动 $k$ 让正半轴最小值恰好等于 **$4$**',
+    check: (P) => Math.abs(P.k - 4) <= 0.15
+  },
+  exp_log: {
+    goalText: '挑战：拖动底数 $a$ 让指数与对数函数同时变为**单调递减**',
+    check: (P) => P.a >= 0.2 && P.a <= 0.85
+  },
+  unitcircle: {
+    goalText: '挑战：拖动角 $\\theta$ 找到使 **$\\sin\\theta \\approx 0.50$** 的位置（$30^\\circ$ 或 $150^\\circ$）',
+    check: (P) => Math.abs(Math.sin(P.theta) - 0.5) <= 0.045
+  },
+  circle: {
+    goalText: '挑战：把圆心移到第一象限，调出半径 **$r = 3.0$** 的圆',
+    check: (P) => P.a > 0 && P.b > 0 && Math.abs(P.r - 3) <= 0.1
+  },
+  conic: {
+    goalText: '挑战：拖动离心率 $e$ 把图形变成**双曲线**（$e \\ge 1.35$）',
+    check: (P) => P.e >= 1.35
+  },
+  derivative: {
+    goalText: '挑战：拖动 $a$ 让 $f(x)$ 的非零极值点恰好落在 **$x = 2$** 处',
+    check: (P) => Math.abs(P.a + 3) <= 0.12
+  }
+};
 
 function mk(tag, attrs = {}) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -59,11 +92,7 @@ function buildPath(fn, xr, yr, X, Y, steps = 320) {
   for (let i = 0; i <= steps; i++) {
     const x = xr[0] + ((xr[1] - xr[0]) * i) / steps;
     let y;
-    try {
-      y = fn(x);
-    } catch {
-      y = NaN;
-    }
+    try { y = fn(x); } catch { y = NaN; }
     const valid = Number.isFinite(y) && y >= yr[0] - yPad && y <= yr[1] + yPad;
     const jumped = prevY !== null && Math.abs(y - prevY) > (yr[1] - yr[0]) * 0.9;
     if (valid && !jumped) {
@@ -96,9 +125,7 @@ function createSliderRow(param, onChange) {
   const val = document.createElement('b');
   val.className = 'plot-slider-val';
   const digits = param.fd ?? (param.step >= 1 ? 0 : 1);
-  const updateText = () => {
-    val.textContent = Number(input.value).toFixed(digits);
-  };
+  const updateText = () => { val.textContent = Number(input.value).toFixed(digits); };
   input.addEventListener('input', () => {
     updateText();
     onChange(Number(input.value));
@@ -109,13 +136,46 @@ function createSliderRow(param, onChange) {
   return row;
 }
 
-function mountPlotPreset(container, cfg) {
+function createMissionBanner(preset) {
+  const m = MISSIONS[preset];
+  if (!m) return { el: null, evaluate: () => {} };
+  const el = document.createElement('div');
+  let clearedNow = Boolean(store.getState().labCleared?.[preset]);
+  const renderBanner = (hit) => {
+    el.className = `plot-mission ${clearedNow || hit ? 'cleared' : ''}`;
+    el.innerHTML = `
+      <span style="display:flex;align-items:center;gap:6px;">
+        ${icon(clearedNow || hit ? 'checkCircle' : 'target', 16)}
+        <span>${renderRichText(m.goalText)}</span>
+      </span>
+      <span class="badge ${clearedNow || hit ? 'badge-ok' : 'badge-primary'}">${clearedNow || hit ? '已通关' : '待解锁'}</span>
+    `;
+  };
+  renderBanner(false);
+  return {
+    el,
+    evaluate(state, userTriggered) {
+      if (!userTriggered) return;
+      const hit = m.check(state);
+      if (hit && !clearedNow) {
+        clearedNow = true;
+        store.markLabCleared(preset);
+        sfx.ko();
+        burstConfetti();
+        renderBanner(true);
+      }
+    }
+  };
+}
+
+function mountPlotPreset(container, preset, cfg) {
   const { xr, yr, params, curves, readout } = cfg;
+  const mission = createMissionBanner(preset);
+  if (mission.el) container.appendChild(mission.el);
+
   const { svg, X, Y } = createCoordinateSvg(xr, yr);
   const state = {};
-  params.forEach((p) => {
-    state[p.k] = p.v;
-  });
+  params.forEach((p) => { state[p.k] = p.v; });
 
   const paths = curves.map((c) => {
     const p = mk('path', {
@@ -132,21 +192,22 @@ function mountPlotPreset(container, cfg) {
   const readoutEl = document.createElement('div');
   readoutEl.className = 'plot-readout';
 
-  const redraw = () => {
+  const redraw = (userTriggered = false) => {
     paths.forEach(({ c, p }) => {
       p.setAttribute('d', buildPath((x) => c.fn(state, x), xr, yr, X, Y));
     });
     if (readout) readoutEl.innerHTML = readout(state);
+    mission.evaluate(state, userTriggered);
   };
 
-  redraw();
+  redraw(false);
   container.appendChild(svg);
   if (readout) container.appendChild(readoutEl);
   params.forEach((p) => {
     container.appendChild(
       createSliderRow(p, (v) => {
         state[p.k] = v;
-        redraw();
+        redraw(true);
       })
     );
   });
@@ -154,7 +215,7 @@ function mountPlotPreset(container, cfg) {
 
 const PRESETS = {
   quadratic(box) {
-    mountPlotPreset(box, {
+    mountPlotPreset(box, 'quadratic', {
       xr: [-5, 5],
       yr: [-5, 6],
       params: [
@@ -165,7 +226,7 @@ const PRESETS = {
       curves: [{ color: 'var(--primary)', fn: (P, x) => P.a * x * x + P.b * x + P.c }],
       readout: (P) => {
         if (Math.abs(P.a) < 0.05) {
-          return `${renderTex(`y = ${P.b.toFixed(1)}x + ${P.c.toFixed(1)}`, false)}（$a=0$ 退化为直线）`.replace('$a=0$', renderTex('a=0', false));
+          return `${renderTex(`y = ${P.b.toFixed(1)}x + ${P.c.toFixed(1)}`, false)}（${renderTex('a=0', false)} 退化为直线）`;
         }
         const axis = (-P.b / (2 * P.a)).toFixed(2);
         const delta = (P.b * P.b - 4 * P.a * P.c).toFixed(1);
@@ -176,7 +237,7 @@ const PRESETS = {
   },
 
   hook(box) {
-    mountPlotPreset(box, {
+    mountPlotPreset(box, 'hook', {
       xr: [-6, 6],
       yr: [-7, 7],
       params: [{ k: 'k', min: 0.5, max: 6, step: 0.5, v: 2, fd: 1 }],
@@ -190,7 +251,7 @@ const PRESETS = {
   },
 
   exp_log(box) {
-    mountPlotPreset(box, {
+    mountPlotPreset(box, 'exp_log', {
       xr: [-4, 6],
       yr: [-4, 6],
       params: [{ k: 'a', min: 0.2, max: 3.5, step: 0.1, v: 2, fd: 1 }],
@@ -200,14 +261,17 @@ const PRESETS = {
         { color: 'var(--plot-accent)', fn: (P, x) => (x <= 0.02 || Math.abs(P.a - 1) < 0.04 ? NaN : Math.log(x) / Math.log(P.a)) }
       ],
       readout: (P) => {
-        if (Math.abs(P.a - 1) < 0.04) return '注意：底数不能为 1（请把 $a$ 拖离 1）'.replace('$a$', renderTex('a', false));
+        if (Math.abs(P.a - 1) < 0.04) return `注意：底数不能为 1（请把 ${renderTex('a', false)} 拖离 1）`;
         const mono = P.a > 1 ? '均单调递增' : '均单调递减';
-        return `<span style="color:var(--primary)">━━</span> ${renderTex(`y=${P.a.toFixed(1)}^x`, false)} &nbsp; <span style="color:var(--plot-accent)">━━</span> ${renderTex(`y=\\log_{${P.a.toFixed(1)}}x`, false)}（${mono}，关于 ${renderTex('y=x', false)} 对称）`;
+        return `<span style="color:var(--primary)">━━</span> ${renderTex(`y=${P.a.toFixed(1)}^x`, false)} &nbsp; <span style="color:var(--plot-accent)">━━</span> ${renderTex(`y=\\log_{${P.a.toFixed(1)}}x`, false)}（${mono}）`;
       }
     });
   },
 
   unitcircle(box) {
+    const mission = createMissionBanner('unitcircle');
+    if (mission.el) box.appendChild(mission.el);
+
     const cx = 120;
     const cy = 112;
     const R = 86;
@@ -227,7 +291,7 @@ const PRESETS = {
     const cap = document.createElement('div');
     cap.className = 'plot-readout';
 
-    const draw = (th) => {
+    const draw = (th, userTriggered = false) => {
       const x = Math.cos(th);
       const y = Math.sin(th);
       const px = cx + R * x;
@@ -243,20 +307,21 @@ const PRESETS = {
       ang.textContent = `${(th / Math.PI).toFixed(2)}π rad`;
       const deg = Math.round((th / Math.PI) * 180);
       cap.innerHTML = `${renderTex(`\\theta=${deg}^\\circ`, false)} &nbsp; <span style="color:var(--primary)">${renderTex(`\\cos\\theta=${x.toFixed(2)}`, false)}</span> &nbsp; <span style="color:#D97706">${renderTex(`\\sin\\theta=${y.toFixed(2)}`, false)}</span>`;
+      mission.evaluate({ theta: th }, userTriggered);
     };
 
-    draw(1.05);
-    box.append(svg, cap, createSliderRow({ k: 'theta', tex: '\\theta', min: 0, max: 6.28, step: 0.02, v: 1.05, fd: 2 }, draw));
+    draw(1.15, false);
+    box.append(svg, cap, createSliderRow({ k: 'theta', tex: '\\theta', min: 0, max: 6.28, step: 0.02, v: 1.15, fd: 2 }, (v) => draw(v, true)));
   },
 
   circle(box) {
-    mountPlotPreset(box, {
+    mountPlotPreset(box, 'circle', {
       xr: [-6, 6],
       yr: [-5, 5],
       params: [
-        { k: 'a', min: -3, max: 3, step: 0.5, v: 1, fd: 1 },
+        { k: 'a', min: -3, max: 3, step: 0.5, v: -1, fd: 1 },
         { k: 'b', min: -3, max: 3, step: 0.5, v: 0.5, fd: 1 },
-        { k: 'r', min: 0.5, max: 4, step: 0.5, v: 2.5, fd: 1 }
+        { k: 'r', min: 0.5, max: 4, step: 0.5, v: 2, fd: 1 }
       ],
       curves: [
         {
@@ -279,6 +344,9 @@ const PRESETS = {
   },
 
   conic(box) {
+    const mission = createMissionBanner('conic');
+    if (mission.el) box.appendChild(mission.el);
+
     const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '圆锥曲线离心率交互图' });
     const grp = mk('g');
     const focus = mk('circle', { cx: 170, cy: 120, r: 4.5, fill: 'var(--plot-accent)' });
@@ -287,7 +355,7 @@ const PRESETS = {
     const cap = document.createElement('div');
     cap.className = 'plot-readout';
 
-    const draw = (rawE) => {
+    const draw = (rawE, userTriggered = false) => {
       const e = Math.max(0.05, rawE);
       grp.innerHTML = '';
       let shape;
@@ -336,17 +404,18 @@ const PRESETS = {
       }
       grp.appendChild(shape);
       cap.innerHTML = `${renderTex(`e=${e.toFixed(2)}`, false)} → <strong>${name}</strong>${hint}`;
+      mission.evaluate({ e }, userTriggered);
     };
 
-    draw(0.6);
-    box.append(svg, cap, createSliderRow({ k: 'e', min: 0.05, max: 2.0, step: 0.01, v: 0.6, fd: 2 }, draw));
+    draw(0.6, false);
+    box.append(svg, cap, createSliderRow({ k: 'e', min: 0.05, max: 2.0, step: 0.01, v: 0.6, fd: 2 }, (v) => draw(v, true)));
   },
 
   derivative(box) {
-    mountPlotPreset(box, {
+    mountPlotPreset(box, 'derivative', {
       xr: [-3.5, 3.5],
       yr: [-5, 6],
-      params: [{ k: 'a', min: -3.5, max: 3.5, step: 0.1, v: -2, fd: 1 }],
+      params: [{ k: 'a', min: -3.5, max: 3.5, step: 0.1, v: -1.5, fd: 1 }],
       curves: [
         { color: 'var(--primary)', fn: (P, x) => x * x * x + P.a * x * x + 1 },
         { color: 'var(--plot-accent)', fn: (P, x) => 3 * x * x + 2 * P.a * x }

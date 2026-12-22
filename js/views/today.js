@@ -1,257 +1,239 @@
 /**
- * 「今日」首页视图（v2.0.0）：当前学习者切换直达 + 每日微任务 + 交互实验室 + 初中急救箱
+ * 「今日」首页视图（v3.0.0 方向 A：iOS 清爽智学风）
+ * 环形提分战力卡 + 唯一立体主 CTA + 2×2 趣味训练宫格 + 精简分组续学列表
  */
 
-import { getCatalog, getChapterMeta, getJuniorList, loadGradeData } from '../data-loader.js';
-import { escapeHtml, renderRichText } from '../math-render.js';
-import { CAUSE_MAP, store } from '../store.js';
+import { getCatalog, loadAllGrades, loadGradeData } from '../data-loader.js';
+import { escapeHtml } from '../math-render.js';
+import { store } from '../store.js';
+import { icon } from '../components/icons.js';
+import { sfx } from '../components/sfx.js';
 
 export async function renderTodayView(container, ctx) {
   const state = store.getState();
   const catalog = getCatalog();
   const activeGrade = state.activeGrade || 'g1';
   const gradeMeta = catalog.grades.find((g) => g.id === activeGrade) || catalog.grades[0];
-  const { formulas, problems, topics } = await loadGradeData(gradeMeta.id);
+
+  const [allData, gradeData] = await Promise.all([loadAllGrades(), loadGradeData(gradeMeta.id)]);
+  const { formulas, problems, topics } = gradeData;
+
+  const { score, target, labsDone } = store.computeBaseScore(allData);
+  const ringCircumference = 245;
+  const scoreRatio = Math.max(0.08, Math.min(1, score / target));
+  const dashOffset = Math.round(ringCircumference * (1 - scoreRatio));
 
   const now = Date.now();
-  const dueFormulas = [...formulas]
-    .sort((a, b) => {
-      const pa = state.formulaProgress[a.id];
-      const pb = state.formulaProgress[b.id];
-      const score = (p) => {
-        if (!p) return 1;
-        if (p.status === 'forgot') return -2;
-        if (p.nextReviewAt <= now) return -1;
-        if (p.status === 'fuzzy') return 0;
-        return 2;
-      };
-      return score(pa) - score(pb);
-    })
-    .slice(0, 3);
+  const dueCount = formulas.filter((f) => {
+    const p = state.formulaProgress[f.id];
+    return !p || p.status !== 'mastered' || p.nextReviewAt <= now;
+  }).length;
 
-  const recommendedProblems = [...problems]
-    .sort((a, b) => {
-      const ra = state.problemRecords[a.id];
-      const rb = state.problemRecords[b.id];
-      const score = (r) => {
-        if (r?.wrongActive) return -1;
-        if (!r) return 0;
-        return 1;
-      };
-      return score(ra) - score(rb);
-    })
-    .slice(0, 2);
+  const wrongCount =
+    allData.allProblems.filter((p) => state.problemRecords[p.id]?.wrongActive).length +
+    allData.allDrills.filter((d) => state.drillRecords[d.id]?.wrongActive).length;
 
-  const allGradeDrills = topics.flatMap((t) => t.drills || []);
-  const masteredFormulas = formulas.filter((f) => state.formulaProgress[f.id]?.status === 'mastered').length;
-  const solvedScaffold = problems.filter((p) => state.problemRecords[p.id] && !state.problemRecords[p.id].wrongActive).length;
-  const solvedDrills = allGradeDrills.filter((d) => state.drillRecords[d.id]?.right && !state.drillRecords[d.id]?.wrongActive).length;
-  const totalSolved = solvedScaffold + solvedDrills;
-  const totalQuestions = problems.length + allGradeDrills.length;
-  const dailyGoalPct = Math.min(100, Math.round(((state.dailyLog.formulasDone + state.dailyLog.problemsDone) / 5) * 100));
+  const nextFormula = formulas.find((f) => state.formulaProgress[f.id]?.status !== 'mastered') || formulas[0];
+  const nextLab = topics.find((t) => t.concept?.widget && !state.labCleared?.[t.concept.widget.preset]) || topics.find((t) => t.concept?.widget);
+  const nextProblem = problems.find((p) => state.problemRecords[p.id]?.wrongActive || !state.problemRecords[p.id]) || problems[0];
 
-  const interactiveTopics = topics.filter((t) => t.concept?.widget);
-  const quickJuniors = getJuniorList().slice(0, 6);
+  const todayDone = (state.dailyLog.formulasDone || 0) + (state.dailyLog.problemsDone || 0) + (state.dailyLog.challengeRounds || 0) * 5;
 
   container.innerHTML = `
-    <section class="card card-hero">
-      <div class="section-head">
-        <div>
-          <div class="muted-on-hero">${escapeHtml(catalog.region)}</div>
-          <h2 class="section-title" style="font-size:19px;margin-top:2px;">每天 10 分钟，把基础分稳稳拿住</h2>
+    <section class="home-hero-head">
+      <div>
+        <h2 class="home-big-title">今日筑基</h2>
+        <div class="home-sub-row">
+          <span class="live-dot"></span>
+          <span>${escapeHtml(state.activeLearner?.name || '同学A')} · ${escapeHtml(gradeMeta.label)}</span>
         </div>
       </div>
-
-      <button type="button" class="learner-bar" id="btn-switch-learner">
-        <span>👤 当前学习者：${escapeHtml(state.activeLearner?.name || '同学A')}</span>
-        <span style="opacity:.9;">切换 / 看板 ›</span>
-      </button>
-
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-value">${state.streak.count}</div>
-          <div class="stat-label">连续打卡(天)</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value">${masteredFormulas}/${formulas.length}</div>
-          <div class="stat-label">${escapeHtml(gradeMeta.label)}公式</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-value">${totalSolved}/${totalQuestions}</div>
-          <div class="stat-label">已掌握题数</div>
-        </div>
-      </div>
-      <div class="mt-12">
-        <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.92;">
-          <span>今日筑基进度（公式/概念 ${state.dailyLog.formulasDone} · 做题 ${state.dailyLog.problemsDone}）</span>
-          <span>${dailyGoalPct}%</span>
-        </div>
-        <div class="progress-track" style="background:rgba(255,255,255,0.22);">
-          <div class="progress-fill" style="width:${dailyGoalPct}%;background:#FBBF24;"></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">切换当前学段</h2>
-        <span class="section-hint">默认高一优先</span>
-      </div>
-      <div class="segment-bar">
+      <div class="segment-bar" style="flex:0 0 auto;max-width:56%;">
         ${catalog.grades
           .map(
             (g) => `
-          <button type="button" class="segment-btn ${g.id === gradeMeta.id ? 'active' : ''}" data-pick-grade="${escapeHtml(g.id)}">
-            ${escapeHtml(g.label)} · ${escapeHtml(g.badge)}
+          <button type="button" class="chapter-chip ${g.id === gradeMeta.id ? 'active' : ''}" data-pick-grade="${escapeHtml(g.id)}">
+            ${escapeHtml(g.label.replace('必修', '').replace('选修', '').replace('保分', ''))}
           </button>`
           )
           .join('')}
       </div>
-      <p class="section-hint mt-8 mb-0">${escapeHtml(gradeMeta.desc)}</p>
     </section>
 
-    ${interactiveTopics.length > 0
-      ? `<section class="card">
-           <div class="section-head">
-             <h2 class="section-title">📐 动态函数图象实验室</h2>
-             <button type="button" class="btn btn-soft btn-sm" id="btn-go-concepts">全部图解 →</button>
-           </div>
-           <p class="section-hint" style="margin-top:0;">拖一下滑杆就能看懂图象与性质，比死背文字快 3 倍：</p>
-           <div class="junior-pills">
-             ${interactiveTopics
-               .map(
-                 (t) => `<button type="button" class="chapter-chip active" data-open-topic="${escapeHtml(t.id)}">📐 ${escapeHtml(t.title)}</button>`
-               )
-               .join('')}
-           </div>
-         </section>`
-      : ''}
-
+    <!-- 唯一视觉焦点卡：环形保底提分 + 立体主按钮 -->
     <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">今日待背公式（先记再刷）</h2>
-        <button type="button" class="btn btn-soft btn-sm" id="btn-go-formulas">全部公式 →</button>
-      </div>
-      <div class="list-stack">
-        ${dueFormulas
-          .map((f) => {
-            const p = state.formulaProgress[f.id];
-            const statusBadge = !p
-              ? '<span class="badge badge-muted">新学</span>'
-              : p.status === 'forgot'
-                ? '<span class="badge badge-err">优先复习</span>'
-                : p.status === 'fuzzy'
-                  ? '<span class="badge badge-warn">待巩固</span>'
-                  : '<span class="badge badge-ok">已掌握</span>';
-            const ch = getChapterMeta(f.chapterId);
-            return `
-              <button type="button" class="task-row" data-open-formula="${escapeHtml(f.id)}">
-                <div>
-                  <div class="task-row-title">${escapeHtml(f.title)}</div>
-                  <div class="task-row-sub">${escapeHtml(f.book)} · ${escapeHtml(ch?.name || '')}</div>
-                </div>
-                ${statusBadge}
-              </button>
-            `;
-          })
-          .join('')}
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">今日破题思路练手</h2>
-        <div style="display:flex;gap:6px;">
-          ${allGradeDrills.length > 0 ? '<button type="button" class="btn btn-outline btn-sm" id="btn-go-drills">★ 基础刷题</button>' : ''}
-          <button type="button" class="btn btn-soft btn-sm" id="btn-go-problems">去刷思路 →</button>
+      <div class="hero-power-top">
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 96 96" aria-hidden="true">
+            <circle cx="48" cy="48" r="39" class="ring-track"/>
+            <circle cx="48" cy="48" r="39" class="ring-arc" stroke-dasharray="${ringCircumference}" stroke-dashoffset="${dashOffset}"/>
+          </svg>
+          <div class="ring-center">
+            <span class="ring-score num">${score}</span>
+            <span class="ring-caption">保底/${target}分</span>
+          </div>
+        </div>
+        <div class="hero-meta">
+          <span class="badge badge-primary">河南新高考 · 3 分钟微闯关</span>
+          <h3 class="hero-headline">${score >= 95 ? '基础盘已稳，继续冲刺中档高分' : `先把 ${escapeHtml(gradeMeta.label)} 拿稳，向 ${target} 分迈进`}</h3>
+          <div class="hero-kpis num">
+            <span>连学 <strong>${state.streak.count}</strong> 天</span>
+            <span>今日已练 <strong>${todayDone}</strong> 项</span>
+          </div>
         </div>
       </div>
-      <div class="list-stack">
-        ${recommendedProblems
-          .map((prob) => {
-            const rec = state.problemRecords[prob.id];
-            const badge = !rec
-              ? `<span class="badge badge-primary">${escapeHtml(prob.levelLabel)}</span>`
-              : !rec.wrongActive
-                ? '<span class="badge badge-ok">已拿下</span>'
-                : `<span class="badge badge-err">${escapeHtml(CAUSE_MAP[rec.cause || rec.result]?.label || '待重练')}</span>`;
-            return `
-              <button type="button" class="task-row" data-open-problem="${escapeHtml(prob.id)}">
-                <div>
-                  <div class="task-row-title">${escapeHtml(prob.title)}</div>
-                  <div class="task-row-sub">${renderRichText(prob.step1_decode.keywords.slice(0, 2).join(' · '))}</div>
-                </div>
-                ${badge}
-              </button>
-            `;
-          })
-          .join('')}
+
+      <button type="button" class="btn btn-cta mt-12" id="btn-start-daily">
+        ${icon('play', 18)}
+        开始今日 5 关挑战
+      </button>
+    </section>
+
+    <!-- 2×2 趣味训练宫格 -->
+    <section>
+      <div class="section-head">
+        <h3 class="section-title">趣味训练场</h3>
+        <span class="section-hint">碎片时间 1 分钟开玩</span>
+      </div>
+      <div class="grid-2x2">
+        <button type="button" class="mode-tile" id="tile-blitz">
+          <div class="tile-top">
+            <span class="tile-ic ic-amber">${icon('shieldAlert', 20)}</span>
+            <span class="badge badge-muted num">${state.blitzBest?.score ? `最高 ${state.blitzBest.score}` : '60 秒'}</span>
+          </div>
+          <div>
+            <div class="tile-name">防踩坑排雷</div>
+            <div class="tile-desc">快判高频低级丢分陷阱</div>
+          </div>
+        </button>
+
+        <button type="button" class="mode-tile" id="tile-puzzle">
+          <div class="tile-top">
+            <span class="tile-ic ic-blue">${icon('puzzle', 20)}</span>
+            <span class="badge badge-primary num">${dueCount} 张待练</span>
+          </div>
+          <div>
+            <div class="tile-name">公式拼积木</div>
+            <div class="tile-desc">点选碎片拼出核心公式</div>
+          </div>
+        </button>
+
+        <button type="button" class="mode-tile" id="tile-labs">
+          <div class="tile-top">
+            <span class="tile-ic ic-mint">${icon('chartLine', 20)}</span>
+            <span class="badge badge-ok num">${labsDone}/7 通关</span>
+          </div>
+          <div>
+            <div class="tile-name">交互函数图</div>
+            <div class="tile-desc">拖滑杆调出相切与极值</div>
+          </div>
+        </button>
+
+        <button type="button" class="mode-tile" id="tile-boss">
+          <div class="tile-top">
+            <span class="tile-ic ic-coral">${icon('heart', 20)}</span>
+            <span class="badge ${wrongCount > 0 ? 'badge-err' : 'badge-ok'} num">${wrongCount > 0 ? `${wrongCount} 只待清` : '已清空'}</span>
+          </div>
+          <div>
+            <div class="tile-name">错题消血条</div>
+            <div class="tile-desc">连对 2 次直接 KO 移出</div>
+          </div>
+        </button>
       </div>
     </section>
 
-    <section class="card">
+    <!-- 精简苹果风分组续学卡 -->
+    <section>
       <div class="section-head">
-        <h2 class="section-title">⚡ 初中公式急救箱</h2>
-        <button type="button" class="btn btn-junior btn-sm" id="btn-open-all-junior">查看全部 12 张</button>
+        <h3 class="section-title">继续上次进度</h3>
+        <button type="button" class="section-hint" style="color:var(--primary);font-weight:600;" id="btn-go-all-problems">全部题库 ›</button>
       </div>
-      <p class="section-hint" style="margin-top:0;">初中公式忘了完全没关系，点开 15 秒速查，随时补地基：</p>
-      <div class="junior-pills">
-        ${quickJuniors
-          .map(
-            (j) =>
-              `<button type="button" class="junior-pill" data-junior-id="${escapeHtml(j.id)}">⚡ ${escapeHtml(j.title)}</button>`
-          )
-          .join('')}
+      <div class="group-card">
+        ${nextProblem
+          ? `<button type="button" class="group-row" id="row-next-problem">
+               <span class="row-ic ic-blue">${icon('checkCircle', 18)}</span>
+               <div class="row-body">
+                 <div class="row-title">${escapeHtml(nextProblem.title)}</div>
+                 <div class="row-sub">三步破题脚手架 · ${escapeHtml(nextProblem.levelLabel)}</div>
+               </div>
+               <span style="color:var(--primary);display:inline-flex;align-items:center;">${icon('chevronRight', 18)}</span>
+             </button>`
+          : ''}
+        ${nextLab
+          ? `<button type="button" class="group-row" id="row-next-lab">
+               <span class="row-ic ic-mint">${icon('target', 18)}</span>
+               <div class="row-body">
+                 <div class="row-title">${escapeHtml(nextLab.concept.widget.title)}</div>
+                 <div class="row-sub">动手调参小挑战 · ${escapeHtml(nextLab.book)}</div>
+               </div>
+               <span style="color:var(--primary);display:inline-flex;align-items:center;">${icon('chevronRight', 18)}</span>
+             </button>`
+          : ''}
+        ${nextFormula
+          ? `<button type="button" class="group-row" id="row-next-formula">
+               <span class="row-ic ic-amber">${icon('book', 18)}</span>
+               <div class="row-body">
+                 <div class="row-title">${escapeHtml(nextFormula.title)}</div>
+                 <div class="row-sub">核心公式卡 · 支持拼积木快测</div>
+               </div>
+               <span style="color:var(--primary);display:inline-flex;align-items:center;">${icon('chevronRight', 18)}</span>
+             </button>`
+          : ''}
       </div>
     </section>
   `;
 
-  container.querySelector('#btn-switch-learner')?.addEventListener('click', () => {
-    ctx.navigate('profile');
-  });
-
   container.querySelectorAll('[data-pick-grade]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      sfx.tap();
       store.setActiveGrade(btn.dataset.pickGrade);
       renderTodayView(container, ctx);
     });
   });
 
-  container.querySelector('#btn-go-concepts')?.addEventListener('click', () => {
-    ctx.navigate('formulas', { gradeId: gradeMeta.id, mode: 'concept' });
+  container.querySelector('#btn-start-daily')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openDailyChallenge(gradeMeta.id);
   });
 
-  container.querySelectorAll('[data-open-topic]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ctx.navigate('formulas', { gradeId: gradeMeta.id, topicId: btn.dataset.openTopic, mode: 'concept' });
-    });
+  container.querySelector('#tile-blitz')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openTrapBlitz(gradeMeta.id);
   });
 
-  container.querySelector('#btn-go-formulas')?.addEventListener('click', () => {
-    ctx.navigate('formulas', { gradeId: gradeMeta.id, mode: 'study' });
+  container.querySelector('#tile-puzzle')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.navigate('formulas', { gradeId: gradeMeta.id, mode: 'puzzle' });
   });
 
-  container.querySelector('#btn-go-problems')?.addEventListener('click', () => {
-    ctx.navigate('problems', { gradeId: gradeMeta.id, track: 'scaffold' });
+  container.querySelector('#tile-labs')?.addEventListener('click', () => {
+    sfx.tap();
+    const labGrade = topics.length > 0 ? gradeMeta.id : 'g1';
+    ctx.navigate('formulas', { gradeId: labGrade, mode: 'concept' });
   });
 
-  container.querySelector('#btn-go-drills')?.addEventListener('click', () => {
-    ctx.navigate('problems', { gradeId: gradeMeta.id, track: 'drills' });
+  container.querySelector('#tile-boss')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.navigate('profile');
   });
 
-  container.querySelector('#btn-open-all-junior')?.addEventListener('click', () => {
-    ctx.openJunior(null);
+  container.querySelector('#btn-go-all-problems')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.navigate('problems', { gradeId: gradeMeta.id, track: topics.length ? 'drills' : 'scaffold' });
   });
 
-  container.querySelectorAll('[data-open-formula]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ctx.navigate('formulas', { gradeId: gradeMeta.id, formulaId: btn.dataset.openFormula });
-    });
+  container.querySelector('#row-next-problem')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.navigate('problems', { gradeId: gradeMeta.id, track: 'scaffold', problemId: nextProblem.id });
   });
 
-  container.querySelectorAll('[data-open-problem]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ctx.navigate('problems', { gradeId: gradeMeta.id, problemId: btn.dataset.openProblem });
-    });
+  container.querySelector('#row-next-lab')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.navigate('formulas', { gradeId: gradeMeta.id, topicId: nextLab.id, mode: 'concept' });
+  });
+
+  container.querySelector('#row-next-formula')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.navigate('formulas', { gradeId: gradeMeta.id, formulaId: nextFormula.id, mode: 'study' });
   });
 }

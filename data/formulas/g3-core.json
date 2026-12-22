@@ -14,7 +14,21 @@
       "prompt": "双曲线 $\\frac{x^2}{4} - \\frac{y^2}{5} = 1$ 的离心率 $e =$ ______。",
       "answer": "$a=2,\\ c=\\sqrt{4+5}=3 \\implies e = \\frac{3}{2}$"
     },
-    "juniorRefs": ["jr-pythagoras-trig"]
+    "juniorRefs": [
+      "jr-pythagoras-trig"
+    ],
+    "puzzle": {
+      "prompt": "拼出椭圆与双曲线的 $a, b, c$ 勾股关系：",
+      "answer": [
+        "椭圆：$a^2 = b^2 + c^2$",
+        "；",
+        "双曲线：$c^2 = a^2 + b^2$"
+      ],
+      "distractors": [
+        "椭圆：$c^2 = a^2 + b^2$",
+        "双曲线：$a^2 = b^2 + c^2$"
+      ]
+    }
   },
   {
     "id": "f-g3-stat-expect",
@@ -31,7 +45,21 @@
       "prompt": "若随机变量 $X \\sim B\\left(10, \\frac{1}{5}\\right)$，则数学期望 $E(X) =$ ______。",
       "answer": "$10 \\times \\frac{1}{5} = 2$"
     },
-    "juniorRefs": ["jr-power-rules"]
+    "juniorRefs": [
+      "jr-power-rules"
+    ],
+    "puzzle": {
+      "prompt": "拼出离散型随机变量分布列与期望核心规则：",
+      "answer": [
+        "概率总和 $\\sum p_i = 1$",
+        "且",
+        "$E(X) = \\sum x_i p_i$"
+      ],
+      "distractors": [
+        "$E(X) = \\frac{1}{n}\\sum x_i$",
+        "概率总和 $= n$"
+      ]
+    }
   },
   {
     "id": "f-g3-big3-pattern",
@@ -48,6 +76,20 @@
       "prompt": "已知数列前 $n$ 项和 $S_n$ 求通项 $a_n$，第一步先算 $a_1 =$ ______，第二步当 $n \\ge 2$ 时 $a_n =$ ______。",
       "answer": "$a_1 = S_1$；$a_n = S_n - S_{n-1}$"
     },
-    "juniorRefs": ["jr-perfect-square"]
+    "juniorRefs": [
+      "jr-perfect-square"
+    ],
+    "puzzle": {
+      "prompt": "拼出河南新高考前 3 道大题的稳拿顺序：",
+      "answer": [
+        "① 解三角形 / 数列",
+        "② 概率统计",
+        "③ 立体几何（建系）"
+      ],
+      "distractors": [
+        "① 先死磕导数压轴",
+        "② 先算圆锥曲线第二问"
+      ]
+    }
   }
 ]

@@ -1,11 +1,12 @@
 /**
- * 按需数据加载器与内存索引（v2.0.0：支持五册 18 主题概念/例题/三星题 + 自学指南）
+ * 按需数据加载器与内存索引（v3.0.0：五册 18 主题 + 30 道排雷题 + 自学指南）
  */
 
 const cache = {
   catalog: null,
   juniorList: null,
   learnGuide: null,
+  traps: null,
   juniorMap: new Map(),
   formulasByGrade: new Map(),
   problemsByGrade: new Map(),
@@ -71,7 +72,6 @@ export async function loadGradeData(gradeId) {
       (t.examples || []).forEach((ex) => cache.exampleMap.set(ex.id, ex));
       (t.drills || []).forEach((dr) => cache.drillMap.set(dr.id, dr));
     });
-    // 处理多章节指向同一 topicId（例如解三角形归属平面向量及其应用 t6）
     grade.chapters.forEach((ch) => {
       if (ch.topicId && cache.topicMap.has(ch.topicId) && !cache.topicByChapterMap.has(ch.id)) {
         cache.topicByChapterMap.set(ch.id, cache.topicMap.get(ch.topicId));
@@ -103,6 +103,13 @@ export async function loadAllGrades() {
   };
 }
 
+export async function loadTraps() {
+  if (!cache.traps) {
+    cache.traps = await fetchJson('./data/traps.json');
+  }
+  return cache.traps;
+}
+
 export async function loadLearnGuide() {
   if (!cache.learnGuide) {
     cache.learnGuide = await fetchJson('./data/learn-guide.json');
@@ -110,38 +117,12 @@ export async function loadLearnGuide() {
   return cache.learnGuide;
 }
 
-export function getCatalog() {
-  return cache.catalog;
-}
-
-export function getJuniorList() {
-  return cache.juniorList || [];
-}
-
-export function getJuniorById(id) {
-  return cache.juniorMap.get(id) || null;
-}
-
-export function getFormulaById(id) {
-  return cache.formulaMap.get(id) || null;
-}
-
-export function getTopicById(id) {
-  return cache.topicMap.get(id) || null;
-}
-
-export function getTopicByChapterId(chapterId) {
-  return cache.topicByChapterMap.get(chapterId) || null;
-}
-
-export function getExampleById(id) {
-  return cache.exampleMap.get(id) || null;
-}
-
-export function getDrillById(id) {
-  return cache.drillMap.get(id) || null;
-}
-
-export function getChapterMeta(chapterId) {
-  return cache.chapterMap.get(chapterId) || null;
-}
+export function getCatalog() { return cache.catalog; }
+export function getJuniorList() { return cache.juniorList || []; }
+export function getJuniorById(id) { return cache.juniorMap.get(id) || null; }
+export function getFormulaById(id) { return cache.formulaMap.get(id) || null; }
+export function getTopicById(id) { return cache.topicMap.get(id) || null; }
+export function getTopicByChapterId(chapterId) { return cache.topicByChapterMap.get(chapterId) || null; }
+export function getExampleById(id) { return cache.exampleMap.get(id) || null; }
+export function getDrillById(id) { return cache.drillMap.get(id) || null; }
+export function getChapterMeta(chapterId) { return cache.chapterMap.get(chapterId) || null; }

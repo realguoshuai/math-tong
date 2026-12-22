@@ -1,15 +1,15 @@
 /**
- * 全局「初中公式急救抽屉」组件
- * 支持单卡 15 秒精准急救，也支持浏览全部 12 张初中地基卡。
+ * 全局「初中公式急救抽屉」组件（v3.0.0：统一 SVG 图标与清爽详情排版）
  */
 
 import { getJuniorById, getJuniorList } from '../data-loader.js';
 import { escapeHtml, renderDisplayMath, renderRichText } from '../math-render.js';
+import { icon } from './icons.js';
 
 const backdrop = document.getElementById('junior-drawer-backdrop');
 const titleEl = document.getElementById('drawer-title');
-const bodyEl = document.getElementById('drawer-body');
-const closeBtn = document.getElementById('btn-drawer-close');
+const bodyEl = document.getElementById('junior-drawer-body');
+const closeBtn = document.getElementById('btn-close-drawer');
 
 function renderJuniorCardHtml(card) {
   return `
@@ -19,17 +19,19 @@ function renderJuniorCardHtml(card) {
         <span class="badge badge-junior">${escapeHtml(card.tag)}</span>
       </div>
       ${renderDisplayMath(card.formula)}
-      <div class="info-box">
-        <div class="info-box-title">一句话记死</div>
-        <div>${renderRichText(card.plainRule)}</div>
-      </div>
-      <div class="info-box">
-        <div class="info-box-title">10 秒小例子</div>
-        <div>${renderRichText(card.microExample)}</div>
-      </div>
-      <div class="info-box pitfall">
-        <div class="info-box-title">防踩坑提醒</div>
-        <div>${renderRichText(card.pitfall)}</div>
+      <div class="detail-stack">
+        <div class="detail-item">
+          <div class="info-box-title">一句话记死</div>
+          <div>${renderRichText(card.plainRule)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="info-box-title">10 秒小例子</div>
+          <div>${renderRichText(card.microExample)}</div>
+        </div>
+        <div class="detail-item pitfall">
+          <div class="info-box-title" style="color:var(--err-text);">防踩坑提醒</div>
+          <div>${renderRichText(card.pitfall)}</div>
+        </div>
       </div>
     </article>
   `;
@@ -43,7 +45,7 @@ export function openJuniorDrawer(juniorId = null) {
       titleEl.textContent = `初中急救：${card.title}`;
       bodyEl.innerHTML = `
         ${renderJuniorCardHtml(card)}
-        <button type="button" class="btn btn-outline btn-block" id="btn-show-all-junior">
+        <button type="button" class="btn btn-soft btn-block" id="btn-show-all-junior">
           查看全部 ${list.length} 张初中急救卡
         </button>
       `;
@@ -73,12 +75,12 @@ export function closeJuniorDrawer() {
 }
 
 export function initJuniorDrawer() {
-  closeBtn.addEventListener('click', closeJuniorDrawer);
-  backdrop.addEventListener('click', (e) => {
+  closeBtn?.addEventListener('click', closeJuniorDrawer);
+  backdrop?.addEventListener('click', (e) => {
     if (e.target === backdrop) closeJuniorDrawer();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !backdrop.classList.contains('hidden')) {
+    if (e.key === 'Escape' && backdrop && !backdrop.classList.contains('hidden')) {
       closeJuniorDrawer();
     }
   });
@@ -93,7 +95,7 @@ export function renderJuniorPills(juniorIds = []) {
       ${items
         .map(
           (item) =>
-            `<button type="button" class="junior-pill" data-junior-id="${escapeHtml(item.id)}">⚡ 初中急救：${escapeHtml(item.title)}</button>`
+            `<button type="button" class="junior-pill" data-junior-id="${escapeHtml(item.id)}">${icon('bolt', 13)} 初中急救：${escapeHtml(item.title)}</button>`
         )
         .join('')}
     </div>

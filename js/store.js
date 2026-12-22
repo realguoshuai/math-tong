@@ -1,5 +1,5 @@
 /**
- * 本地持久化存储（v2.0.0：多学习者分仓 + 5 类错因 + 连续对 2 次消错题 + JSON 脱敏备份）
+ * 本地持久化存储（v3.0.0：多学习者分仓 + 5 类错因 + 2格血条连对消除 + 音效/排雷/实验通关记录 + 保底分评估）
  */
 
 const META_KEY = 'math-tong-meta-v2';
@@ -40,10 +40,12 @@ function createDefaultProgress() {
   return {
     activeGrade: 'g1',
     streak: { count: 0, lastDate: null },
-    dailyLog: { date: getTodayKey(), formulasDone: 0, problemsDone: 0 },
+    dailyLog: { date: getTodayKey(), formulasDone: 0, problemsDone: 0, challengeRounds: 0 },
     formulaProgress: {},
     conceptLearned: {},
     exampleViewed: {},
+    labCleared: {},
+    blitzBest: { score: 0, maxCombo: 0 },
     problemRecords: {},
     drillRecords: {}
   };
@@ -51,8 +53,9 @@ function createDefaultProgress() {
 
 function createDefaultMeta(firstLearner) {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     theme: 'light',
+    soundEnabled: true,
     pwaGuideDismissed: false,
     aiConfig: {
       enabled: false,
@@ -78,7 +81,7 @@ function safeSetJson(key, val) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
   } catch {
-    // 隐私模式或配额满时保持内存态运行
+    // 隐私模式或配额满时保持内存态可用
   }
 }
 
@@ -93,10 +96,11 @@ function normalizeProgress(raw) {
     formulaProgress: src.formulaProgress && typeof src.formulaProgress === 'object' ? src.formulaProgress : {},
     conceptLearned: src.conceptLearned && typeof src.conceptLearned === 'object' ? src.conceptLearned : {},
     exampleViewed: src.exampleViewed && typeof src.exampleViewed === 'object' ? src.exampleViewed : {},
+    labCleared: src.labCleared && typeof src.labCleared === 'object' ? src.labCleared : {},
+    blitzBest: { ...base.blitzBest, ...(src.blitzBest || {}) },
     problemRecords: src.problemRecords && typeof src.problemRecords === 'object' ? src.problemRecords : {},
     drillRecords: src.drillRecords && typeof src.drillRecords === 'object' ? src.drillRecords : {}
   };
-  // 确保每条历史错题记录都有 wrongActive / consecutiveCorrect 字段
   for (const rec of Object.values(merged.problemRecords)) {
     if (rec && rec.wrongActive === undefined) {
       rec.wrongActive = rec.result !== 'solved';
@@ -104,7 +108,7 @@ function normalizeProgress(raw) {
     }
   }
   if (merged.dailyLog.date !== getTodayKey()) {
-    merged.dailyLog = { date: getTodayKey(), formulasDone: 0, problemsDone: 0 };
+    merged.dailyLog = { date: getTodayKey(), formulasDone: 0, problemsDone: 0, challengeRounds: 0 };
   }
   return merged;
 }
@@ -125,6 +129,7 @@ function initStore() {
     }
     safeSetJson(META_KEY, meta);
   }
+  if (meta.soundEnabled === undefined) meta.soundEnabled = true;
   if (!meta.learners.some((u) => u.id === meta.activeLearnerId)) {
     meta.activeLearnerId = meta.learners[0].id;
   }
@@ -145,10 +150,11 @@ function persistAll() {
 function touchActivity(type) {
   const today = getTodayKey();
   if (progress.dailyLog.date !== today) {
-    progress.dailyLog = { date: today, formulasDone: 0, problemsDone: 0 };
+    progress.dailyLog = { date: today, formulasDone: 0, problemsDone: 0, challengeRounds: 0 };
   }
   if (type === 'formula') progress.dailyLog.formulasDone += 1;
   if (type === 'problem') progress.dailyLog.problemsDone += 1;
+  if (type === 'challenge') progress.dailyLog.challengeRounds = (progress.dailyLog.challengeRounds || 0) + 1;
 
   if (progress.streak.lastDate !== today) {
     progress.streak.count = progress.streak.lastDate === getYesterdayKey() ? progress.streak.count + 1 : 1;
@@ -160,8 +166,9 @@ export const store = {
   getState() {
     const activeLearner = meta.learners.find((u) => u.id === meta.activeLearnerId) || meta.learners[0];
     return {
-      schemaVersion: 2,
+      schemaVersion: 3,
       theme: meta.theme,
+      soundEnabled: meta.soundEnabled !== false,
       pwaGuideDismissed: meta.pwaGuideDismissed,
       aiConfig: meta.aiConfig,
       learners: meta.learners,
@@ -180,6 +187,11 @@ export const store = {
     persistAll();
   },
 
+  setSoundEnabled(enabled) {
+    meta.soundEnabled = Boolean(enabled);
+    persistAll();
+  },
+
   setActiveGrade(gradeId) {
     progress.activeGrade = gradeId;
     persistAll();
@@ -188,6 +200,23 @@ export const store = {
   dismissPwaGuide() {
     meta.pwaGuideDismissed = true;
     persistAll();
+  },
+
+  /* ---- 河南新高考基础保底分动态评估（45 ~ 115 分，目标 105 分） ---- */
+  computeBaseScore({ allFormulas = [], allTopics = [], allProblems = [], allDrills = [] }) {
+    const fMastered = allFormulas.filter((f) => progress.formulaProgress[f.id]?.status === 'mastered').length;
+    const tLearned = allTopics.filter((t) => progress.conceptLearned?.[t.id]).length;
+    const pSolved = allProblems.filter((p) => progress.problemRecords[p.id] && !progress.problemRecords[p.id].wrongActive).length;
+    const dSolved = allDrills.filter((d) => progress.drillRecords[d.id]?.right && !progress.drillRecords[d.id]?.wrongActive).length;
+    const labsDone = Object.values(progress.labCleared || {}).filter(Boolean).length;
+
+    const fPts = allFormulas.length ? (fMastered / allFormulas.length) * 18 : 0;
+    const tPts = allTopics.length ? (tLearned / allTopics.length) * 10 : 0;
+    const pPts = allProblems.length ? (pSolved / allProblems.length) * 14 : 0;
+    const dPts = allDrills.length ? (dSolved / allDrills.length) * 20 : 0;
+    const lPts = Math.min(7, labsDone) * 1.15;
+    const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + lPts));
+    return { score, target: 105, labsDone };
   },
 
   /* ---- 多学习者管理 ---- */
@@ -234,7 +263,7 @@ export const store = {
     return true;
   },
 
-  /* ---- 公式与概念学习 ---- */
+  /* ---- 公式、概念、交互实验与排雷记录 ---- */
   markFormula(formulaId, status) {
     const prev = progress.formulaProgress[formulaId];
     const now = Date.now();
@@ -262,7 +291,31 @@ export const store = {
     }
   },
 
-  /* ---- 三步破题记录（支持 5 类错因 + 连对 2 次消错题） ---- */
+  markLabCleared(preset) {
+    const firstTime = !progress.labCleared[preset];
+    progress.labCleared[preset] = true;
+    if (firstTime) touchActivity('formula');
+    persistAll();
+    return firstTime;
+  },
+
+  recordBlitz(score, maxCombo) {
+    const isRecord = score > (progress.blitzBest?.score || 0);
+    progress.blitzBest = {
+      score: Math.max(progress.blitzBest?.score || 0, score),
+      maxCombo: Math.max(progress.blitzBest?.maxCombo || 0, maxCombo)
+    };
+    touchActivity('challenge');
+    persistAll();
+    return isRecord;
+  },
+
+  recordDailyChallenge() {
+    touchActivity('challenge');
+    persistAll();
+  },
+
+  /* ---- 三步破题记录（5 类错因 + 2格血条连对消除） ---- */
   recordProblem(problemId, result, unlockedSteps) {
     const prev = progress.problemRecords[problemId];
     const wasWrong = Boolean(prev?.wrongActive);
@@ -302,7 +355,7 @@ export const store = {
     return { wrongActive, consecutiveCorrect, cleared, wasWrong };
   },
 
-  /* ---- 三星刷题记录（支持 5 类错因 + 连对 2 次消错题） ---- */
+  /* ---- 三星刷题记录（5 类错因 + 2格血条连对消除） ---- */
   recordDrill(drillId, isRight, cause = null) {
     const prev = progress.drillRecords[drillId];
     const wasWrong = Boolean(prev?.wrongActive);
@@ -353,7 +406,6 @@ export const store = {
     persistAll();
   },
 
-  /* ---- JSON 备份（全学习者 + API Key 脱敏） ---- */
   exportJson() {
     const learnersData = {};
     meta.learners.forEach((u) => {
@@ -364,7 +416,7 @@ export const store = {
     return JSON.stringify(
       {
         app: 'math-tong',
-        schemaVersion: 2,
+        schemaVersion: 3,
         exportedAt: new Date().toISOString(),
         meta: {
           ...meta,
@@ -382,14 +434,14 @@ export const store = {
     if (!parsed || typeof parsed !== 'object') {
       throw new Error('备份文件格式不正确，请选择「数学通」导出的 JSON 备份。');
     }
-    // v2 多学习者备份格式
-    if (parsed.app === 'math-tong' && parsed.schemaVersion === 2 && parsed.meta?.learners && parsed.learnersData) {
+    if (parsed.app === 'math-tong' && parsed.schemaVersion >= 2 && parsed.meta?.learners && parsed.learnersData) {
       if (!Array.isArray(parsed.meta.learners) || parsed.meta.learners.length === 0) {
         throw new Error('备份文件中缺少学习者列表。');
       }
       meta = {
         ...meta,
         theme: parsed.meta.theme === 'dark' ? 'dark' : 'light',
+        soundEnabled: parsed.meta.soundEnabled !== false,
         pwaGuideDismissed: Boolean(parsed.meta.pwaGuideDismissed),
         learners: parsed.meta.learners,
         activeLearnerId: parsed.meta.activeLearnerId || parsed.meta.learners[0].id
@@ -401,7 +453,6 @@ export const store = {
       persistAll();
       return;
     }
-    // v1 单学习者备份格式（无缝导入当前学习者）
     const payload = parsed.app === 'math-tong' && parsed.data ? parsed.data : parsed;
     if (typeof payload.formulaProgress !== 'object' || typeof payload.problemRecords !== 'object') {
       throw new Error('备份文件格式不正确，请选择「数学通」导出的 JSON 备份。');

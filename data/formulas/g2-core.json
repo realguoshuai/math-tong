@@ -14,7 +14,23 @@
       "prompt": "圆 $(x-1)^2 + (y+2)^2 = 9$ 的圆心坐标是 ______，半径 $r =$ ______。",
       "answer": "圆心 $(1, -2)$，半径 $r = 3$"
     },
-    "juniorRefs": ["jr-abs-value", "jr-pythagoras-trig", "jr-complete-square"]
+    "juniorRefs": [
+      "jr-abs-value",
+      "jr-pythagoras-trig",
+      "jr-complete-square"
+    ],
+    "puzzle": {
+      "prompt": "拼出点 $(x_0, y_0)$ 到直线 $Ax+By+C=0$ 的距离公式：",
+      "answer": [
+        "分子 $|Ax_0 + By_0 + C|$",
+        "除以",
+        "分母 $\\sqrt{A^2 + B^2}$"
+      ],
+      "distractors": [
+        "分母 $A^2 + B^2$",
+        "分子 $Ax_0 + By_0 + C$"
+      ]
+    }
   },
   {
     "id": "f-g2-seq-ap",
@@ -31,7 +47,21 @@
       "prompt": "等差数列中，已知 $a_2 + a_6 = 10$，利用下标和性质可知 $a_4 =$ ______。",
       "answer": "$5$（因为 $2+6=4+4$，所以 $2a_4 = a_2+a_6 = 10$）"
     },
-    "juniorRefs": ["jr-line-slope"]
+    "juniorRefs": [
+      "jr-line-slope"
+    ],
+    "puzzle": {
+      "prompt": "拼出等差数列通项与前 $n$ 项和公式：",
+      "answer": [
+        "$a_n = a_1 + (n-1)d$",
+        "与",
+        "$S_n = \\frac{n(a_1 + a_n)}{2}$"
+      ],
+      "distractors": [
+        "$a_n = a_1 + nd$",
+        "$S_n = n(a_1 + a_n)$"
+      ]
+    }
   },
   {
     "id": "f-g2-seq-gp",
@@ -48,7 +78,21 @@
       "prompt": "等比数列中 $a_1 = 2,\\ q = 3$，则 $a_3 =$ ______，$S_3 =$ ______。",
       "answer": "$a_3 = 2\\times 3^2 = 18$，$S_3 = 2 + 6 + 18 = 26$"
     },
-    "juniorRefs": ["jr-power-rules"]
+    "juniorRefs": [
+      "jr-power-rules"
+    ],
+    "puzzle": {
+      "prompt": "拼出等比数列通项与 $q \\ne 1$ 时的求和公式：",
+      "answer": [
+        "$a_n = a_1 q^{n-1}$",
+        "与",
+        "$S_n = \\frac{a_1(1 - q^n)}{1 - q}$"
+      ],
+      "distractors": [
+        "$a_n = a_1 q^n$",
+        "$S_n = \\frac{a_1(1 - q^{n-1})}{1 - q}$"
+      ]
+    }
   },
   {
     "id": "f-g2-deriv-basic",
@@ -65,6 +109,22 @@
       "prompt": "函数 $f(x) = x^3 - 3x$ 的导函数 $f'(x) =$ ______。",
       "answer": "$3x^2 - 3$"
     },
-    "juniorRefs": ["jr-line-slope", "jr-cross-factor", "jr-square-diff"]
+    "juniorRefs": [
+      "jr-line-slope",
+      "jr-cross-factor",
+      "jr-square-diff"
+    ],
+    "puzzle": {
+      "prompt": "拼出最容易写错的三个基本求导公式：",
+      "answer": [
+        "$(x^n)' = nx^{n-1}$",
+        "$(\\ln x)' = \\frac{1}{x}$",
+        "$(\\cos x)' = -\\sin x$"
+      ],
+      "distractors": [
+        "$(\\cos x)' = \\sin x$",
+        "$(e^x)' = xe^{x-1}$"
+      ]
+    }
   }
 ]

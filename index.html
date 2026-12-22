@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <title>数学通 · 河南高中数学筑基助手</title>
-  <meta name="description" content="专治公式记不牢、没有解题思路的河南新高考（人教A版）高中数学筑基 PWA，内置初中公式急救与三步破题脚手架。">
+  <meta name="description" content="专治公式记不牢、没有解题思路的河南新高考（人教A版）高中数学筑基 PWA，内置初中公式急救、动态交互图、60秒排雷、公式拼积木与三步破题脚手架。">
 
   <!-- iOS PWA 配置 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="数学通">
-  <meta name="theme-color" content="#156158" id="meta-theme-color">
+  <meta name="theme-color" content="#F4F6FA" id="meta-theme-color">
   <meta name="format-detection" content="telephone=no">
 
   <link rel="manifest" href="./manifest.webmanifest">
@@ -27,18 +27,26 @@
     <header class="top-bar">
       <div class="top-bar-inner">
         <div class="brand-group">
-          <img class="brand-icon" src="./assets/icons/icon.svg" alt="数学通">
-          <div>
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 4H6l6 8-6 8h12"/>
+            </svg>
+          </div>
+          <div class="brand-text">
             <h1 class="brand-title">数学通</h1>
             <p class="brand-sub" id="top-subtitle">河南新高考 · 人教A版筑基</p>
           </div>
         </div>
         <div class="top-actions">
-          <button type="button" class="icon-btn" id="btn-junior-quick" aria-label="打开初中急救箱" title="初中急救箱">
-            <span class="pill-mini">初中急救</span>
+          <button type="button" class="top-pill-btn" id="btn-junior-quick" aria-label="打开初中急救箱" title="初中急救箱">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>初中急救</span>
           </button>
-          <button type="button" class="icon-btn" id="btn-theme-toggle" aria-label="切换深浅护眼模式" title="切换护眼模式">
-            <span id="theme-icon">☾</span>
+          <button type="button" class="icon-btn" id="btn-sound-toggle" aria-label="切换音效开关" title="音效开关">
+            <span id="sound-icon"></span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-theme-toggle" aria-label="切换深浅护眼模式" title="深浅护眼模式">
+            <span id="theme-icon"></span>
           </button>
         </div>
       </div>
@@ -51,22 +59,30 @@
     <!-- iOS 添加到主屏幕轻量引导（仅 iOS 非 standalone 显示） -->
     <div id="pwa-guide-slot"></div>
 
-    <!-- 底部单手导航 -->
+    <!-- 底部单手毛玻璃导航（全套统一线性 SVG 图标） -->
     <nav class="bottom-nav" aria-label="主导航">
       <button type="button" class="nav-item" data-tab="today">
-        <span class="nav-icon" aria-hidden="true">☀</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        </span>
         <span class="nav-label">今日</span>
       </button>
       <button type="button" class="nav-item" data-tab="formulas">
-        <span class="nav-icon" aria-hidden="true">∑</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </span>
         <span class="nav-label">公式</span>
       </button>
       <button type="button" class="nav-item" data-tab="problems">
-        <span class="nav-icon" aria-hidden="true">◈</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
         <span class="nav-label">刷思路</span>
       </button>
       <button type="button" class="nav-item" data-tab="profile">
-        <span class="nav-icon" aria-hidden="true">◎</span>
+        <span class="nav-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
         <span class="nav-label">我的</span>
       </button>
     </nav>
@@ -78,16 +94,21 @@
       <div class="drawer-handle" aria-hidden="true"></div>
       <div class="drawer-header">
         <div>
-          <span class="badge badge-junior">初中地基 · 15秒急救</span>
-          <h2 id="drawer-title" class="drawer-title">初中公式急救箱</h2>
+          <span class="badge badge-junior">初中公式 15 秒急救</span>
+          <h2 id="drawer-title" class="drawer-title">初中高频地基速查</h2>
         </div>
-        <button type="button" class="close-btn" id="btn-drawer-close" aria-label="关闭急救抽屉">✕</button>
+        <button type="button" class="close-btn" id="btn-close-drawer" aria-label="关闭急救抽屉">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <div id="drawer-body" class="drawer-body"></div>
+      <div id="junior-drawer-body" class="drawer-body"></div>
     </div>
   </div>
 
-  <!-- 轻量 Toast 提示 -->
+  <!-- 全屏沉浸式闯关 / 60 秒排雷弹窗槽位 -->
+  <div id="challenge-modal-root" class="challenge-overlay hidden" role="dialog" aria-modal="true" aria-label="趣味挑战"></div>
+
+  <!-- 轻提示 Toast -->
   <div id="toast-root" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script type="module" src="./js/app.js"></script>

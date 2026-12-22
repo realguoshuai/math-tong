@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'math-tong-';
-const CACHE_NAME = 'math-tong-v2.0.0';
+const CACHE_NAME = 'math-tong-v3.0.0';
 
 const CORE_ASSETS = [
   './',
@@ -17,9 +17,12 @@ const CORE_ASSETS = [
   './js/data-loader.js',
   './js/math-render.js',
   './js/ai-coach.js',
+  './js/components/icons.js',
+  './js/components/sfx.js',
   './js/components/junior-drawer.js',
   './js/components/pwa-guide.js',
   './js/components/plots.js',
+  './js/components/challenge-modal.js',
   './js/views/today.js',
   './js/views/formulas.js',
   './js/views/problems.js',
@@ -27,6 +30,7 @@ const CORE_ASSETS = [
   './data/catalog.json',
   './data/junior-bridge.json',
   './data/learn-guide.json',
+  './data/traps.json',
   './data/formulas/g1-b1.json',
   './data/formulas/g1-b2.json',
   './data/formulas/g2-core.json',
@@ -68,7 +72,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // 静态字体与图标：缓存优先
   if (url.pathname.includes('/assets/')) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
@@ -85,7 +88,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 页面、JS、题库 JSON：网络优先，离线回退缓存
   event.respondWith(
     fetch(event.request)
       .then((res) => {

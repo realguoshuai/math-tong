@@ -14,7 +14,22 @@
       "prompt": "已知 $\\vec{a}=(1,2),\\ \\vec{b}=(3,-1)$，则 $\\vec{a}\\cdot\\vec{b} =$ ______。",
       "answer": "$1\\times 3 + 2\\times(-1) = 1$"
     },
-    "juniorRefs": ["jr-perfect-square", "jr-pythagoras-trig"]
+    "juniorRefs": [
+      "jr-perfect-square",
+      "jr-pythagoras-trig"
+    ],
+    "puzzle": {
+      "prompt": "拼出平面向量数量积的几何与坐标公式：",
+      "answer": [
+        "$\\vec{a}\\cdot\\vec{b}$",
+        "$= |\\vec{a}||\\vec{b}|\\cos\\theta$",
+        "$= x_1 x_2 + y_1 y_2$"
+      ],
+      "distractors": [
+        "$= |\\vec{a}||\\vec{b}|\\sin\\theta$",
+        "$= x_1 y_2 - x_2 y_1$"
+      ]
+    }
   },
   {
     "id": "f-g1-vec-para-perp",
@@ -31,7 +46,21 @@
       "prompt": "若 $\\vec{a}=(2,m)$ 与 $\\vec{b}=(3,-6)$ 垂直，列方程为 ______。",
       "answer": "$2\\times 3 + m\\times(-6) = 0 \\implies m = 1$"
     },
-    "juniorRefs": ["jr-line-slope"]
+    "juniorRefs": [
+      "jr-line-slope"
+    ],
+    "puzzle": {
+      "prompt": "拼出向量「平行」与「垂直」的坐标口诀：",
+      "answer": [
+        "平行：$x_1 y_2 - x_2 y_1 = 0$",
+        "；",
+        "垂直：$x_1 x_2 + y_1 y_2 = 0$"
+      ],
+      "distractors": [
+        "平行：$x_1 x_2 + y_1 y_2 = 0$",
+        "垂直：$x_1 y_2 + x_2 y_1 = 0$"
+      ]
+    }
   },
   {
     "id": "f-g1-complex-basic",
@@ -48,7 +77,22 @@
       "prompt": "复数 $z = 3 - 4i$ 的虚部是 ______，模长 $|z| =$ ______。",
       "answer": "虚部是 $-4$（不带 $i$），模长 $|z| = \\sqrt{3^2+(-4)^2} = 5$"
     },
-    "juniorRefs": ["jr-square-diff", "jr-pythagoras-trig"]
+    "juniorRefs": [
+      "jr-square-diff",
+      "jr-pythagoras-trig"
+    ],
+    "puzzle": {
+      "prompt": "拼出复数 $z = a + bi$ 的核心性质：",
+      "answer": [
+        "$i^2 = -1$",
+        "共轭 $\\bar{z} = a - bi$",
+        "模长 $|z| = \\sqrt{a^2 + b^2}$"
+      ],
+      "distractors": [
+        "$i^2 = 1$",
+        "模长 $|z| = a^2 + b^2$"
+      ]
+    }
   },
   {
     "id": "f-g1-tri-sine",
@@ -65,7 +109,21 @@
       "prompt": "在 $\\triangle ABC$ 中，$a=2,\\ b=3,\\ C=30^\\circ$，则面积 $S =$ ______。",
       "answer": "$\\frac{1}{2}\\times 2\\times 3\\times \\sin 30^\\circ = \\frac{3}{2}$"
     },
-    "juniorRefs": ["jr-pythagoras-trig"]
+    "juniorRefs": [
+      "jr-pythagoras-trig"
+    ],
+    "puzzle": {
+      "prompt": "拼出正弦定理与三角形面积公式：",
+      "answer": [
+        "$\\frac{a}{\\sin A} = \\frac{b}{\\sin B} = 2R$",
+        "与",
+        "$S = \\frac{1}{2}ab\\sin C$"
+      ],
+      "distractors": [
+        "$S = ab\\sin C$",
+        "$\\frac{a}{\\cos A} = 2R$"
+      ]
+    }
   },
   {
     "id": "f-g1-tri-cosine",
@@ -82,7 +140,22 @@
       "prompt": "在 $\\triangle ABC$ 中，若 $a^2 + b^2 - c^2 = ab$，则 $\\cos C =$ ______，$C =$ ______。",
       "answer": "$\\cos C = \\frac{1}{2}$，因为 $C\\in(0,\\pi)$，所以 $C = \\frac{\\pi}{3}$（即 $60^\\circ$）"
     },
-    "juniorRefs": ["jr-pythagoras-trig", "jr-perfect-square"]
+    "juniorRefs": [
+      "jr-pythagoras-trig",
+      "jr-perfect-square"
+    ],
+    "puzzle": {
+      "prompt": "拼出余弦定理求边长 $c^2$：",
+      "answer": [
+        "$c^2 =$",
+        "$a^2 + b^2$",
+        "$- 2ab\\cos C$"
+      ],
+      "distractors": [
+        "$+ 2ab\\cos C$",
+        "$- ab\\cos C$"
+      ]
+    }
   },
   {
     "id": "f-g1-solid-prob",
@@ -99,6 +172,20 @@
       "prompt": "底面积为 $6$、高为 $4$ 的三棱锥体积 $V =$ ______。",
       "answer": "$\\frac{1}{3}\\times 6\\times 4 = 8$"
     },
-    "juniorRefs": ["jr-pythagoras-trig"]
+    "juniorRefs": [
+      "jr-pythagoras-trig"
+    ],
+    "puzzle": {
+      "prompt": "拼出锥体与球体的体积公式：",
+      "answer": [
+        "$V_{\\text{锥}} = \\frac{1}{3}Sh$",
+        "与",
+        "$V_{\\text{球}} = \\frac{4}{3}\\pi R^3$"
+      ],
+      "distractors": [
+        "$V_{\\text{锥}} = \\frac{1}{2}Sh$",
+        "$V_{\\text{球}} = 4\\pi R^2$"
+      ]
+    }
   }
 ]

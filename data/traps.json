@@ -1,0 +1,272 @@
+[
+  {
+    "id": "trap-01",
+    "grade": "g1",
+    "tag": "不等式",
+    "statement": "若 $a > b$，则两边同乘 $c$ 后一定有 $ac > bc$。",
+    "isTrap": true,
+    "explain": "大坑！没说 $c$ 的正负：当 $c < 0$ 时必须**变号**为 $ac < bc$，当 $c = 0$ 时两边相等。",
+    "juniorRefs": ["jr-inequality-sign"]
+  },
+  {
+    "id": "trap-02",
+    "grade": "g1",
+    "tag": "完全平方",
+    "statement": "展开 $(a + b)^2$ 等于 $a^2 + b^2$。",
+    "isTrap": true,
+    "explain": "经典低级丢分！漏了中间的交叉项 $2ab$，正确结果是 $(a+b)^2 = a^2 + 2ab + b^2$。",
+    "juniorRefs": ["jr-perfect-square"]
+  },
+  {
+    "id": "trap-03",
+    "grade": "g1",
+    "tag": "集合",
+    "statement": "已知 $B \\subseteq A$，讨论参数范围时必须考虑 $B = \\emptyset$（空集）的情况。",
+    "isTrap": false,
+    "explain": "没毛病！空集是任何集合的子集，河南高考含参集合题 80% 都在空集这里挖坑。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-04",
+    "grade": "g1",
+    "tag": "二次不等式",
+    "statement": "解 $-x^2 + 3x - 2 > 0$，直接按“大于取两边”得 $x < 1$ 或 $x > 2$。",
+    "isTrap": true,
+    "explain": "踩坑了！“大于取两边”的前提是**二次项系数 $a > 0$**。先同乘 $-1$ 变号成 $x^2 - 3x + 2 < 0$，解集是 $(1, 2)$！",
+    "juniorRefs": ["jr-inequality-sign", "jr-cross-factor"]
+  },
+  {
+    "id": "trap-05",
+    "grade": "g1",
+    "tag": "基本不等式",
+    "statement": "因为 $x + \\frac{1}{x} \\ge 2\\sqrt{x \\cdot \\frac{1}{x}} = 2$，所以对任意实数 $x \\ne 0$ 都有 $x + \\frac{1}{x} \\ge 2$。",
+    "isTrap": true,
+    "explain": "忘了“**一正**”！当 $x < 0$（比如 $x = -1$）时，$x + \\frac{1}{x} = -2 < 2$。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-06",
+    "grade": "g1",
+    "tag": "基本不等式",
+    "statement": "求 $y = \\sqrt{x^2 + 4} + \\frac{1}{\\sqrt{x^2 + 4}}$ 的最小值，直接用均值不等式说最小值是 $2$。",
+    "isTrap": true,
+    "explain": "忘了“**三相等**”！取等需要 $\\sqrt{x^2 + 4} = 1$，但 $\\sqrt{x^2 + 4} \\ge 2$，等号取不到！应按对勾函数单调性在 $2$ 处取最小值 $\\frac{5}{2}$。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-07",
+    "grade": "g1",
+    "tag": "函数定义域",
+    "statement": "判断 $f(x) = x^2$（$x \\in [-1, 2]$）是不是偶函数，因为 $f(-x) = f(x)$，所以它是偶函数。",
+    "isTrap": true,
+    "explain": "判断奇偶性**第一步必须看定义域是否关于原点对称**！$[-1, 2]$ 不对称，直接是非奇非偶函数。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-08",
+    "grade": "g1",
+    "tag": "对数函数",
+    "statement": "解方程 $\\log_2(x - 1) = 3$ 时，不需要检验真数，解出 $x = 9$ 即可。",
+    "isTrap": false,
+    "explain": "这里 $x - 1 = 2^3 = 8 > 0$ 自动满足真数大于 $0$，结果 $x = 9$ 正确；不过含对数不等式或多对数方程时仍要养成先写定义域的习惯！",
+    "juniorRefs": ["jr-power-rules"]
+  },
+  {
+    "id": "trap-09",
+    "grade": "g1",
+    "tag": "对数运算",
+    "statement": "对数满足分配律：$\\log_2(M + N) = \\log_2 M + \\log_2 N$。",
+    "isTrap": true,
+    "explain": "千万别写反！是“**积的对数 = 对数的和**”：$\\log_2(MN) = \\log_2 M + \\log_2 N$，括号里是加号不能拆！",
+    "juniorRefs": ["jr-power-rules"]
+  },
+  {
+    "id": "trap-10",
+    "grade": "g1",
+    "tag": "幂运算",
+    "statement": "化简 $a^2 \\cdot a^3 = a^6$。",
+    "isTrap": true,
+    "explain": "同底数幂相乘，**指数相加**而非相乘：$a^2 \\cdot a^3 = a^{2+3} = a^5$；只有 $(a^2)^3 = a^6$。",
+    "juniorRefs": ["jr-power-rules"]
+  },
+  {
+    "id": "trap-11",
+    "grade": "g1",
+    "tag": "函数单调性",
+    "statement": "反比例函数 $y = \\frac{1}{x}$ 在 $(-\\infty, 0) \\cup (0, +\\infty)$ 上是单调递减函数。",
+    "isTrap": true,
+    "explain": "单调区间**不能用并集符号 $\\cup$ 连接**！取 $x_1 = -1 < x_2 = 1$，却有 $f(-1) = -1 < f(1) = 1$。必须写成“在 $(-\\infty, 0)$ 和 $(0, +\\infty)$ 上分别递减”。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-12",
+    "grade": "g1",
+    "tag": "三角函数",
+    "statement": "把 $y = \\sin 2x$ 向左平移 $\\frac{\\pi}{3}$ 个单位，得到 $y = \\sin\\left(2x + \\frac{\\pi}{3}\\right)$。",
+    "isTrap": true,
+    "explain": "“左加右减”**只加在孤立的 $x$ 上**！应为 $y = \\sin\\left[2\\left(x + \\frac{\\pi}{3}\\right)\\right] = \\sin\\left(2x + \\frac{2\\pi}{3}\\right)$。",
+    "juniorRefs": ["jr-pythagoras-trig"]
+  },
+  {
+    "id": "trap-13",
+    "grade": "g1",
+    "tag": "诱导公式",
+    "statement": "$\\cos(\\pi - \\alpha) = -\\cos\\alpha$。",
+    "isTrap": false,
+    "explain": "没毛病！“奇变偶不变，符号看象限”：把 $\\alpha$ 当锐角，$\\pi - \\alpha$ 在第二象限，余弦为负，所以 $-\\cos\\alpha$。",
+    "juniorRefs": ["jr-pythagoras-trig"]
+  },
+  {
+    "id": "trap-14",
+    "grade": "g1",
+    "tag": "绝对值",
+    "statement": "不等式 $|x - 2| < 3$ 的解集是 $-1 < x < 5$。",
+    "isTrap": false,
+    "explain": "完全正确！“小于夹中间”：$-3 < x - 2 < 3$，三边同时加 $2$ 得 $-1 < x < 5$。",
+    "juniorRefs": ["jr-abs-value"]
+  },
+  {
+    "id": "trap-15",
+    "grade": "g1",
+    "tag": "平面向量",
+    "statement": "若 $\\vec{a} \\cdot \\vec{b} > 0$，则 $\\vec{a}$ 与 $\\vec{b}$ 的夹角一定是锐角。",
+    "isTrap": true,
+    "explain": "漏掉了**同向共线（夹角 $0^\\circ$）**！夹角为锐角必须同时满足 $\\vec{a} \\cdot \\vec{b} > 0$ 且两向量不共线。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-16",
+    "grade": "g1",
+    "tag": "平面向量",
+    "statement": "向量 $\\vec{a} = (x_1, y_1)$ 与 $\\vec{b} = (x_2, y_2)$ 垂直的充要条件是 $x_1 x_2 + y_1 y_2 = 0$。",
+    "isTrap": false,
+    "explain": "没毛病！口诀记住：**垂直点乘加等于 0，平行交叉减等于 0**（$x_1 y_2 - x_2 y_1 = 0$）。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-17",
+    "grade": "g1",
+    "tag": "复数",
+    "statement": "复数 $z = 3 - 2i$ 的虚部是 $-2i$。",
+    "isTrap": true,
+    "explain": "复数的**虚部是实数，不带 $i$**！$z = 3 - 2i$ 的虚部是 $-2$。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-18",
+    "grade": "g1",
+    "tag": "复数",
+    "statement": "复数 $z = 3 + 4i$ 的模长 $|z| = 5$。",
+    "isTrap": false,
+    "explain": "秒对！$|z| = \\sqrt{3^2 + 4^2} = 5$，和勾股数 $3, 4, 5$ 一模一样。",
+    "juniorRefs": ["jr-pythagoras-trig"]
+  },
+  {
+    "id": "trap-19",
+    "grade": "g1",
+    "tag": "解三角形",
+    "statement": "在 $\\triangle ABC$ 中，已知 $\\sin A = \\frac{1}{2}$，则 $A$ 一定等于 $30^\\circ$。",
+    "isTrap": true,
+    "explain": "三角形内角在 $(0^\\circ, 180^\\circ)$ 内，$\\sin A = \\frac{1}{2}$ 对应 **$30^\\circ$ 或 $150^\\circ$**，必须结合大边对大角判断是否两解！",
+    "juniorRefs": ["jr-pythagoras-trig"]
+  },
+  {
+    "id": "trap-20",
+    "grade": "g1",
+    "tag": "概率",
+    "statement": "若事件 $A, B$ 互斥，则一定有 $P(A \\cup B) = P(A) + P(B)$。",
+    "isTrap": false,
+    "explain": "完全正确！互斥即不能同时发生（$A \\cap B = \\emptyset$），概率直接相加。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-21",
+    "grade": "g2",
+    "tag": "直线方程",
+    "statement": "过定点 $(1, 2)$ 的直线都可以设为点斜式 $y - 2 = k(x - 1)$。",
+    "isTrap": true,
+    "explain": "漏掉了**斜率不存在的竖直线 $x = 1$**！解析几何设点斜式前，必须先单独检验 $x = x_0$。",
+    "juniorRefs": ["jr-line-slope"]
+  },
+  {
+    "id": "trap-22",
+    "grade": "g2",
+    "tag": "圆的方程",
+    "statement": "方程 $(x - 2)^2 + (y + 1)^2 = 9$ 表示圆心为 $(2, -1)$、半径为 $9$ 的圆。",
+    "isTrap": true,
+    "explain": "右边是 **$r^2$ 不是 $r$**！$r^2 = 9 \\implies r = 3$。",
+    "juniorRefs": ["jr-complete-square"]
+  },
+  {
+    "id": "trap-23",
+    "grade": "g2",
+    "tag": "圆锥曲线",
+    "statement": "双曲线 $\\frac{x^2}{9} - \\frac{y^2}{16} = 1$ 中，焦半距 $c$ 满足 $c^2 = 9 + 16 = 25$，故 $c = 5$。",
+    "isTrap": false,
+    "explain": "没毛病！记住口诀：**椭圆 $a$ 最大（$a^2 = b^2 + c^2$），双曲线 $c$ 最大（$c^2 = a^2 + b^2$）**。",
+    "juniorRefs": ["jr-pythagoras-trig"]
+  },
+  {
+    "id": "trap-24",
+    "grade": "g2",
+    "tag": "等比数列",
+    "statement": "等比数列前 $n$ 项和公式 $S_n = \\frac{a_1(1 - q^n)}{1 - q}$ 对任意公比 $q$ 都适用。",
+    "isTrap": true,
+    "explain": "当 **$q = 1$** 时分母为 $0$，公式失效！此时必须单独写 $S_n = na_1$。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-25",
+    "grade": "g2",
+    "tag": "数列通项",
+    "statement": "已知数列前 $n$ 项和 $S_n$，用 $a_n = S_n - S_{n-1}$ 求出表达式后，必须单独检验 $n = 1$ 是否符合。",
+    "isTrap": false,
+    "explain": "完全正确！$a_n = S_n - S_{n-1}$ 只对 $n \\ge 2$ 成立，不验 $n = 1$ 很容易丢 2 分！",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-26",
+    "grade": "g2",
+    "tag": "导数",
+    "statement": "$(\\cos x)' = \\sin x$。",
+    "isTrap": true,
+    "explain": "少了负号！$(\\sin x)' = \\cos x$，但 **$(\\cos x)' = -\\sin x$**（以 c 开头的三角求导带负号）。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-27",
+    "grade": "g2",
+    "tag": "导数极值",
+    "statement": "若 $f'(x_0) = 0$，则 $x_0$ 一定是函数 $f(x)$ 的极值点。",
+    "isTrap": true,
+    "explain": "经典反例：$f(x) = x^3$ 在 $x = 0$ 处 $f'(0) = 0$，但左右导数都大于 $0$，单调递增**不是极值点**！必须变号才算极值点。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-28",
+    "grade": "g2",
+    "tag": "导数切线",
+    "statement": "求曲线“**过点 $P$**”的切线与“**在点 $P$ 处**”的切线，做法完全一样。",
+    "isTrap": true,
+    "explain": "一字之差天壤之别！“在点 $P$ 处”说明 $P$ 就是切点；“过点 $P$”时 $P$ 未必是切点，必须先设切点 $(x_0, f(x_0))$！",
+    "juniorRefs": ["jr-line-slope"]
+  },
+  {
+    "id": "trap-29",
+    "grade": "g3",
+    "tag": "逻辑用语",
+    "statement": "全称命题“$\\forall x \\in \\mathbf{R},\\ x^2 \\ge 0$”的否定是“$\\exists x \\in \\mathbf{R},\\ x^2 < 0$”。",
+    "isTrap": false,
+    "explain": "完全正确！量词否定口诀：**改量词（$\\forall \\leftrightarrow \\exists$），否结论（$\\ge \\to <$）**。",
+    "juniorRefs": []
+  },
+  {
+    "id": "trap-30",
+    "grade": "g3",
+    "tag": "韦达定理",
+    "statement": "方程 $2x^2 - 6x + 3 = 0$ 的两根之和 $x_1 + x_2 = -3$。",
+    "isTrap": true,
+    "explain": "符号丢了！韦达定理是 $x_1 + x_2 = -\\frac{b}{a} = -\\frac{-6}{2} = +3$。",
+    "juniorRefs": ["jr-vieta"]
+  }
+]

@@ -1,9 +1,12 @@
 /**
- * 数学通 PWA 应用入口：路由调度、主题切换、初中急救全局代理与 Service Worker 注册
+ * 数学通 v3.0.0 PWA 应用入口：路由调度、主题/音效切换、初中急救与全屏趣味挑战调度
  */
 
+import { openDailyChallenge, openTrapBlitz } from './components/challenge-modal.js';
+import { icon } from './components/icons.js';
 import { initJuniorDrawer, openJuniorDrawer } from './components/junior-drawer.js';
 import { renderPwaGuide } from './components/pwa-guide.js';
+import { sfx } from './components/sfx.js';
 import { initCoreData } from './data-loader.js';
 import { store } from './store.js';
 import { renderFormulasView } from './views/formulas.js';
@@ -15,6 +18,8 @@ const viewRoot = document.getElementById('view-root');
 const navItems = Array.from(document.querySelectorAll('.nav-item'));
 const themeBtn = document.getElementById('btn-theme-toggle');
 const themeIcon = document.getElementById('theme-icon');
+const soundBtn = document.getElementById('btn-sound-toggle');
+const soundIcon = document.getElementById('sound-icon');
 const metaThemeColor = document.getElementById('meta-theme-color');
 const toastRoot = document.getElementById('toast-root');
 const juniorQuickBtn = document.getElementById('btn-junior-quick');
@@ -34,8 +39,13 @@ function showToast(msg) {
 function applyTheme(theme) {
   const isDark = theme === 'dark';
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-  themeIcon.textContent = isDark ? '☀' : '☾';
-  metaThemeColor?.setAttribute('content', isDark ? '#111619' : '#156158');
+  themeIcon.innerHTML = icon(isDark ? 'sun' : 'moon', 17);
+  metaThemeColor?.setAttribute('content', isDark ? '#0B1120' : '#F4F6FA');
+}
+
+function applySoundIcon(enabled) {
+  soundIcon.innerHTML = icon(enabled ? 'volume' : 'volumeOff', 17);
+  soundBtn.style.color = enabled ? 'var(--primary)' : 'var(--text-muted)';
 }
 
 const VIEWS = {
@@ -55,8 +65,23 @@ const appContext = {
     renderCurrent(params);
     window.scrollTo({ top: 0, behavior: 'instant' });
   },
+  refresh() {
+    renderCurrent();
+  },
   openJunior(juniorId = null) {
     openJuniorDrawer(juniorId);
+  },
+  openDailyChallenge(gradeId) {
+    openDailyChallenge({
+      gradeId: gradeId || store.getState().activeGrade || 'g1',
+      onFinish: () => renderCurrent()
+    });
+  },
+  openTrapBlitz(gradeId) {
+    openTrapBlitz({
+      gradeId: gradeId || store.getState().activeGrade || 'g1',
+      onFinish: () => renderCurrent()
+    });
   },
   toast: showToast
 };
@@ -80,14 +105,16 @@ function registerServiceWorker() {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {
-        // 本地开发或受限环境静默跳过
+        // 本地或受限环境静默跳过
       });
     });
   }
 }
 
 async function bootstrap() {
-  applyTheme(store.getState().theme);
+  const initialState = store.getState();
+  applyTheme(initialState.theme);
+  applySoundIcon(initialState.soundEnabled);
   initJuniorDrawer();
   renderPwaGuide();
   registerServiceWorker();
@@ -96,18 +123,33 @@ async function bootstrap() {
     const next = store.getState().theme === 'dark' ? 'light' : 'dark';
     store.setTheme(next);
     applyTheme(next);
+    sfx.tap();
   });
 
-  juniorQuickBtn.addEventListener('click', () => openJuniorDrawer(null));
+  soundBtn.addEventListener('click', () => {
+    const next = !store.getState().soundEnabled;
+    store.setSoundEnabled(next);
+    applySoundIcon(next);
+    if (next) sfx.correct();
+    showToast(next ? '已开启轻音效' : '已静音（晚自习安心刷题）');
+  });
+
+  juniorQuickBtn.addEventListener('click', () => {
+    sfx.tap();
+    openJuniorDrawer(null);
+  });
 
   navItems.forEach((btn) => {
-    btn.addEventListener('click', () => appContext.navigate(btn.dataset.tab));
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      appContext.navigate(btn.dataset.tab);
+    });
   });
 
-  // 全局委托：任意页面的「初中急救胶囊」按钮点击统一弹出急救抽屉
   document.addEventListener('click', (e) => {
     const pill = e.target.closest('[data-junior-id]');
     if (pill) {
+      sfx.tap();
       openJuniorDrawer(pill.dataset.juniorId);
     }
   });

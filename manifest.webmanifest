@@ -1,14 +1,14 @@
 {
   "name": "数学通 · 河南高中数学筑基助手",
   "short_name": "数学通",
-  "description": "面向河南新高考基础薄弱高中生的公式记忆、初中衔接急救与三步破题思路 PWA 应用",
+  "description": "面向河南新高考基础薄弱高中生的公式拼积木、60秒排雷、动态交互图与三步破题 PWA 应用",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F6F4EE",
-  "theme_color": "#156158",
+  "background_color": "#F4F6FA",
+  "theme_color": "#2563EB",
   "icons": [
     {
       "src": "./assets/icons/icon-192.png",
