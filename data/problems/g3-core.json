@@ -1,0 +1,86 @@
+[
+  {
+    "id": "p-g3-conic-01",
+    "grade": "g3",
+    "chapterId": "g3-ch1",
+    "level": "L3",
+    "levelLabel": "L3 新高考基础风",
+    "title": "双曲线由渐近线秒算离心率",
+    "stem": "已知双曲线 $C: \\frac{x^2}{a^2} - \\frac{y^2}{b^2} = 1 \\ (a>0, b>0)$ 的一条渐近线方程为 $y = \\sqrt{3}x$，求双曲线 $C$ 的离心率 $e$。",
+    "step1_decode": {
+      "keywords": ["双曲线", "渐近线 $y = \\sqrt{3}x$", "离心率 $e$"],
+      "translation": "看到双曲线的渐近线斜率，立刻想到它直接暴露了 $\\frac{b}{a}$ 的比值！知道 $\\frac{b}{a}$ 就能用 $c^2 = a^2 + b^2$ 算出 $e = \\frac{c}{a}$。"
+    },
+    "step2_formulas": {
+      "formulaRefs": ["f-g3-conic-e"],
+      "juniorRefs": ["jr-pythagoras-trig"],
+      "bridgeTip": "设特值秒杀（选填神技）：既然 $\\frac{b}{a} = \\sqrt{3}$，不妨直接设 $a = 1, b = \\sqrt{3}$，口算 $c = \\sqrt{1 + 3} = 2$！"
+    },
+    "step3_solve": {
+      "steps": [
+        "第一步（读出 $\\frac{b}{a}$）：焦点在 $x$ 轴上的双曲线渐近线为 $y = \\pm \\frac{b}{a}x$，对照已知得 $\\frac{b}{a} = \\sqrt{3}$。",
+        "第二步（求 $e$）：由双曲线关系 $c^2 = a^2 + b^2$，两边同除以 $a^2$ 得 $e^2 = \\frac{c^2}{a^2} = 1 + \\left(\\frac{b}{a}\\right)^2 = 1 + 3 = 4$。",
+        "第三步（开方定号）：因为双曲线离心率 $e > 1$，所以 $e = 2$。"
+      ],
+      "answer": "$e = 2$。",
+      "checkTip": "防错自查：先看清焦点在 $x$ 轴还是 $y$ 轴（谁的系数为正，谁就是 $a^2$）；双曲线离心率一定大于 $1$！"
+    },
+    "aiContext": "考点：双曲线渐近线与离心率关系；易错点：把双曲线c^2=a^2+b^2与椭圆a^2=b^2+c^2混淆。"
+  },
+  {
+    "id": "p-g3-seq-sn-01",
+    "grade": "g3",
+    "chapterId": "g3-ch2",
+    "level": "L3",
+    "levelLabel": "L3 新高考基础风",
+    "title": "大题高频第1问：已知 $S_n$ 求通项 $a_n$",
+    "stem": "已知数列 $\\{a_n\\}$ 的前 $n$ 项和 $S_n = n^2 + 2n$，求数列 $\\{a_n\\}$ 的通项公式 $a_n$。",
+    "step1_decode": {
+      "keywords": ["前 $n$ 项和 $S_n = n^2 + 2n$", "求 $a_n$"],
+      "translation": "高考数列大题最送分的第 1 问！牢记三段式标准模板：① $n=1$ 算 $a_1 = S_1$；② $n\\ge 2$ 算 $a_n = S_n - S_{n-1}$；③ 检验 $n=1$ 能不能合并。"
+    },
+    "step2_formulas": {
+      "formulaRefs": ["f-g3-big3-pattern"],
+      "juniorRefs": ["jr-perfect-square"],
+      "bridgeTip": "写 $S_{n-1}$ 时，把原式里所有的 $n$ 都套上括号换成 $(n-1)$，再小心用完全平方展开！"
+    },
+    "step3_solve": {
+      "steps": [
+        "第一步（$n = 1$）：$a_1 = S_1 = 1^2 + 2\\times 1 = 3$。",
+        "第二步（$n \\ge 2$）：$S_{n-1} = (n-1)^2 + 2(n-1) = (n^2 - 2n + 1) + (2n - 2) = n^2 - 1$。作差得 $a_n = S_n - S_{n-1} = (n^2 + 2n) - (n^2 - 1) = 2n + 1$。",
+        "第三步（检验合并）：把 $n = 1$ 代入 $2n + 1$ 得 $3$，正好等于第一步的 $a_1$！所以可统一写成 $a_n = 2n + 1$。"
+      ],
+      "answer": "$a_n = 2n + 1$（$n \\in \\mathbf{N}^*$）。",
+      "checkTip": "防错自查：如果 $S_n = n^2 + 2n + 1$（带常数项），检验时 $n=1$ 不符合，必须写成分段函数！"
+    },
+    "aiContext": "考点：由Sn求通项an的三步规范写法；易错点：展开(n-1)^2丢掉-2n、忘记注明n>=2或漏检验n=1。"
+  },
+  {
+    "id": "p-g3-tri-big-01",
+    "grade": "g3",
+    "chapterId": "g3-ch2",
+    "level": "L3",
+    "levelLabel": "L3 新高考基础风",
+    "title": "解三角形大题第1问：正弦边化角经典套路",
+    "stem": "在 $\\triangle ABC$ 中，内角 $A,B,C$ 的对边分别为 $a,b,c$，已知 $a\\cos B + b\\cos A = 2c\\cos C$，求角 $C$ 的大小。",
+    "step1_decode": {
+      "keywords": ["$a\\cos B + b\\cos A = 2c\\cos C$", "既有边又有角"],
+      "translation": "式子每一项都恰好是“一次边 × 三角函数”（齐次），这种长相 99% 直接用正弦定理把所有边 $a,b,c$ 瞬间换成 $\\sin A, \\sin B, \\sin C$！"
+    },
+    "step2_formulas": {
+      "formulaRefs": ["f-g1-tri-sine", "f-g3-big3-pattern"],
+      "juniorRefs": ["jr-pythagoras-trig"],
+      "bridgeTip": "边换成正弦后，左边出现 $\\sin A\\cos B + \\cos A\\sin B$，立刻认出它就是 $\\sin(A+B) = \\sin C$！"
+    },
+    "step3_solve": {
+      "steps": [
+        "第一步（正弦定理边化角）：将 $a,b,c$ 分别换为 $\\sin A, \\sin B, \\sin C$，得 $\\sin A\\cos B + \\sin B\\cos A = 2\\sin C\\cos C$。",
+        "第二步（合并左边）：左边正是两角和正弦公式 $\\sin(A + B)$；在三角形中 $A+B = \\pi - C$，故 $\\sin(A+B) = \\sin C$，方程变为 $\\sin C = 2\\sin C\\cos C$。",
+        "第三步（约去 $\\sin C$ 求角）：因为 $C \\in (0, \\pi)$，所以 $\\sin C > 0$（必须写这一句才能约分！），两边同除以 $\\sin C$ 得 $\\cos C = \\frac{1}{2}$，故 $C = \\frac{\\pi}{3}$。"
+      ],
+      "answer": "$C = \\frac{\\pi}{3}$（即 $60^\\circ$）。",
+      "checkTip": "防错自查：高考解答题两边同除以 $\\sin C$ 时，务必写明「因为 $C\\in(0,\\pi)$，所以 $\\sin C \\ne 0$」，避免扣 1 分过程分！"
+    },
+    "aiContext": "考点：正弦定理边化角、两角和正弦公式与三角形内角和转化；易错点：直接约去sin C不说明其不为0。"
+  }
+]

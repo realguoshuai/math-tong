@@ -1,0 +1,70 @@
+[
+  {
+    "id": "f-g2-line-dist",
+    "grade": "g2",
+    "book": "选择性必修一",
+    "chapterId": "g2-ch1",
+    "title": "点到直线的距离与圆的标准方程",
+    "formula": "d = \\frac{|Ax_0 + By_0 + C|}{\\sqrt{A^2 + B^2}}; \\quad (x - a)^2 + (y - b)^2 = r^2",
+    "variants": "直线与圆相切 $\\iff$ 圆心到直线距离 $d = r$；相交弦长 $L = 2\\sqrt{r^2 - d^2}$。",
+    "trigger": "看到点到直线距离、圆心半径、直线与圆相切或求弦长。",
+    "mnemonic": "把点坐标直接塞进直线一般式加绝对值当分子，系数平方和开根号当分母；弦长就是勾股定理。",
+    "pitfall": "用点到直线距离公式前，直线必须先化成一般式 $Ax+By+C=0$！",
+    "cloze": {
+      "prompt": "圆 $(x-1)^2 + (y+2)^2 = 9$ 的圆心坐标是 ______，半径 $r =$ ______。",
+      "answer": "圆心 $(1, -2)$，半径 $r = 3$"
+    },
+    "juniorRefs": ["jr-abs-value", "jr-pythagoras-trig", "jr-complete-square"]
+  },
+  {
+    "id": "f-g2-seq-ap",
+    "grade": "g2",
+    "book": "选择性必修二",
+    "chapterId": "g2-ch2",
+    "title": "等差数列通项与前 n 项和",
+    "formula": "a_n = a_1 + (n-1)d; \\quad S_n = \\frac{n(a_1 + a_n)}{2} = na_1 + \\frac{n(n-1)}{2}d",
+    "variants": "下标和性质：若 $m+n = p+q$，则 $a_m + a_n = a_p + a_q$；中项性质 $2a_n = a_{n-1} + a_{n+1}$。",
+    "trigger": "题干写“$\\{a_n\\}$ 是等差数列”，给两项或和求通项与前 $n$ 项和。",
+    "mnemonic": "基本量法万能兜底：一切条件全拆成 $a_1$ 和公差 $d$，列二元一次方程组硬解必出答案！",
+    "pitfall": "通项里是 $(n-1)d$ 不是 $nd$；求和公式别丢分母的 $2$。",
+    "cloze": {
+      "prompt": "等差数列中，已知 $a_2 + a_6 = 10$，利用下标和性质可知 $a_4 =$ ______。",
+      "answer": "$5$（因为 $2+6=4+4$，所以 $2a_4 = a_2+a_6 = 10$）"
+    },
+    "juniorRefs": ["jr-line-slope"]
+  },
+  {
+    "id": "f-g2-seq-gp",
+    "grade": "g2",
+    "book": "选择性必修二",
+    "chapterId": "g2-ch2",
+    "title": "等比数列通项与前 n 项和",
+    "formula": "a_n = a_1 q^{n-1}; \\quad S_n = \\frac{a_1(1 - q^n)}{1 - q} \\ (q \\ne 1)",
+    "variants": "下标和性质：若 $m+n = p+q$，则 $a_m a_n = a_p a_q$；等比中项 $a_n^2 = a_{n-1}a_{n+1}$。",
+    "trigger": "题干写“$\\{a_n\\}$ 是等比数列”或“各项均为正数的等比数列”。",
+    "mnemonic": "同样优先基本量法（全拆成 $a_1$ 和公比 $q$）；遇到“正项”两字记住 $q>0$。",
+    "pitfall": "用前 $n$ 项和公式前，必须确认（或分类讨论）公比 $q$ 是否等于 $1$！当 $q=1$ 时 $S_n = na_1$。",
+    "cloze": {
+      "prompt": "等比数列中 $a_1 = 2,\\ q = 3$，则 $a_3 =$ ______，$S_3 =$ ______。",
+      "answer": "$a_3 = 2\\times 3^2 = 18$，$S_3 = 2 + 6 + 18 = 26$"
+    },
+    "juniorRefs": ["jr-power-rules"]
+  },
+  {
+    "id": "f-g2-deriv-basic",
+    "grade": "g2",
+    "book": "选择性必修二",
+    "chapterId": "g2-ch3",
+    "title": "常用导数公式与切线/单调性",
+    "formula": "(x^n)' = nx^{n-1}, \\quad (e^x)' = e^x, \\quad (\\ln x)' = \\frac{1}{x}, \\quad (\\sin x)' = \\cos x, \\quad (\\cos x)' = -\\sin x",
+    "variants": "在点 $(x_0, f(x_0))$ 处的切线方程：$y - f(x_0) = f'(x_0)(x - x_0)$；$f'(x)>0$ 递增，$f'(x)<0$ 递减。",
+    "trigger": "求曲线在某点处的切线方程，或求函数单调区间与极值（新高考大题第一问几乎都是送分）。",
+    "mnemonic": "幂函数求导「指数拉下来当系数，头上减一」；记住“导正原增，导负原减”，切线斜率就是导数值。",
+    "pitfall": "看清是“**在**某点处的切线”（该点一定是切点）还是“**过**某点的切线”；另外 $(\\cos x)'$ 有负号！",
+    "cloze": {
+      "prompt": "函数 $f(x) = x^3 - 3x$ 的导函数 $f'(x) =$ ______。",
+      "answer": "$3x^2 - 3$"
+    },
+    "juniorRefs": ["jr-line-slope", "jr-cross-factor", "jr-square-diff"]
+  }
+]

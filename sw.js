@@ -1,0 +1,90 @@
+const CACHE_NAME = 'math-tong-v1.0.0';
+
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './css/app.css',
+  './assets/icons/icon.svg',
+  './assets/icons/icon-180.png',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/vendor/katex/katex.min.css',
+  './assets/vendor/katex/katex.min.js',
+  './js/app.js',
+  './js/store.js',
+  './js/data-loader.js',
+  './js/math-render.js',
+  './js/ai-coach.js',
+  './js/components/junior-drawer.js',
+  './js/components/pwa-guide.js',
+  './js/views/today.js',
+  './js/views/formulas.js',
+  './js/views/problems.js',
+  './js/views/profile.js',
+  './data/catalog.json',
+  './data/junior-bridge.json',
+  './data/formulas/g1-b1.json',
+  './data/formulas/g1-b2.json',
+  './data/formulas/g2-core.json',
+  './data/formulas/g3-core.json',
+  './data/problems/g1-b1.json',
+  './data/problems/g1-b2.json',
+  './data/problems/g2-core.json',
+  './data/problems/g3-core.json'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // 静态字体与图标：缓存优先
+  if (url.pathname.includes('/assets/')) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
+  // 页面、JS、题库 JSON：网络优先，离线回退缓存
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+  );
+});

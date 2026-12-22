@@ -1,0 +1,206 @@
+[
+  {
+    "id": "f-g1-set-count",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch1",
+    "title": "有限集合的子集个数公式",
+    "formula": "\\text{若集合 } A \\text{ 有 } n \\text{ 个元素，则子集有 } 2^n \\text{ 个，真子集有 } 2^n - 1 \\text{ 个}",
+    "variants": "非空子集有 $2^n - 1$ 个；非空真子集有 $2^n - 2$ 个。",
+    "trigger": "题目问“集合 $A$ 的子集 / 真子集 / 非空真子集有多少个”。",
+    "mnemonic": "每个元素只有“选”或“不选”2 种命运，所以 $n$ 个元素共 $2^n$ 种；“真”扣掉自己，“非空”扣掉空集。",
+    "pitfall": "先数清楚集合里到底有几个元素（特别是方程解集或整数范围），别把重复元素数两次！",
+    "cloze": {
+      "prompt": "若集合 $A$ 有 $n$ 个元素，则它的非空真子集个数为 ______。",
+      "answer": "$2^n - 2$（扣掉空集 $\\varnothing$ 和集合 $A$ 自身）"
+    },
+    "juniorRefs": ["jr-power-rules"]
+  },
+  {
+    "id": "f-g1-logic-cond",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch1",
+    "title": "充分条件与必要条件判断法",
+    "formula": "p \\implies q \\text{（小范围推大范围）} \\quad \\text{则 } p \\text{ 是 } q \\text{ 的充分条件，} q \\text{ 是 } p \\text{ 的必要条件}",
+    "variants": "若 $p \\iff q$（互推），则是充要条件。",
+    "trigger": "题干出现“$p$ 是 $q$ 的什么条件”（河南新高考选择前 3 题超高频送分点）。",
+    "mnemonic": "口诀「箭尾充分，箭头必要；小推大，大不能推小」（例如 $x>2$ 范围小，能推出 $x>1$）。",
+    "pitfall": "看清问的是“$p$ 是 $q$ 的”还是“$q$ 是 $p$ 的”，顺序反了答案正好相反！",
+    "cloze": {
+      "prompt": "集合视角下，“小范围”是“大范围”的 ______ 条件。",
+      "answer": "充分不必要条件（小范围能推出大范围，反过来不行）"
+    },
+    "juniorRefs": ["jr-inequality-sign"]
+  },
+  {
+    "id": "f-g1-quad-ineq",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch2",
+    "title": "一元二次不等式标准解法",
+    "formula": "a>0,\\ (x-x_1)(x-x_2) > 0 \\ (x_1 < x_2) \\implies x < x_1 \\text{ 或 } x > x_2",
+    "variants": "若 $(x-x_1)(x-x_2) < 0$，则解集为 $x_1 < x < x_2$。",
+    "trigger": "看到形如 $ax^2 + bx + c > 0$ 或 $< 0$ 的二次不等式（几乎贯穿整个高中）。",
+    "mnemonic": "三步走：① 把 $x^2$ 系数化成正数；② 求两个根 $x_1, x_2$；③ 口诀「大于取两边，小于夹中间」。",
+    "pitfall": "如果 $x^2$ 前面是负号（如 $-x^2+3x-2>0$），必须先两边同乘 $-1$ 且不等号变向，才能套口诀！",
+    "cloze": {
+      "prompt": "在二次项系数 $a>0$ 的前提下，解二次不等式的口诀是：大于 ______，小于 ______。",
+      "answer": "大于取两边，小于夹中间"
+    },
+    "juniorRefs": ["jr-cross-factor", "jr-quadratic-formula", "jr-inequality-sign", "jr-quadratic-graph"]
+  },
+  {
+    "id": "f-g1-am-gm",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch2",
+    "title": "基本不等式（均值不等式）",
+    "formula": "a > 0,\\ b > 0 \\implies a + b \\ge 2\\sqrt{ab} \\quad \\left(\\text{当且仅当 } a = b \\text{ 时取等号}\\right)",
+    "variants": "变式 $ab \\le \\left(\\frac{a+b}{2}\\right)^2$；常见“1 的代换”：已知 $\\frac{1}{a}+\\frac{1}{b}=1$ 求 $a+b$，乘上已知式子展开。",
+    "trigger": "看到“正数 $x,y$”“求 $x + \\frac{k}{x}$ 的最小值”或“和定求积最大、积定求和最小”。",
+    "mnemonic": "铁律「一正、二定、三相等」：两项都为正、乘积或和是常数、必须验证能取到 $a=b$。",
+    "pitfall": "最易丢分：忘了验证等号成立条件！如果 $a=b$ 解出来的 $x$ 不在定义域里，就不能直接用它。",
+    "cloze": {
+      "prompt": "使用基本不等式 $a+b \\ge 2\\sqrt{ab}$ 必须同时满足的六字铁律是 ______。",
+      "answer": "一正、二定、三相等"
+    },
+    "juniorRefs": ["jr-perfect-square"]
+  },
+  {
+    "id": "f-g1-func-domain",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch3",
+    "title": "函数定义域“四大禁区”",
+    "formula": "\\frac{1}{A} \\implies A \\ne 0; \\quad \\sqrt{A} \\implies A \\ge 0; \\quad \\log_a A \\implies A > 0; \\quad A^0 \\implies A \\ne 0",
+    "variants": "若同时出现多个限制条件，求它们的交集（共同满足的范围）。",
+    "trigger": "题目直接问“求函数 $f(x)$ 的定义域”，或在研究函数性质前的第一步。",
+    "mnemonic": "四句顺口溜：分母不为零，偶次根号内非负，对数真数严大于零，零次幂底数不为零。",
+    "pitfall": "定义域最终必须写成**集合或区间形式**（如 $(1, +\\infty)$），不能只写个 $x>1$ 就完事。",
+    "cloze": {
+      "prompt": "对于函数 $f(x) = \\frac{\\sqrt{x-1}}{\\ln(3-x)}$，列出限制条件：______。",
+      "answer": "$x - 1 \\ge 0$ 且 $3 - x > 0$ 且 $\\ln(3-x) \\ne 0$（即 $3-x \\ne 1$）"
+    },
+    "juniorRefs": ["jr-inequality-sign"]
+  },
+  {
+    "id": "f-g1-func-mono",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch3",
+    "title": "函数单调性的定义与作差法",
+    "formula": "\\forall x_1 < x_2 \\in I: \\quad f(x_1) < f(x_2) \\iff \\text{增函数}; \\quad f(x_1) > f(x_2) \\iff \\text{减函数}",
+    "variants": "等价写法 $\\frac{f(x_1)-f(x_2)}{x_1 - x_2} > 0$ 表示增函数，$<0$ 表示减函数。",
+    "trigger": "题目要求“证明 $f(x)$ 在区间上单调递增/递减”，或给 $f(2a-1) > f(a+3)$ 求 $a$ 的范围。",
+    "mnemonic": "增函数“脱掉 $f$ 符号不变”，减函数“脱掉 $f$ 不等号掉头”；证明单调性四步：取值 → 作差 → 变形因式分解 → 定号。",
+    "pitfall": "脱掉 $f$ 之前，别忘了把括号里的表达式限制在函数的定义域内！",
+    "cloze": {
+      "prompt": "若 $f(x)$ 在 $\\mathbf{R}$ 上是减函数且 $f(a) > f(b)$，脱去 $f$ 后可得 $a$ ______ $b$。",
+      "answer": "$a < b$（减函数脱去 $f$ 不等号掉头）"
+    },
+    "juniorRefs": ["jr-square-diff", "jr-inequality-sign"]
+  },
+  {
+    "id": "f-g1-func-parity",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch3",
+    "title": "函数奇偶性判定与对称性",
+    "formula": "\\text{偶函数: } f(-x) = f(x) \\text{（关于 } y \\text{ 轴对称）}; \\quad \\text{奇函数: } f(-x) = -f(x) \\text{（关于原点对称）}",
+    "variants": "若奇函数在 $x=0$ 处有定义，则必有 $f(0) = 0$（超好用的求参数捷径！）。",
+    "trigger": "题干出现“奇函数”“偶函数”，或给你正半轴解析式让你求负半轴的值。",
+    "mnemonic": "先看定义域是否关于原点对称，再把 $-x$ 代进去算 $f(-x)$：跟原式一样就是偶，差个负号就是奇。",
+    "pitfall": "定义域不关于原点对称（例如 $[-1, 2]$），直接判定非奇非偶，不用往下算！",
+    "cloze": {
+      "prompt": "若定义在 $\\mathbf{R}$ 上的函数 $f(x)$ 是奇函数，则一定有 $f(0) =$ ______。",
+      "answer": "$0$"
+    },
+    "juniorRefs": ["jr-abs-value"]
+  },
+  {
+    "id": "f-g1-exp-log",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch4",
+    "title": "指对互化与对数三大运算法则",
+    "formula": "a^b = N \\iff \\log_a N = b; \\quad \\log_a(MN) = \\log_a M + \\log_a N; \\quad \\log_a M^n = n\\log_a M",
+    "variants": "$\\log_a \\frac{M}{N} = \\log_a M - \\log_a N$；特殊值 $\\log_a 1 = 0$，$\\log_a a = 1$；恒等式 $a^{\\log_a N} = N$。",
+    "trigger": "看到 $\\lg, \\ln, \\log_2$ 的加减化简或解指数/对数方程。",
+    "mnemonic": "底数不变，真数乘变对数加、真数除变对数减、真数上的次方直接提出来当系数。",
+    "pitfall": "千万别编造公式！$\\log_a(M+N)$ 不等于 $\\log_a M + \\log_a N$。",
+    "cloze": {
+      "prompt": "化简 $\\lg 2 + \\lg 5 =$ ______。",
+      "answer": "$\\lg(2\\times 5) = \\lg 10 = 1$"
+    },
+    "juniorRefs": ["jr-power-rules"]
+  },
+  {
+    "id": "f-g1-log-changebase",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch4",
+    "title": "对数换底公式与指对单调性",
+    "formula": "\\log_a b = \\frac{\\log_c b}{\\log_c a} \\quad (a,c>0,\\ a,c\\ne 1,\\ b>0)",
+    "variants": "常用推论：$\\log_a b \\cdot \\log_b a = 1$；底数 $a>1$ 时 $a^x$ 与 $\\log_a x$ 均递增，$0<a<1$ 时均递减。",
+    "trigger": "看到不同底数的对数相乘，或比较 $a=2^{0.3}, b=\\log_2 0.3, c=0.3^2$ 大小（新高考高频送分题）。",
+    "mnemonic": "换底口诀「真数在上，底数在下」；比大小先找“中介数” $0$ 和 $1$（正负分流，再比与 $1$ 大小）。",
+    "pitfall": "比较大小时先看清底数是大于 $1$ 还是在 $(0,1)$ 之间，底数小于 $1$ 要变号！",
+    "cloze": {
+      "prompt": "用换底公式化简 $\\log_2 3 \\cdot \\log_3 4 =$ ______。",
+      "answer": "$\\frac{\\lg 3}{\\lg 2} \\cdot \\frac{\\lg 4}{\\lg 3} = \\log_2 4 = 2$"
+    },
+    "juniorRefs": ["jr-power-rules"]
+  },
+  {
+    "id": "f-g1-trig-basic",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch5",
+    "title": "同角三角函数两大基本关系",
+    "formula": "\\sin^2\\alpha + \\cos^2\\alpha = 1, \\quad \\tan\\alpha = \\frac{\\sin\\alpha}{\\cos\\alpha}",
+    "variants": "已知 $\\tan\\alpha$ 求齐次分式：分子分母同除以 $\\cos\\alpha$（或 $\\cos^2\\alpha$），把“$1$”换成 $\\sin^2\\alpha+\\cos^2\\alpha$。",
+    "trigger": "已知 $\\sin\\alpha, \\cos\\alpha, \\tan\\alpha$ 中的一个，求另外两个，或求关于 $\\sin,\\cos$ 的齐次分式。",
+    "mnemonic": "「知一求二」先画象限定正负，再用平方和等于 $1$ 算数值。",
+    "pitfall": "开平方求 $\\sin\\alpha$ 或 $\\cos\\alpha$ 时，必须根据角所在象限决定取正号还是负号（口诀：一全正、二正弦、三正切、四余弦）。",
+    "cloze": {
+      "prompt": "已知 $\\sin\\alpha = \\frac{3}{5}$ 且 $\\alpha$ 在第二象限，则 $\\cos\\alpha =$ ______。",
+      "answer": "$-\\frac{4}{5}$（第二象限余弦为负）"
+    },
+    "juniorRefs": ["jr-pythagoras-trig"]
+  },
+  {
+    "id": "f-g1-trig-induction",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch5",
+    "title": "诱导公式万能口诀",
+    "formula": "\\sin(\\pi - \\alpha) = \\sin\\alpha, \\quad \\cos(\\pi - \\alpha) = -\\cos\\alpha, \\quad \\sin\\left(\\frac{\\pi}{2}-\\alpha\\right) = \\cos\\alpha",
+    "variants": "$\\sin(-\\alpha)=-\\sin\\alpha$，$\\cos(-\\alpha)=\\cos\\alpha$，$\\sin(\\pi+\\alpha)=-\\sin\\alpha$。",
+    "trigger": "看到大角（如 $210^\\circ, \\frac{5\\pi}{6}$）或括号里带 $\\frac{\\pi}{2}, \\pi$ 的三角式化简。",
+    "mnemonic": "「奇变偶不变，符号看象限」：把 $\\alpha$ 一律当锐角看；加减 $\\frac{\\pi}{2}$ 的奇数倍就换名（$\\sin\\leftrightarrow\\cos$），偶数倍不变名；符号看原函数所在象限。",
+    "pitfall": "符号看的是**变化前原三角函数**的象限正负，不是变化后的！",
+    "cloze": {
+      "prompt": "用口诀化简 $\\cos\\left(\\frac{\\pi}{2} + \\alpha\\right) =$ ______。",
+      "answer": "$-\\sin\\alpha$（$\\frac{\\pi}{2}$ 奇数倍变名，$\\frac{\\pi}{2}+\\alpha$ 在第二象限，原函数 $\\cos$ 为负）"
+    },
+    "juniorRefs": ["jr-pythagoras-trig"]
+  },
+  {
+    "id": "f-g1-trig-double",
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch5",
+    "title": "二倍角公式与降幂公式",
+    "formula": "\\sin 2\\alpha = 2\\sin\\alpha\\cos\\alpha; \\quad \\cos 2\\alpha = \\cos^2\\alpha - \\sin^2\\alpha = 2\\cos^2\\alpha - 1 = 1 - 2\\sin^2\\alpha",
+    "variants": "降幂核心：$\\cos^2\\alpha = \\frac{1+\\cos 2\\alpha}{2}$，$\\sin^2\\alpha = \\frac{1-\\cos 2\\alpha}{2}$。",
+    "trigger": "看到 $\\sin x\\cos x$、$\\sin^2 x$、$\\cos^2 x$ 或角度相差 $2$ 倍的式子。",
+    "mnemonic": "正弦二倍角只有 1 个；余弦二倍角有 3 个马甲，想消掉谁就选不含谁的那个。",
+    "pitfall": "记清降幂公式里的加减号：$\\cos^2$ 用加号，$\\sin^2$ 用减号。",
+    "cloze": {
+      "prompt": "已知 $\\sin\\alpha = \\frac{1}{3}$，用不含 $\\cos\\alpha$ 的二倍角公式求 $\\cos 2\\alpha =$ ______。",
+      "answer": "$1 - 2\\sin^2\\alpha = 1 - \\frac{2}{9} = \\frac{7}{9}$"
+    },
+    "juniorRefs": ["jr-perfect-square", "jr-pythagoras-trig"]
+  }
+]

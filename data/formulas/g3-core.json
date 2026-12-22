@@ -1,0 +1,53 @@
+[
+  {
+    "id": "f-g3-conic-e",
+    "grade": "g3",
+    "book": "一轮保分",
+    "chapterId": "g3-ch1",
+    "title": "椭圆与双曲线核心关系（选填保分）",
+    "formula": "\\text{椭圆: } a^2 = b^2 + c^2,\\ e = \\frac{c}{a} \\in (0,1); \\quad \\text{双曲线: } c^2 = a^2 + b^2,\\ e = \\frac{c}{a} > 1",
+    "variants": "双曲线 $\\frac{x^2}{a^2} - \\frac{y^2}{b^2} = 1$ 的渐近线：$y = \\pm \\frac{b}{a}x$（直接令右边的 $1$ 变成 $0$ 解出 $y$！）。",
+    "trigger": "新高考选择/填空前 8 题求椭圆或双曲线的焦距、离心率、渐近线。",
+    "mnemonic": "椭圆谁大谁是 $a^2$（$a$ 最大）；双曲线谁正谁是 $a^2$（$c$ 最大）；渐近线秒杀技：把等号右边的 $1$ 改 $0$。",
+    "pitfall": "焦距是 $2c$，长轴/实轴长是 $2a$，别把 $c$ 当成焦距！",
+    "cloze": {
+      "prompt": "双曲线 $\\frac{x^2}{4} - \\frac{y^2}{5} = 1$ 的离心率 $e =$ ______。",
+      "answer": "$a=2,\\ c=\\sqrt{4+5}=3 \\implies e = \\frac{3}{2}$"
+    },
+    "juniorRefs": ["jr-pythagoras-trig"]
+  },
+  {
+    "id": "f-g3-stat-expect",
+    "grade": "g3",
+    "book": "一轮保分",
+    "chapterId": "g3-ch1",
+    "title": "离散型随机变量分布列与期望",
+    "formula": "\\sum_{i=1}^n p_i = 1; \\quad E(X) = x_1 p_1 + x_2 p_2 + \\cdots + x_n p_n",
+    "variants": "二项分布 $X \\sim B(n, p)$ 直接套 $E(X) = np$，$D(X) = np(1-p)$。",
+    "trigger": "概率统计解答题第 1～2 问求分布列、数学期望 $E(X)$（基础薄弱生拿满分的关键大题）。",
+    "mnemonic": "列完分布列立刻把所有概率加一遍，必须等于 $1$（天然验算器！）；期望就是“取值 × 概率”全加起来。",
+    "pitfall": "审题看清“有放回”（常为二项分布）还是“不放回”（常为超几何分布），漏掉 $X=0$ 的情况是最常见丢分点。",
+    "cloze": {
+      "prompt": "若随机变量 $X \\sim B\\left(10, \\frac{1}{5}\\right)$，则数学期望 $E(X) =$ ______。",
+      "answer": "$10 \\times \\frac{1}{5} = 2$"
+    },
+    "juniorRefs": ["jr-power-rules"]
+  },
+  {
+    "id": "f-g3-big3-pattern",
+    "grade": "g3",
+    "book": "一轮保分",
+    "chapterId": "g3-ch2",
+    "title": "河南新高考前 3 道大题保分路线图",
+    "formula": "\\text{解三角形（正余弦边角互化）} + \\text{数列（} a_n = S_n - S_{n-1} \\text{）} + \\text{立体几何/概率统计}",
+    "variants": "已知 $S_n$ 求 $a_n$ 必写两步：$n=1$ 时 $a_1 = S_1$；$n \\ge 2$ 时 $a_n = S_n - S_{n-1}$，最后检验 $n=1$ 是否符合。",
+    "trigger": "面对 13～15 分大题发怵时，优先锁定前 3 道解答题的第 1 问和常规第 2 问。",
+    "mnemonic": "前 3 道大题套路极稳：解三角形先统一成角或边，数列给 $S_n$ 就作差，立体几何先找线面垂直。",
+    "pitfall": "用 $a_n = S_n - S_{n-1}$ 时忘记注明 $n \\ge 2$ 且忘记验证 $n=1$，必扣步骤分！",
+    "cloze": {
+      "prompt": "已知数列前 $n$ 项和 $S_n$ 求通项 $a_n$，第一步先算 $a_1 =$ ______，第二步当 $n \\ge 2$ 时 $a_n =$ ______。",
+      "answer": "$a_1 = S_1$；$a_n = S_n - S_{n-1}$"
+    },
+    "juniorRefs": ["jr-perfect-square"]
+  }
+]

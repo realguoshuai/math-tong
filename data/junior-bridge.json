@@ -1,0 +1,110 @@
+[
+  {
+    "id": "jr-square-diff",
+    "title": "平方差公式",
+    "tag": "因式分解",
+    "formula": "a^2 - b^2 = (a + b)(a - b)",
+    "plainRule": "看到“两项相减且都是平方”，立刻拆成「和 × 差」。",
+    "microExample": "例如 $x^2 - 9 = (x+3)(x-3)$；$4x^2 - 1 = (2x+1)(2x-1)$。",
+    "pitfall": "注意中间必须是减号，$a^2 + b^2$ 在实数范围内不能分解。"
+  },
+  {
+    "id": "jr-perfect-square",
+    "title": "完全平方公式",
+    "tag": "代数变形",
+    "formula": "(a \\pm b)^2 = a^2 \\pm 2ab + b^2",
+    "plainRule": "口诀「首平方，尾平方，积的二倍放中央」，符号跟括号里一致。",
+    "microExample": "例如 $(x - 3)^2 = x^2 - 6x + 9$；反过来 $x^2 + 4x + 4 = (x+2)^2$。",
+    "pitfall": "最常见低级错：把 $(a+b)^2$ 写成 $a^2+b^2$，丢掉了中间的 $2ab$！"
+  },
+  {
+    "id": "jr-cross-factor",
+    "title": "十字相乘法",
+    "tag": "解一元二次核心",
+    "formula": "x^2 + (p+q)x + pq = (x+p)(x+q)",
+    "plainRule": "找两个数：乘起来等于常数项，加起来等于一次项系数。",
+    "microExample": "分解 $x^2 - 5x + 6$：找 $-2$ 和 $-3$（积为 $+6$，和为 $-5$），得 $(x-2)(x-3)$。",
+    "pitfall": "二次项系数不是 $1$ 时（如 $2x^2 - x - 3$），把首尾都拆开交叉相乘凑中间项。"
+  },
+  {
+    "id": "jr-complete-square",
+    "title": "配方法（配成完全平方）",
+    "tag": "求最值神器",
+    "formula": "x^2 + bx = \\left(x + \\frac{b}{2}\\right)^2 - \\frac{b^2}{4}",
+    "plainRule": "加上「一次项系数一半的平方」，再立刻减去它，保持值不变。",
+    "microExample": "$x^2 - 4x + 7 = (x^2 - 4x + 4) - 4 + 7 = (x-2)^2 + 3 \\ge 3$，最小值一眼看出是 $3$。",
+    "pitfall": "如果 $x^2$ 前面有系数 $a$（如 $2x^2 - 8x + 1$），必须先对前两项提公因式 $a$ 再配方。"
+  },
+  {
+    "id": "jr-quadratic-formula",
+    "title": "一元二次方程求根公式",
+    "tag": "万能保底",
+    "formula": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} \\quad (\\Delta = b^2 - 4ac \\ge 0)",
+    "plainRule": "十字相乘试 5 秒试不出来，直接算 $\\Delta = b^2 - 4ac$ 上求根公式，永不翻车。",
+    "microExample": "解 $x^2 - 2x - 1 = 0$：$a=1,b=-2,c=-1$，$\\Delta = 4 + 4 = 8$，得 $x = 1 \\pm \\sqrt{2}$。",
+    "pitfall": "分子开头是 $-b$（要变号），分母是 $2a$ 不是 $2$；若 $\\Delta < 0$ 则方程无实根。"
+  },
+  {
+    "id": "jr-vieta",
+    "title": "韦达定理（根与系数关系）",
+    "tag": "高中超高频",
+    "formula": "x_1 + x_2 = -\\frac{b}{a}, \\quad x_1 x_2 = \\frac{c}{a}",
+    "plainRule": "不用真的把根算出来，直接用系数写出两根之和、两根之积。",
+    "microExample": "方程 $2x^2 - 6x + 3 = 0$ 两根满足 $x_1+x_2 = 3$，$x_1 x_2 = \\frac{3}{2}$。",
+    "pitfall": "前提必须是 $\\Delta = b^2 - 4ac \\ge 0$，且两根之和别漏掉负号！"
+  },
+  {
+    "id": "jr-quadratic-graph",
+    "title": "二次函数图像与对称轴",
+    "tag": "数形结合地基",
+    "formula": "y = ax^2 + bx + c \\quad \\text{对称轴 } x = -\\frac{b}{2a}",
+    "plainRule": "$a > 0$ 开口朝上像笑脸（有最小值），$a < 0$ 开口朝下（有最大值），最低/高点就在对称轴上。",
+    "microExample": "$y = x^2 - 4x + 1$：开口向上，对称轴 $x = 2$，所以 $x<2$ 递减、$x>2$ 递增。",
+    "pitfall": "高中求区间最值时，一定要看「对称轴在不在给定区间里面」。"
+  },
+  {
+    "id": "jr-abs-value",
+    "title": "绝对值的含义与去符号",
+    "tag": "分类讨论基础",
+    "formula": "|a| = \\begin{cases} a, & a \\ge 0 \\\\ -a, & a < 0 \\end{cases}, \\quad |x| < c \\iff -c < x < c \\ (c>0)",
+    "plainRule": "绝对值就是数轴上到原点的距离；去绝对值就看里面是正还是负：正的照抄，负的添负号。",
+    "microExample": "$|x - 1| \\le 2 \\iff -2 \\le x - 1 \\le 2 \\iff -1 \\le x \\le 3$。",
+    "pitfall": "当 $a<0$ 时，$-a$ 是正数，不要看到负号就以为它是负数。"
+  },
+  {
+    "id": "jr-inequality-sign",
+    "title": "不等式乘除负数要变号",
+    "tag": "头号防错",
+    "formula": "a > b,\\ c < 0 \\implies ac < bc",
+    "plainRule": "不等式两边同加减方向不变；同乘除正数方向不变；同乘除负数，大于号小于号立刻掉头！",
+    "microExample": "解 $-2x > 6$：两边同除以 $-2$，不等号掉头，得 $x < -3$。",
+    "pitfall": "解 $-x^2 + 3x - 2 > 0$ 时，先两边同乘 $-1$ 变成 $x^2 - 3x + 2 < 0$，一定要记得把 $>$ 改成 $<$！"
+  },
+  {
+    "id": "jr-power-rules",
+    "title": "同底数幂运算与负指数",
+    "tag": "指对函数前提",
+    "formula": "a^m \\cdot a^n = a^{m+n}, \\quad (a^m)^n = a^{mn}, \\quad a^{-p} = \\frac{1}{a^p}, \\quad a^0 = 1 \\ (a \\ne 0)",
+    "plainRule": "底数相乘，指数相加；幂的乘方，指数相乘；指数带负号，就是取倒数。",
+    "microExample": "$2^{-3} = \\frac{1}{2^3} = \\frac{1}{8}$；$(2^3)^2 = 2^6 = 64$。",
+    "pitfall": "底数相同才能合并指数，且 $a^m + a^n$ 不能写成 $a^{m+n}$。"
+  },
+  {
+    "id": "jr-pythagoras-trig",
+    "title": "勾股定理与特殊角三角函数值",
+    "tag": "三角与几何地基",
+    "formula": "a^2 + b^2 = c^2; \\quad \\sin 30^\\circ = \\frac{1}{2},\\ \\sin 45^\\circ = \\frac{\\sqrt{2}}{2},\\ \\sin 60^\\circ = \\frac{\\sqrt{3}}{2}",
+    "plainRule": "30°、45°、60° 的正弦值分子依次是 $\\sqrt{1},\\sqrt{2},\\sqrt{3}$，分母都是 $2$；余弦倒着念！",
+    "microExample": "直角三角形两直角边 $3, 4$，斜边必为 $5$；$\\cos 60^\\circ = \\frac{1}{2}$，$\\tan 45^\\circ = 1$，$\\tan 60^\\circ = \\sqrt{3}$。",
+    "pitfall": "常用勾股数组顺口溜记死：(3,4,5)、(5,12,13)、(6,8,10)。"
+  },
+  {
+    "id": "jr-line-slope",
+    "title": "一次函数与直线斜率直觉",
+    "tag": "解析几何与导数前提",
+    "formula": "y = kx + b, \\quad k = \\frac{y_2 - y_1}{x_2 - x_1} \\ (x_1 \\ne x_2)",
+    "plainRule": "斜率 $k$ 就是“向右走 1 格，向上爬几格”：$k>0$ 往上爬，$k<0$ 往下滑，纵差除以横差。",
+    "microExample": "过 $(1,2)$ 和 $(3,6)$ 的直线，斜率 $k = \\frac{6-2}{3-1} = 2$。",
+    "pitfall": "垂直于 $x$ 轴的竖直线（如 $x=2$）没有斜率，不要硬套 $y=kx+b$。"
+  }
+]

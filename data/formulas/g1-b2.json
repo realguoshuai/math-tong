@@ -1,0 +1,104 @@
+[
+  {
+    "id": "f-g1-vec-dot",
+    "grade": "g1",
+    "book": "必修二",
+    "chapterId": "g1-ch6",
+    "title": "平面向量数量积与坐标运算",
+    "formula": "\\vec{a}\\cdot\\vec{b} = |\\vec{a}||\\vec{b}|\\cos\\theta = x_1 x_2 + y_1 y_2",
+    "variants": "模长公式 $|\\vec{a}| = \\sqrt{x^2 + y^2}$；夹角余弦 $\\cos\\theta = \\frac{\\vec{a}\\cdot\\vec{b}}{|\\vec{a}||\\vec{b}|}$。",
+    "trigger": "题目给出向量坐标或模长与夹角，求数量积、模长 $|\\vec{a}+\\vec{b}|$ 或夹角。",
+    "mnemonic": "坐标数量积：横乘横加纵乘纵；遇到 $|\\vec{a}+\\vec{b}|$ 先平方展开变成 $\\vec{a}^2 + 2\\vec{a}\\cdot\\vec{b} + \\vec{b}^2$。",
+    "pitfall": "向量数量积的结果是一个**实数**（不是向量），且夹角 $\\theta$ 必须先把两向量起点移到一起再看！",
+    "cloze": {
+      "prompt": "已知 $\\vec{a}=(1,2),\\ \\vec{b}=(3,-1)$，则 $\\vec{a}\\cdot\\vec{b} =$ ______。",
+      "answer": "$1\\times 3 + 2\\times(-1) = 1$"
+    },
+    "juniorRefs": ["jr-perfect-square", "jr-pythagoras-trig"]
+  },
+  {
+    "id": "f-g1-vec-para-perp",
+    "grade": "g1",
+    "book": "必修二",
+    "chapterId": "g1-ch6",
+    "title": "向量平行与垂直的坐标口诀",
+    "formula": "\\vec{a}\\parallel\\vec{b} \\iff x_1 y_2 - x_2 y_1 = 0; \\quad \\vec{a}\\perp\\vec{b} \\iff x_1 x_2 + y_1 y_2 = 0",
+    "variants": "设 $\\vec{a}=(x_1,y_1),\\ \\vec{b}=(x_2,y_2)$，直接代坐标列一元一次方程求参数。",
+    "trigger": "河南新高考选择/填空高频送分题：“已知向量 $\\vec{a},\\vec{b}$ 垂直（或共线/平行），求参数 $m$”。",
+    "mnemonic": "超级好记口诀：「平行交叉相乘减为零，垂直对应相乘加为零」。",
+    "pitfall": "绝对不要把平行和垂直的公式记串！记住垂直就是数量积为 $0$（加号），平行是交叉相减（减号）。",
+    "cloze": {
+      "prompt": "若 $\\vec{a}=(2,m)$ 与 $\\vec{b}=(3,-6)$ 垂直，列方程为 ______。",
+      "answer": "$2\\times 3 + m\\times(-6) = 0 \\implies m = 1$"
+    },
+    "juniorRefs": ["jr-line-slope"]
+  },
+  {
+    "id": "f-g1-complex-basic",
+    "grade": "g1",
+    "book": "必修二",
+    "chapterId": "g1-ch7",
+    "title": "复数核心规则与模长",
+    "formula": "i^2 = -1; \\quad z = a + bi \\implies \\bar{z} = a - bi,\\ |z| = \\sqrt{a^2 + b^2}",
+    "variants": "复数除法（分母实数化）：分子分母同乘分母的共轭复数，利用 $(a+bi)(a-bi)=a^2+b^2$。",
+    "trigger": "新高考第 1～2 题必考送分题：复数化简、求共轭复数、求虚部或求模长 $|z|$。",
+    "mnemonic": "把 $i$ 当普通字母乘开，见到 $i^2$ 就换成 $-1$；共轭就是虚部变号；模长就是勾股定理。",
+    "pitfall": "$z = a + bi$ 的**虚部是实数 $b$**，绝对不能带 $i$！",
+    "cloze": {
+      "prompt": "复数 $z = 3 - 4i$ 的虚部是 ______，模长 $|z| =$ ______。",
+      "answer": "虚部是 $-4$（不带 $i$），模长 $|z| = \\sqrt{3^2+(-4)^2} = 5$"
+    },
+    "juniorRefs": ["jr-square-diff", "jr-pythagoras-trig"]
+  },
+  {
+    "id": "f-g1-tri-sine",
+    "grade": "g1",
+    "book": "必修二",
+    "chapterId": "g1-ch8",
+    "title": "正弦定理与三角形面积",
+    "formula": "\\frac{a}{\\sin A} = \\frac{b}{\\sin B} = \\frac{c}{\\sin C} = 2R; \\quad S_{\\triangle} = \\frac{1}{2}ab\\sin C",
+    "variants": "边角互化神器：$a = 2R\\sin A,\\ b = 2R\\sin B,\\ c = 2R\\sin C$（式子齐次时可直接把边 $a,b,c$ 换成 $\\sin A,\\sin B,\\sin C$）。",
+    "trigger": "已知“两角一边”或“两边及其中一边的对角”，或式子一边是边、一边是正弦。",
+    "mnemonic": "「知对边对角，立刻找正弦」；求面积记住“两边夹一角正弦的一半”。",
+    "pitfall": "在三角形中 $A+B+C=\\pi$，常配合 $\\sin(A+B)=\\sin C$ 与 $\\cos(A+B)=-\\cos C$ 使用。",
+    "cloze": {
+      "prompt": "在 $\\triangle ABC$ 中，$a=2,\\ b=3,\\ C=30^\\circ$，则面积 $S =$ ______。",
+      "answer": "$\\frac{1}{2}\\times 2\\times 3\\times \\sin 30^\\circ = \\frac{3}{2}$"
+    },
+    "juniorRefs": ["jr-pythagoras-trig"]
+  },
+  {
+    "id": "f-g1-tri-cosine",
+    "grade": "g1",
+    "book": "必修二",
+    "chapterId": "g1-ch8",
+    "title": "余弦定理及推论",
+    "formula": "c^2 = a^2 + b^2 - 2ab\\cos C; \\quad \\cos C = \\frac{a^2 + b^2 - c^2}{2ab}",
+    "variants": "同理可轮换写出 $a^2$ 和 $b^2$ 的形式。",
+    "trigger": "已知“两边及夹角”求第三边，或已知“三边长度”求某个角，或题干出现 $a^2+b^2-c^2 = k ab$。",
+    "mnemonic": "把勾股定理升级一下：直角时 $\\cos 90^\\circ=0$ 没尾巴，一般三角形尾巴减去 $2ab\\cos C$。",
+    "pitfall": "注意最后一项前面是**减号**；求角时分母是 $2ab$，分子减去的是**对边的平方**。",
+    "cloze": {
+      "prompt": "在 $\\triangle ABC$ 中，若 $a^2 + b^2 - c^2 = ab$，则 $\\cos C =$ ______，$C =$ ______。",
+      "answer": "$\\cos C = \\frac{1}{2}$，因为 $C\\in(0,\\pi)$，所以 $C = \\frac{\\pi}{3}$（即 $60^\\circ$）"
+    },
+    "juniorRefs": ["jr-pythagoras-trig", "jr-perfect-square"]
+  },
+  {
+    "id": "f-g1-solid-prob",
+    "grade": "g1",
+    "book": "必修二",
+    "chapterId": "g1-ch9",
+    "title": "常见几何体体积与古典概型",
+    "formula": "V_{\\text{柱}} = Sh, \\quad V_{\\text{锥}} = \\frac{1}{3}Sh, \\quad V_{\\text{球}} = \\frac{4}{3}\\pi R^3, \\quad S_{\\text{球}} = 4\\pi R^2; \\quad P(A) = \\frac{n(A)}{n(\\Omega)}",
+    "variants": "对立事件概率：$P(\\bar{A}) = 1 - P(A)$（看到“至少有一个”优先用 $1$ 减去“一个都没有”）。",
+    "trigger": "立体几何求体积/外接球表面积，或抽球/掷骰子求概率的基础题。",
+    "mnemonic": "锥体体积别忘乘 $\\frac{1}{3}$；古典概型先穷举总数，再数符合条件的个数，分子除以分母。",
+    "pitfall": "算三棱锥体积时，哪一面好算面积、高好找，就把哪一面当底面（等体积转化法）！",
+    "cloze": {
+      "prompt": "底面积为 $6$、高为 $4$ 的三棱锥体积 $V =$ ______。",
+      "answer": "$\\frac{1}{3}\\times 6\\times 4 = 8$"
+    },
+    "juniorRefs": ["jr-pythagoras-trig"]
+  }
+]
