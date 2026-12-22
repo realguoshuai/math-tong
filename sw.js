@@ -1,4 +1,5 @@
-const CACHE_NAME = 'math-tong-v1.0.0';
+const CACHE_PREFIX = 'math-tong-';
+const CACHE_NAME = 'math-tong-v2.0.0';
 
 const CORE_ASSETS = [
   './',
@@ -18,12 +19,14 @@ const CORE_ASSETS = [
   './js/ai-coach.js',
   './js/components/junior-drawer.js',
   './js/components/pwa-guide.js',
+  './js/components/plots.js',
   './js/views/today.js',
   './js/views/formulas.js',
   './js/views/problems.js',
   './js/views/profile.js',
   './data/catalog.json',
   './data/junior-bridge.json',
+  './data/learn-guide.json',
   './data/formulas/g1-b1.json',
   './data/formulas/g1-b2.json',
   './data/formulas/g2-core.json',
@@ -31,7 +34,12 @@ const CORE_ASSETS = [
   './data/problems/g1-b1.json',
   './data/problems/g1-b2.json',
   './data/problems/g2-core.json',
-  './data/problems/g3-core.json'
+  './data/problems/g3-core.json',
+  './data/topics/g1-b1.json',
+  './data/topics/g1-b2.json',
+  './data/topics/g2-sb1.json',
+  './data/topics/g2-sb2.json',
+  './data/topics/g2-sb3.json'
 ];
 
 self.addEventListener('install', (event) => {
@@ -45,7 +53,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
       )
     )
   );

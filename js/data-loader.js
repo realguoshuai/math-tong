@@ -1,15 +1,21 @@
 /**
- * 按需数据加载器与内存索引
+ * 按需数据加载器与内存索引（v2.0.0：支持五册 18 主题概念/例题/三星题 + 自学指南）
  */
 
 const cache = {
   catalog: null,
   juniorList: null,
+  learnGuide: null,
   juniorMap: new Map(),
   formulasByGrade: new Map(),
   problemsByGrade: new Map(),
+  topicsByGrade: new Map(),
   formulaMap: new Map(),
   problemMap: new Map(),
+  topicMap: new Map(),
+  topicByChapterMap: new Map(),
+  exampleMap: new Map(),
+  drillMap: new Map(),
   chapterMap: new Map(),
   allLoaded: false
 };
@@ -41,24 +47,42 @@ export async function initCoreData() {
 export async function loadGradeData(gradeId) {
   await initCoreData();
   const grade = cache.catalog.grades.find((g) => g.id === gradeId);
-  if (!grade) return { formulas: [], problems: [] };
+  if (!grade) return { formulas: [], problems: [], topics: [] };
 
   if (!cache.formulasByGrade.has(gradeId)) {
-    const [formulaChunks, problemChunks] = await Promise.all([
-      Promise.all(grade.formulaFiles.map(fetchJson)),
-      Promise.all(grade.problemFiles.map(fetchJson))
+    const [formulaChunks, problemChunks, topicChunks] = await Promise.all([
+      Promise.all((grade.formulaFiles || []).map(fetchJson)),
+      Promise.all((grade.problemFiles || []).map(fetchJson)),
+      Promise.all((grade.topicFiles || []).map(fetchJson))
     ]);
     const formulas = formulaChunks.flat();
     const problems = problemChunks.flat();
+    const topics = topicChunks.flat();
+
     cache.formulasByGrade.set(gradeId, formulas);
     cache.problemsByGrade.set(gradeId, problems);
+    cache.topicsByGrade.set(gradeId, topics);
+
     formulas.forEach((f) => cache.formulaMap.set(f.id, f));
     problems.forEach((p) => cache.problemMap.set(p.id, p));
+    topics.forEach((t) => {
+      cache.topicMap.set(t.id, t);
+      cache.topicByChapterMap.set(t.chapterId, t);
+      (t.examples || []).forEach((ex) => cache.exampleMap.set(ex.id, ex));
+      (t.drills || []).forEach((dr) => cache.drillMap.set(dr.id, dr));
+    });
+    // 处理多章节指向同一 topicId（例如解三角形归属平面向量及其应用 t6）
+    grade.chapters.forEach((ch) => {
+      if (ch.topicId && cache.topicMap.has(ch.topicId) && !cache.topicByChapterMap.has(ch.id)) {
+        cache.topicByChapterMap.set(ch.id, cache.topicMap.get(ch.topicId));
+      }
+    });
   }
 
   return {
     formulas: cache.formulasByGrade.get(gradeId) || [],
-    problems: cache.problemsByGrade.get(gradeId) || []
+    problems: cache.problemsByGrade.get(gradeId) || [],
+    topics: cache.topicsByGrade.get(gradeId) || []
   };
 }
 
@@ -72,8 +96,18 @@ export async function loadAllGrades() {
     catalog: cache.catalog,
     juniorList: cache.juniorList,
     allFormulas: Array.from(cache.formulaMap.values()),
-    allProblems: Array.from(cache.problemMap.values())
+    allProblems: Array.from(cache.problemMap.values()),
+    allTopics: Array.from(cache.topicMap.values()),
+    allExamples: Array.from(cache.exampleMap.values()),
+    allDrills: Array.from(cache.drillMap.values())
   };
+}
+
+export async function loadLearnGuide() {
+  if (!cache.learnGuide) {
+    cache.learnGuide = await fetchJson('./data/learn-guide.json');
+  }
+  return cache.learnGuide;
 }
 
 export function getCatalog() {
@@ -90,6 +124,22 @@ export function getJuniorById(id) {
 
 export function getFormulaById(id) {
   return cache.formulaMap.get(id) || null;
+}
+
+export function getTopicById(id) {
+  return cache.topicMap.get(id) || null;
+}
+
+export function getTopicByChapterId(chapterId) {
+  return cache.topicByChapterMap.get(chapterId) || null;
+}
+
+export function getExampleById(id) {
+  return cache.exampleMap.get(id) || null;
+}
+
+export function getDrillById(id) {
+  return cache.drillMap.get(id) || null;
 }
 
 export function getChapterMeta(chapterId) {

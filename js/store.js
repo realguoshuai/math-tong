@@ -1,113 +1,173 @@
 /**
- * 本地持久化存储（localStorage + JSON 导入导出）
+ * 本地持久化存储（v2.0.0：多学习者分仓 + 5 类错因 + 连续对 2 次消错题 + JSON 脱敏备份）
  */
 
-const STORAGE_KEY = 'math-tong-state-v1';
+const META_KEY = 'math-tong-meta-v2';
+const LEARNER_KEY_PREFIX = 'math-tong-learner-v2-';
+const LEGACY_V1_KEY = 'math-tong-state-v1';
+
+export const ERROR_CAUSES = [
+  { id: 'forgot_formula', label: '公式忘了', cls: 'badge-warn' },
+  { id: 'no_idea', label: '没思路/断层', cls: 'badge-err' },
+  { id: 'concept_blur', label: '概念不清', cls: 'badge-warn' },
+  { id: 'misread', label: '审题偏差', cls: 'badge-warn' },
+  { id: 'calc_error', label: '计算粗心', cls: 'badge-err' }
+];
+
+export const CAUSE_MAP = Object.fromEntries(ERROR_CAUSES.map((c) => [c.id, c]));
 
 const REVIEW_INTERVAL_MS = {
-  forgot: 30 * 60 * 1000,       // 30 分钟后优先复习
-  fuzzy: 24 * 60 * 60 * 1000,   // 1 天后复习
-  mastered: 4 * 24 * 60 * 60 * 1000 // 4 天后巩固
+  forgot: 30 * 60 * 1000,
+  fuzzy: 24 * 60 * 60 * 1000,
+  mastered: 4 * 24 * 60 * 60 * 1000
 };
 
 function getTodayKey() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function getYesterdayKey() {
   const d = new Date(Date.now() - 86400000);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function createDefaultState() {
+function genId() {
+  return 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function createDefaultProgress() {
   return {
-    schemaVersion: 1,
-    theme: 'light',
     activeGrade: 'g1',
-    streak: {
-      count: 0,
-      lastDate: null
-    },
-    dailyLog: {
-      date: getTodayKey(),
-      formulasDone: 0,
-      problemsDone: 0
-    },
+    streak: { count: 0, lastDate: null },
+    dailyLog: { date: getTodayKey(), formulasDone: 0, problemsDone: 0 },
     formulaProgress: {},
+    conceptLearned: {},
+    exampleViewed: {},
     problemRecords: {},
+    drillRecords: {}
+  };
+}
+
+function createDefaultMeta(firstLearner) {
+  return {
+    schemaVersion: 2,
+    theme: 'light',
     pwaGuideDismissed: false,
     aiConfig: {
       enabled: false,
       endpoint: '',
       apiKey: '',
       model: 'deepseek-chat'
-    }
+    },
+    learners: [firstLearner],
+    activeLearnerId: firstLearner.id
   };
 }
 
-function loadState() {
+function safeGetJson(key) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultState();
-    const parsed = JSON.parse(raw);
-    const merged = {
-      ...createDefaultState(),
-      ...parsed,
-      streak: { ...createDefaultState().streak, ...(parsed.streak || {}) },
-      dailyLog: { ...createDefaultState().dailyLog, ...(parsed.dailyLog || {}) },
-      aiConfig: { ...createDefaultState().aiConfig, ...(parsed.aiConfig || {}) },
-      formulaProgress: parsed.formulaProgress && typeof parsed.formulaProgress === 'object' ? parsed.formulaProgress : {},
-      problemRecords: parsed.problemRecords && typeof parsed.problemRecords === 'object' ? parsed.problemRecords : {}
-    };
-    if (merged.dailyLog.date !== getTodayKey()) {
-      merged.dailyLog = { date: getTodayKey(), formulasDone: 0, problemsDone: 0 };
-    }
-    return merged;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    return createDefaultState();
+    return null;
   }
 }
 
-let state = loadState();
+function safeSetJson(key, val) {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch {
+    // 隐私模式或配额满时保持内存态运行
+  }
+}
+
+function normalizeProgress(raw) {
+  const base = createDefaultProgress();
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const merged = {
+    ...base,
+    activeGrade: src.activeGrade || base.activeGrade,
+    streak: { ...base.streak, ...(src.streak || {}) },
+    dailyLog: { ...base.dailyLog, ...(src.dailyLog || {}) },
+    formulaProgress: src.formulaProgress && typeof src.formulaProgress === 'object' ? src.formulaProgress : {},
+    conceptLearned: src.conceptLearned && typeof src.conceptLearned === 'object' ? src.conceptLearned : {},
+    exampleViewed: src.exampleViewed && typeof src.exampleViewed === 'object' ? src.exampleViewed : {},
+    problemRecords: src.problemRecords && typeof src.problemRecords === 'object' ? src.problemRecords : {},
+    drillRecords: src.drillRecords && typeof src.drillRecords === 'object' ? src.drillRecords : {}
+  };
+  // 确保每条历史错题记录都有 wrongActive / consecutiveCorrect 字段
+  for (const rec of Object.values(merged.problemRecords)) {
+    if (rec && rec.wrongActive === undefined) {
+      rec.wrongActive = rec.result !== 'solved';
+      rec.consecutiveCorrect = rec.result === 'solved' ? 2 : 0;
+    }
+  }
+  if (merged.dailyLog.date !== getTodayKey()) {
+    merged.dailyLog = { date: getTodayKey(), formulasDone: 0, problemsDone: 0 };
+  }
+  return merged;
+}
+
+function initStore() {
+  let meta = safeGetJson(META_KEY);
+  if (!meta || !Array.isArray(meta.learners) || meta.learners.length === 0) {
+    const first = { id: 'default', name: '同学A', createdAt: Date.now() };
+    meta = createDefaultMeta(first);
+    const legacy = safeGetJson(LEGACY_V1_KEY);
+    if (legacy && typeof legacy === 'object') {
+      meta.theme = legacy.theme === 'dark' ? 'dark' : 'light';
+      meta.pwaGuideDismissed = Boolean(legacy.pwaGuideDismissed);
+      meta.aiConfig = { ...meta.aiConfig, ...(legacy.aiConfig || {}) };
+      safeSetJson(LEARNER_KEY_PREFIX + first.id, normalizeProgress(legacy));
+    } else {
+      safeSetJson(LEARNER_KEY_PREFIX + first.id, createDefaultProgress());
+    }
+    safeSetJson(META_KEY, meta);
+  }
+  if (!meta.learners.some((u) => u.id === meta.activeLearnerId)) {
+    meta.activeLearnerId = meta.learners[0].id;
+  }
+  const progress = normalizeProgress(safeGetJson(LEARNER_KEY_PREFIX + meta.activeLearnerId));
+  return { meta, progress };
+}
+
+let { meta, progress } = initStore();
 const listeners = new Set();
 
-function persist() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // 隐私模式或存储满时保持内存态可用
-  }
-  listeners.forEach((fn) => fn(state));
+function persistAll() {
+  safeSetJson(META_KEY, meta);
+  safeSetJson(LEARNER_KEY_PREFIX + meta.activeLearnerId, progress);
+  const snap = store.getState();
+  listeners.forEach((fn) => fn(snap));
 }
 
 function touchActivity(type) {
   const today = getTodayKey();
-  if (state.dailyLog.date !== today) {
-    state.dailyLog = { date: today, formulasDone: 0, problemsDone: 0 };
+  if (progress.dailyLog.date !== today) {
+    progress.dailyLog = { date: today, formulasDone: 0, problemsDone: 0 };
   }
-  if (type === 'formula') state.dailyLog.formulasDone += 1;
-  if (type === 'problem') state.dailyLog.problemsDone += 1;
+  if (type === 'formula') progress.dailyLog.formulasDone += 1;
+  if (type === 'problem') progress.dailyLog.problemsDone += 1;
 
-  if (state.streak.lastDate !== today) {
-    if (state.streak.lastDate === getYesterdayKey()) {
-      state.streak.count += 1;
-    } else {
-      state.streak.count = 1;
-    }
-    state.streak.lastDate = today;
+  if (progress.streak.lastDate !== today) {
+    progress.streak.count = progress.streak.lastDate === getYesterdayKey() ? progress.streak.count + 1 : 1;
+    progress.streak.lastDate = today;
   }
 }
 
 export const store = {
   getState() {
-    return state;
+    const activeLearner = meta.learners.find((u) => u.id === meta.activeLearnerId) || meta.learners[0];
+    return {
+      schemaVersion: 2,
+      theme: meta.theme,
+      pwaGuideDismissed: meta.pwaGuideDismissed,
+      aiConfig: meta.aiConfig,
+      learners: meta.learners,
+      activeLearner,
+      ...progress
+    };
   },
 
   subscribe(fn) {
@@ -116,61 +176,201 @@ export const store = {
   },
 
   setTheme(theme) {
-    state.theme = theme === 'dark' ? 'dark' : 'light';
-    persist();
+    meta.theme = theme === 'dark' ? 'dark' : 'light';
+    persistAll();
   },
 
   setActiveGrade(gradeId) {
-    state.activeGrade = gradeId;
-    persist();
+    progress.activeGrade = gradeId;
+    persistAll();
   },
 
   dismissPwaGuide() {
-    state.pwaGuideDismissed = true;
-    persist();
+    meta.pwaGuideDismissed = true;
+    persistAll();
   },
 
+  /* ---- 多学习者管理 ---- */
+  createLearner(name) {
+    const clean = String(name || '').trim() || `同学${meta.learners.length + 1}`;
+    const u = { id: genId(), name: clean.slice(0, 16), createdAt: Date.now() };
+    meta.learners.push(u);
+    meta.activeLearnerId = u.id;
+    progress = createDefaultProgress();
+    persistAll();
+    return u;
+  },
+
+  switchLearner(id) {
+    if (!meta.learners.some((u) => u.id === id)) return;
+    meta.activeLearnerId = id;
+    progress = normalizeProgress(safeGetJson(LEARNER_KEY_PREFIX + id));
+    persistAll();
+  },
+
+  renameLearner(id, name) {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    const u = meta.learners.find((x) => x.id === id);
+    if (u) {
+      u.name = clean.slice(0, 16);
+      persistAll();
+    }
+  },
+
+  deleteLearner(id) {
+    if (meta.learners.length <= 1) return false;
+    meta.learners = meta.learners.filter((x) => x.id !== id);
+    try {
+      localStorage.removeItem(LEARNER_KEY_PREFIX + id);
+    } catch {
+      // ignore
+    }
+    if (meta.activeLearnerId === id) {
+      meta.activeLearnerId = meta.learners[0].id;
+      progress = normalizeProgress(safeGetJson(LEARNER_KEY_PREFIX + meta.activeLearnerId));
+    }
+    persistAll();
+    return true;
+  },
+
+  /* ---- 公式与概念学习 ---- */
   markFormula(formulaId, status) {
-    const prev = state.formulaProgress[formulaId];
+    const prev = progress.formulaProgress[formulaId];
     const now = Date.now();
     const interval = REVIEW_INTERVAL_MS[status] ?? REVIEW_INTERVAL_MS.fuzzy;
-    state.formulaProgress[formulaId] = {
+    progress.formulaProgress[formulaId] = {
       status,
       reviewCount: (prev?.reviewCount || 0) + 1,
       nextReviewAt: now + interval,
       updatedAt: now
     };
     touchActivity('formula');
-    persist();
+    persistAll();
   },
 
+  markConceptLearned(topicId) {
+    progress.conceptLearned[topicId] = true;
+    touchActivity('formula');
+    persistAll();
+  },
+
+  markExampleViewed(exampleId) {
+    if (!progress.exampleViewed[exampleId]) {
+      progress.exampleViewed[exampleId] = true;
+      persistAll();
+    }
+  },
+
+  /* ---- 三步破题记录（支持 5 类错因 + 连对 2 次消错题） ---- */
   recordProblem(problemId, result, unlockedSteps) {
-    const prev = state.problemRecords[problemId];
-    state.problemRecords[problemId] = {
+    const prev = progress.problemRecords[problemId];
+    const wasWrong = Boolean(prev?.wrongActive);
+    let wrongActive = false;
+    let consecutiveCorrect = prev?.consecutiveCorrect || 0;
+    let cleared = false;
+
+    if (result === 'solved') {
+      if (wasWrong) {
+        consecutiveCorrect += 1;
+        if (consecutiveCorrect >= 2) {
+          wrongActive = false;
+          cleared = true;
+        } else {
+          wrongActive = true;
+        }
+      } else {
+        wrongActive = false;
+        consecutiveCorrect = Math.max(2, consecutiveCorrect + 1);
+      }
+    } else {
+      wrongActive = true;
+      consecutiveCorrect = 0;
+    }
+
+    progress.problemRecords[problemId] = {
       result,
+      cause: result === 'solved' ? (prev?.cause || null) : result,
       unlockedSteps,
       attempts: (prev?.attempts || 0) + 1,
+      wrongActive,
+      consecutiveCorrect,
       updatedAt: Date.now()
     };
     touchActivity('problem');
-    persist();
+    persistAll();
+    return { wrongActive, consecutiveCorrect, cleared, wasWrong };
+  },
+
+  /* ---- 三星刷题记录（支持 5 类错因 + 连对 2 次消错题） ---- */
+  recordDrill(drillId, isRight, cause = null) {
+    const prev = progress.drillRecords[drillId];
+    const wasWrong = Boolean(prev?.wrongActive);
+    let wrongActive = false;
+    let consecutiveCorrect = prev?.consecutiveCorrect || 0;
+    let cleared = false;
+
+    if (isRight) {
+      if (wasWrong) {
+        consecutiveCorrect += 1;
+        if (consecutiveCorrect >= 2) {
+          wrongActive = false;
+          cleared = true;
+        } else {
+          wrongActive = true;
+        }
+      } else {
+        wrongActive = false;
+        consecutiveCorrect = Math.max(2, consecutiveCorrect + 1);
+      }
+    } else {
+      wrongActive = true;
+      consecutiveCorrect = 0;
+    }
+
+    progress.drillRecords[drillId] = {
+      right: isRight,
+      cause: isRight ? (prev?.cause || null) : (cause || prev?.cause || 'no_idea'),
+      attempts: (prev?.attempts || 0) + 1,
+      wrongActive,
+      consecutiveCorrect,
+      updatedAt: Date.now()
+    };
+    touchActivity('problem');
+    persistAll();
+    return { wrongActive, consecutiveCorrect, cleared, wasWrong };
+  },
+
+  updateDrillCause(drillId, cause) {
+    const rec = progress.drillRecords[drillId];
+    if (!rec) return;
+    rec.cause = cause;
+    persistAll();
   },
 
   updateAiConfig(partial) {
-    state.aiConfig = { ...state.aiConfig, ...partial };
-    persist();
+    meta.aiConfig = { ...meta.aiConfig, ...partial };
+    persistAll();
   },
 
+  /* ---- JSON 备份（全学习者 + API Key 脱敏） ---- */
   exportJson() {
+    const learnersData = {};
+    meta.learners.forEach((u) => {
+      learnersData[u.id] = u.id === meta.activeLearnerId
+        ? progress
+        : normalizeProgress(safeGetJson(LEARNER_KEY_PREFIX + u.id));
+    });
     return JSON.stringify(
       {
         app: 'math-tong',
+        schemaVersion: 2,
         exportedAt: new Date().toISOString(),
-        data: {
-          ...state,
-          // 导出备份时默认脱敏移除 apiKey，防止分享备份时泄露密钥
-          aiConfig: { ...state.aiConfig, apiKey: '' }
-        }
+        meta: {
+          ...meta,
+          aiConfig: { ...meta.aiConfig, apiKey: '' }
+        },
+        learnersData
       },
       null,
       2
@@ -179,27 +379,39 @@ export const store = {
 
   importJson(rawText) {
     const parsed = JSON.parse(rawText);
-    const payload = parsed?.app === 'math-tong' && parsed.data ? parsed.data : parsed;
-    if (!payload || typeof payload !== 'object' || typeof payload.formulaProgress !== 'object' || typeof payload.problemRecords !== 'object') {
+    if (!parsed || typeof parsed !== 'object') {
       throw new Error('备份文件格式不正确，请选择「数学通」导出的 JSON 备份。');
     }
-    state = {
-      ...createDefaultState(),
-      ...payload,
-      aiConfig: state.aiConfig
-    };
-    persist();
+    // v2 多学习者备份格式
+    if (parsed.app === 'math-tong' && parsed.schemaVersion === 2 && parsed.meta?.learners && parsed.learnersData) {
+      if (!Array.isArray(parsed.meta.learners) || parsed.meta.learners.length === 0) {
+        throw new Error('备份文件中缺少学习者列表。');
+      }
+      meta = {
+        ...meta,
+        theme: parsed.meta.theme === 'dark' ? 'dark' : 'light',
+        pwaGuideDismissed: Boolean(parsed.meta.pwaGuideDismissed),
+        learners: parsed.meta.learners,
+        activeLearnerId: parsed.meta.activeLearnerId || parsed.meta.learners[0].id
+      };
+      meta.learners.forEach((u) => {
+        safeSetJson(LEARNER_KEY_PREFIX + u.id, normalizeProgress(parsed.learnersData[u.id]));
+      });
+      progress = normalizeProgress(parsed.learnersData[meta.activeLearnerId]);
+      persistAll();
+      return;
+    }
+    // v1 单学习者备份格式（无缝导入当前学习者）
+    const payload = parsed.app === 'math-tong' && parsed.data ? parsed.data : parsed;
+    if (typeof payload.formulaProgress !== 'object' || typeof payload.problemRecords !== 'object') {
+      throw new Error('备份文件格式不正确，请选择「数学通」导出的 JSON 备份。');
+    }
+    progress = normalizeProgress(payload);
+    persistAll();
   },
 
   resetProgress() {
-    const { theme, activeGrade, aiConfig, pwaGuideDismissed } = state;
-    state = {
-      ...createDefaultState(),
-      theme,
-      activeGrade,
-      aiConfig,
-      pwaGuideDismissed
-    };
-    persist();
+    progress = createDefaultProgress();
+    persistAll();
   }
 };
