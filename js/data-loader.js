@@ -1,13 +1,16 @@
 /**
- * 按需数据加载器与内存索引（v1.2.0：五册 18 主题 + 30 道排雷题 + 自学指南）
+ * 按需数据加载器与内存索引（v1.3.0：五册 18 主题 + 8 节初中数形互动微课 + 30 道排雷题 + 自学指南）
  */
 
 const cache = {
   catalog: null,
   juniorList: null,
+  juniorLessons: null,
   learnGuide: null,
   traps: null,
   juniorMap: new Map(),
+  juniorLessonMap: new Map(),
+  juniorLessonByRefMap: new Map(),
   formulasByGrade: new Map(),
   problemsByGrade: new Map(),
   topicsByGrade: new Map(),
@@ -29,20 +32,28 @@ async function fetchJson(path) {
 
 export async function initCoreData() {
   if (!cache.catalog) {
-    const [catalog, juniorList] = await Promise.all([
+    const [catalog, juniorList, juniorLessons] = await Promise.all([
       fetchJson('./data/catalog.json'),
-      fetchJson('./data/junior-bridge.json')
+      fetchJson('./data/junior-bridge.json'),
+      fetchJson('./data/junior-lessons.json')
     ]);
     cache.catalog = catalog;
     cache.juniorList = juniorList;
+    cache.juniorLessons = juniorLessons;
     juniorList.forEach((item) => cache.juniorMap.set(item.id, item));
+    juniorLessons.forEach((lesson) => {
+      cache.juniorLessonMap.set(lesson.id, lesson);
+      (lesson.juniorRefs || []).forEach((refId) => {
+        cache.juniorLessonByRefMap.set(refId, lesson);
+      });
+    });
     catalog.grades.forEach((g) => {
       g.chapters.forEach((ch) => {
         cache.chapterMap.set(ch.id, { ...ch, gradeId: g.id, gradeLabel: g.label });
       });
     });
   }
-  return { catalog: cache.catalog, juniorList: cache.juniorList };
+  return { catalog: cache.catalog, juniorList: cache.juniorList, juniorLessons: cache.juniorLessons };
 }
 
 export async function loadGradeData(gradeId) {
@@ -120,6 +131,9 @@ export async function loadLearnGuide() {
 export function getCatalog() { return cache.catalog; }
 export function getJuniorList() { return cache.juniorList || []; }
 export function getJuniorById(id) { return cache.juniorMap.get(id) || null; }
+export function getJuniorLessons() { return cache.juniorLessons || []; }
+export function getJuniorLessonById(id) { return cache.juniorLessonMap.get(id) || null; }
+export function getJuniorLessonByRef(juniorId) { return cache.juniorLessonByRefMap.get(juniorId) || null; }
 export function getFormulaById(id) { return cache.formulaMap.get(id) || null; }
 export function getTopicById(id) { return cache.topicMap.get(id) || null; }
 export function getTopicByChapterId(chapterId) { return cache.topicByChapterMap.get(chapterId) || null; }

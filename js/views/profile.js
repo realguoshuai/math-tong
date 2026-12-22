@@ -1,5 +1,5 @@
 /**
- * 「我的」视图（v1.2.0）：多学习者切换 + 五册看板 + 错题 Boss 2格血条清理站 + 自学指南 + JSON备份 + AI预留
+ * 「我的」视图（v1.3.0）：多学习者切换 + 五册看板 + 错题 Boss 2格血条清理站 + 自学指南 + JSON备份 + AI预留
  */
 
 import { getChapterMeta, loadAllGrades, loadLearnGuide } from '../data-loader.js';
@@ -20,7 +20,7 @@ export async function renderProfileView(container, ctx) {
   const [allData, learnGuide] = await Promise.all([loadAllGrades(), loadLearnGuide()]);
   const { allFormulas, allProblems, allTopics, allDrills } = allData;
 
-  const { score, target, labsDone } = store.computeBaseScore(allData);
+  const { score, target, labsDone, juniorLessonsDone } = store.computeBaseScore(allData);
   const masteredFormulas = allFormulas.filter((f) => state.formulaProgress[f.id]?.status === 'mastered').length;
   const solvedProblems = allProblems.filter((p) => state.problemRecords[p.id] && !state.problemRecords[p.id].wrongActive).length;
   const solvedDrills = allDrills.filter((d) => state.drillRecords[d.id]?.right && !state.drillRecords[d.id]?.wrongActive).length;
@@ -178,8 +178,8 @@ export async function renderProfileView(container, ctx) {
           <div class="stat-label">掌握公式</div>
         </div>
         <div class="stat-box">
-          <div class="stat-value" style="color:var(--ok-text);">${labsDone}/7</div>
-          <div class="stat-label">实验通关</div>
+          <div class="stat-value" style="color:var(--ok-text);">${labsDone + juniorLessonsDone}/15</div>
+          <div class="stat-label">互动实验通关</div>
         </div>
         <div class="stat-box">
           <div class="stat-value" style="color:var(--primary);">${solvedProblems + solvedDrills}/${allProblems.length + allDrills.length}</div>

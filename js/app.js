@@ -1,10 +1,11 @@
 /**
- * 数学通 v1.2.0 PWA 应用入口：路由调度、主题/音效切换、初中急救与全屏趣味挑战调度
+ * 数学通 v1.3.0 PWA 应用入口：路由调度、主题/音效切换、初中急救、初中数形互动微课与全屏趣味挑战调度
  */
 
 import { openDailyChallenge, openTrapBlitz } from './components/challenge-modal.js';
 import { icon } from './components/icons.js';
-import { initJuniorDrawer, openJuniorDrawer } from './components/junior-drawer.js';
+import { closeJuniorDrawer, initJuniorDrawer, openJuniorDrawer } from './components/junior-drawer.js';
+import { openJuniorLesson } from './components/micro-lesson-modal.js';
 import { renderPwaGuide } from './components/pwa-guide.js';
 import { sfx } from './components/sfx.js';
 import { initCoreData } from './data-loader.js';
@@ -70,6 +71,13 @@ const appContext = {
   },
   openJunior(juniorId = null) {
     openJuniorDrawer(juniorId);
+  },
+  openJuniorLesson(lessonId = null) {
+    closeJuniorDrawer();
+    openJuniorLesson({
+      lessonId,
+      onFinish: () => renderCurrent()
+    });
   },
   openDailyChallenge(gradeId) {
     openDailyChallenge({
@@ -147,6 +155,12 @@ async function bootstrap() {
   });
 
   document.addEventListener('click', (e) => {
+    const lessonBtn = e.target.closest('[data-open-junior-lesson]');
+    if (lessonBtn) {
+      sfx.tap();
+      appContext.openJuniorLesson(lessonBtn.dataset.openJuniorLesson || null);
+      return;
+    }
     const pill = e.target.closest('[data-junior-id]');
     if (pill) {
       sfx.tap();

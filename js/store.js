@@ -1,5 +1,5 @@
 /**
- * 本地持久化存储（v1.2.0：多学习者分仓 + 5 类错因 + 2格血条连对消除 + 音效/排雷/实验通关记录 + 保底分评估）
+ * 本地持久化存储（v1.3.0：多学习者分仓 + 5 类错因 + 2格血条连对消除 + 初中微课/音效/排雷/实验通关记录 + 保底分评估）
  */
 
 const META_KEY = 'math-tong-meta-v2';
@@ -45,6 +45,7 @@ function createDefaultProgress() {
     conceptLearned: {},
     exampleViewed: {},
     labCleared: {},
+    juniorLessonsCleared: {},
     blitzBest: { score: 0, maxCombo: 0 },
     problemRecords: {},
     drillRecords: {}
@@ -97,6 +98,7 @@ function normalizeProgress(raw) {
     conceptLearned: src.conceptLearned && typeof src.conceptLearned === 'object' ? src.conceptLearned : {},
     exampleViewed: src.exampleViewed && typeof src.exampleViewed === 'object' ? src.exampleViewed : {},
     labCleared: src.labCleared && typeof src.labCleared === 'object' ? src.labCleared : {},
+    juniorLessonsCleared: src.juniorLessonsCleared && typeof src.juniorLessonsCleared === 'object' ? src.juniorLessonsCleared : {},
     blitzBest: { ...base.blitzBest, ...(src.blitzBest || {}) },
     problemRecords: src.problemRecords && typeof src.problemRecords === 'object' ? src.problemRecords : {},
     drillRecords: src.drillRecords && typeof src.drillRecords === 'object' ? src.drillRecords : {}
@@ -209,14 +211,16 @@ export const store = {
     const pSolved = allProblems.filter((p) => progress.problemRecords[p.id] && !progress.problemRecords[p.id].wrongActive).length;
     const dSolved = allDrills.filter((d) => progress.drillRecords[d.id]?.right && !progress.drillRecords[d.id]?.wrongActive).length;
     const labsDone = Object.values(progress.labCleared || {}).filter(Boolean).length;
+    const juniorLessonsDone = Object.values(progress.juniorLessonsCleared || {}).filter(Boolean).length;
 
     const fPts = allFormulas.length ? (fMastered / allFormulas.length) * 18 : 0;
     const tPts = allTopics.length ? (tLearned / allTopics.length) * 10 : 0;
     const pPts = allProblems.length ? (pSolved / allProblems.length) * 14 : 0;
     const dPts = allDrills.length ? (dSolved / allDrills.length) * 20 : 0;
     const lPts = Math.min(7, labsDone) * 1.15;
-    const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + lPts));
-    return { score, target: 105, labsDone };
+    const jPts = Math.min(8, juniorLessonsDone) * 0.85;
+    const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + lPts + jPts));
+    return { score, target: 105, labsDone, juniorLessonsDone };
   },
 
   /* ---- 多学习者管理 ---- */
@@ -294,6 +298,15 @@ export const store = {
   markLabCleared(preset) {
     const firstTime = !progress.labCleared[preset];
     progress.labCleared[preset] = true;
+    if (firstTime) touchActivity('formula');
+    persistAll();
+    return firstTime;
+  },
+
+  markJuniorLessonCleared(lessonId) {
+    if (!progress.juniorLessonsCleared) progress.juniorLessonsCleared = {};
+    const firstTime = !progress.juniorLessonsCleared[lessonId];
+    progress.juniorLessonsCleared[lessonId] = true;
     if (firstTime) touchActivity('formula');
     persistAll();
     return firstTime;

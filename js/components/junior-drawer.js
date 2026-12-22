@@ -1,9 +1,10 @@
 /**
- * 全局「初中公式急救抽屉」组件（v1.2.0：统一 SVG 图标与清爽详情排版）
+ * 全局「初中公式急救抽屉」组件（v1.3.0：15秒速查卡 + 1键启动 2 分钟数形互动微课）
  */
 
-import { getJuniorById, getJuniorList } from '../data-loader.js';
+import { getJuniorById, getJuniorLessonByRef, getJuniorLessons, getJuniorList } from '../data-loader.js';
 import { escapeHtml, renderDisplayMath, renderRichText } from '../math-render.js';
+import { store } from '../store.js';
 import { icon } from './icons.js';
 
 const backdrop = document.getElementById('junior-drawer-backdrop');
@@ -12,6 +13,8 @@ const bodyEl = document.getElementById('junior-drawer-body');
 const closeBtn = document.getElementById('btn-close-drawer');
 
 function renderJuniorCardHtml(card) {
+  const lesson = getJuniorLessonByRef(card.id);
+  const cleared = lesson ? Boolean(store.getState().juniorLessonsCleared?.[lesson.id]) : false;
   return `
     <article class="card">
       <div class="section-head">
@@ -33,12 +36,22 @@ function renderJuniorCardHtml(card) {
           <div>${renderRichText(card.pitfall)}</div>
         </div>
       </div>
+      ${lesson
+        ? `<button type="button" class="btn ${cleared ? 'btn-soft' : 'btn-primary'} btn-sm btn-block mt-12" data-open-junior-lesson="${escapeHtml(lesson.id)}">
+             ${icon(cleared ? 'checkCircle' : 'play', 15)}
+             ${cleared ? '已通关互动微课 · 再玩一遍' : `2 分钟互动微课：${escapeHtml(lesson.title)}`}
+           </button>`
+        : ''}
     </article>
   `;
 }
 
 export function openJuniorDrawer(juniorId = null) {
   const list = getJuniorList();
+  const lessons = getJuniorLessons();
+  const clearedMap = store.getState().juniorLessonsCleared || {};
+  const clearedCount = lessons.filter((l) => clearedMap[l.id]).length;
+
   if (juniorId) {
     const card = getJuniorById(juniorId);
     if (card) {
@@ -58,7 +71,19 @@ export function openJuniorDrawer(juniorId = null) {
     }
   } else {
     titleEl.textContent = `初中公式急救箱（共 ${list.length} 张）`;
+    const nextLesson = lessons.find((l) => !clearedMap[l.id]) || lessons[0];
     bodyEl.innerHTML = `
+      ${nextLesson
+        ? `<div class="ml-drawer-banner">
+             <div class="ml-drawer-banner-text">
+               <div style="font-weight:700;font-size:14px;">怕枯燥公式？先玩 2 分钟数形互动微课</div>
+               <div class="section-hint mt-8" style="margin-top:2px;">已通关 ${clearedCount}/${lessons.length} 节 · 推荐：${escapeHtml(nextLesson.title)}</div>
+             </div>
+             <button type="button" class="btn btn-primary btn-sm" data-open-junior-lesson="${escapeHtml(nextLesson.id)}">
+               ${icon('play', 14)} 开玩
+             </button>
+           </div>`
+        : ''}
       <p class="section-hint mb-0">做高中题卡壳时随时翻看，补齐地基不丢人，看懂立刻回去继续做题。</p>
       ${list.map(renderJuniorCardHtml).join('')}
     `;

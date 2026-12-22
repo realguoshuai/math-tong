@@ -1,8 +1,8 @@
 /**
- * 「公式」视图（v1.2.0）：顶部 1 行紧凑控制条 + 底部筛选抽屉 + 精学卡片 / 公式拼积木 / 18主题交互图解
+ * 「公式」视图（v1.3.0）：顶部 1 行紧凑控制条 + 底部筛选抽屉 + 精学卡片 / 公式拼积木 / 18主题交互图解 / 8节初中数形微课
  */
 
-import { getCatalog, getChapterMeta, getJuniorList, loadGradeData } from '../data-loader.js';
+import { getCatalog, getChapterMeta, getJuniorLessonByRef, getJuniorLessons, getJuniorList, loadGradeData } from '../data-loader.js';
 import { escapeHtml, renderDisplayMath, renderRichText } from '../math-render.js';
 import { icon } from '../components/icons.js';
 import { renderJuniorPills } from '../components/junior-drawer.js';
@@ -14,6 +14,7 @@ const viewState = {
   gradeOrJunior: null,
   chapterId: 'all',
   mode: 'study', // 'study' | 'puzzle' | 'concept'
+  juniorTab: 'lessons', // 'lessons' | 'cards'
   filterOpen: false,
   puzzleBanks: new Map(), // formulaId -> shuffled pieces
   puzzlePicked: new Map(), // formulaId -> number[]
@@ -54,6 +55,9 @@ export async function renderFormulasView(container, ctx, params = {}) {
   if (params.mode && ['study', 'puzzle', 'concept'].includes(params.mode)) {
     viewState.mode = params.mode;
   }
+  if (params.juniorTab && ['lessons', 'cards'].includes(params.juniorTab)) {
+    viewState.juniorTab = params.juniorTab;
+  }
 
   const isJunior = viewState.gradeOrJunior === 'junior';
   const gradeMeta = isJunior
@@ -82,30 +86,79 @@ export async function renderFormulasView(container, ctx, params = {}) {
   if (!hasTopics && viewState.mode === 'concept') viewState.mode = 'study';
 
   const currentChapter = viewState.chapterId === 'all' ? null : getChapterMeta(viewState.chapterId);
+  const juniorLessons = getJuniorLessons();
+  const juniorClearedCount = juniorLessons.filter((l) => state.juniorLessonsCleared?.[l.id]).length;
   const scopeLabel = isJunior
-    ? '初中急救箱 (12)'
+    ? `初中筑基 · 互动微课 (${juniorClearedCount}/${juniorLessons.length}) & 速查卡 (12)`
     : `${gradeMeta.label} · ${currentChapter ? currentChapter.name : '全部章节'}`;
 
   let contentHtml = '';
   if (isJunior) {
-    const juniors = getJuniorList();
-    contentHtml = juniors
-      .map(
-        (card) => `
-      <article class="card">
-        <div class="section-head">
-          <h3 class="section-title">${escapeHtml(card.title)}</h3>
-          <span class="badge badge-junior">${escapeHtml(card.tag)}</span>
+    if (viewState.juniorTab === 'lessons') {
+      contentHtml = `
+        <div class="card card-compact" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="font-weight:700;font-size:14.5px;">2 分钟数形互动微课（Mathigon 渐进式）</div>
+            <div class="section-hint">每次只看 2 句话 + 拖一下图就懂，彻底告别公式恐惧</div>
+          </div>
+          <span class="badge badge-ok num">${juniorClearedCount}/${juniorLessons.length}</span>
         </div>
-        ${renderDisplayMath(card.formula)}
-        <div class="detail-stack">
-          <div class="detail-item"><div class="info-box-title">一句话记死</div>${renderRichText(card.plainRule)}</div>
-          <div class="detail-item"><div class="info-box-title">10 秒小例子</div>${renderRichText(card.microExample)}</div>
-          <div class="detail-item pitfall"><div class="info-box-title" style="color:var(--err-text);">防踩坑提醒</div>${renderRichText(card.pitfall)}</div>
-        </div>
-      </article>`
-      )
-      .join('');
+        ${juniorLessons
+          .map((l) => {
+            const cleared = Boolean(state.juniorLessonsCleared?.[l.id]);
+            return `
+              <article class="card ml-hub-card">
+                <div class="section-head">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    <span class="ml-order-badge ${cleared ? 'cleared' : ''} num">${cleared ? icon('check', 14) : l.order}</span>
+                    <div style="min-width:0;">
+                      <h3 class="section-title">${escapeHtml(l.title)}</h3>
+                      <div class="section-hint">${renderRichText(l.subtitle)}</div>
+                    </div>
+                  </div>
+                  <span class="badge ${cleared ? 'badge-ok' : 'badge-junior'}">${cleared ? '已通关' : escapeHtml(l.duration)}</span>
+                </div>
+                <div class="ml-fixes-tag mt-8">
+                  ${icon('bolt', 13)} 治好高中痛点：${escapeHtml(l.fixesHighSchool)}
+                </div>
+                <button type="button" class="btn ${cleared ? 'btn-soft' : 'btn-primary'} btn-sm btn-block mt-12" data-open-junior-lesson="${escapeHtml(l.id)}">
+                  ${icon(cleared ? 'checkCircle' : 'play', 15)}
+                  ${cleared ? '已拿稳 · 再玩一遍复习' : '开始 2 分钟互动微课'}
+                </button>
+              </article>
+            `;
+          })
+          .join('')}
+      `;
+    } else {
+      const juniors = getJuniorList();
+      contentHtml = juniors
+        .map((card) => {
+          const lesson = getJuniorLessonByRef(card.id);
+          const cleared = lesson ? Boolean(state.juniorLessonsCleared?.[lesson.id]) : false;
+          return `
+            <article class="card">
+              <div class="section-head">
+                <h3 class="section-title">${escapeHtml(card.title)}</h3>
+                <span class="badge badge-junior">${escapeHtml(card.tag)}</span>
+              </div>
+              ${renderDisplayMath(card.formula)}
+              <div class="detail-stack">
+                <div class="detail-item"><div class="info-box-title">一句话记死</div>${renderRichText(card.plainRule)}</div>
+                <div class="detail-item"><div class="info-box-title">10 秒小例子</div>${renderRichText(card.microExample)}</div>
+                <div class="detail-item pitfall"><div class="info-box-title" style="color:var(--err-text);">防踩坑提醒</div>${renderRichText(card.pitfall)}</div>
+              </div>
+              ${lesson
+                ? `<button type="button" class="btn ${cleared ? 'btn-soft' : 'btn-primary'} btn-sm btn-block mt-12" data-open-junior-lesson="${escapeHtml(lesson.id)}">
+                     ${icon(cleared ? 'checkCircle' : 'play', 15)}
+                     ${cleared ? '已通关互动微课 · 再玩一遍' : `用 2 分钟互动图看懂「${escapeHtml(lesson.title)}」`}
+                   </button>`
+                : ''}
+            </article>
+          `;
+        })
+        .join('');
+    }
   } else if (viewState.mode === 'concept') {
     const filteredTopics = viewState.chapterId === 'all'
       ? topics
@@ -127,11 +180,16 @@ export async function renderFormulasView(container, ctx, params = {}) {
 
   container.innerHTML = `
     <div class="compact-toolbar">
-      <div class="seg-pills">
-        <button type="button" class="seg-pill ${!isJunior && viewState.mode === 'study' ? 'active' : ''}" data-f-mode="study">精学</button>
-        <button type="button" class="seg-pill ${!isJunior && viewState.mode === 'puzzle' ? 'active' : ''}" data-f-mode="puzzle">拼积木</button>
-        ${hasTopics ? `<button type="button" class="seg-pill ${!isJunior && viewState.mode === 'concept' ? 'active' : ''}" data-f-mode="concept">交互图解</button>` : ''}
-      </div>
+      ${isJunior
+        ? `<div class="seg-pills">
+             <button type="button" class="seg-pill ${viewState.juniorTab === 'lessons' ? 'active' : ''}" data-j-tab="lessons">互动微课 (${juniorLessons.length})</button>
+             <button type="button" class="seg-pill ${viewState.juniorTab === 'cards' ? 'active' : ''}" data-j-tab="cards">15秒速查 (12)</button>
+           </div>`
+        : `<div class="seg-pills">
+             <button type="button" class="seg-pill ${viewState.mode === 'study' ? 'active' : ''}" data-f-mode="study">精学</button>
+             <button type="button" class="seg-pill ${viewState.mode === 'puzzle' ? 'active' : ''}" data-f-mode="puzzle">拼积木</button>
+             ${hasTopics ? `<button type="button" class="seg-pill ${viewState.mode === 'concept' ? 'active' : ''}" data-f-mode="concept">交互图解</button>` : ''}
+           </div>`}
       <button type="button" class="filter-trigger" id="btn-open-f-filter">
         ${icon('sliders', 15)} 筛选
       </button>
@@ -158,6 +216,14 @@ export async function renderFormulasView(container, ctx, params = {}) {
       sfx.tap();
       if (isJunior) viewState.gradeOrJunior = gradeMeta.id;
       viewState.mode = btn.dataset.fMode;
+      renderFormulasView(container, ctx);
+    });
+  });
+
+  container.querySelectorAll('[data-j-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      viewState.juniorTab = btn.dataset.jTab;
       renderFormulasView(container, ctx);
     });
   });
@@ -340,7 +406,7 @@ function renderFilterDrawer(catalog, gradeOrJunior, gradeMeta, chapterId) {
                   (g) => `<button type="button" class="learner-chip ${gradeOrJunior === g.id ? 'active' : ''}" data-drawer-grade="${escapeHtml(g.id)}">${escapeHtml(g.label)}</button>`
                 )
                 .join('')}
-              <button type="button" class="learner-chip ${gradeOrJunior === 'junior' ? 'active' : ''}" data-drawer-grade="junior">初中急救箱</button>
+              <button type="button" class="learner-chip ${gradeOrJunior === 'junior' ? 'active' : ''}" data-drawer-grade="junior">初中微课与急救箱</button>
             </div>
           </div>
           ${gradeOrJunior !== 'junior'
