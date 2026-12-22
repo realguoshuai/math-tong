@@ -1,5 +1,5 @@
 /**
- * 「公式」视图（v3.0.0）：顶部 1 行紧凑控制条 + 底部筛选抽屉 + 精学卡片 / 公式拼积木 / 18主题交互图解
+ * 「公式」视图（v1.2.0）：顶部 1 行紧凑控制条 + 底部筛选抽屉 + 精学卡片 / 公式拼积木 / 18主题交互图解
  */
 
 import { getCatalog, getChapterMeta, getJuniorList, loadGradeData } from '../data-loader.js';

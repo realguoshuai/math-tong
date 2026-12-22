@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'math-tong-';
-const CACHE_NAME = 'math-tong-v3.0.0';
+const CACHE_NAME = 'math-tong-v1.2.0';
 
 const CORE_ASSETS = [
   './',

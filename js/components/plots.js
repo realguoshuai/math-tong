@@ -1,5 +1,5 @@
 /**
- * 交互式 SVG 数学图象实验室（v3.0.0：7 个动态实验 + Brilliant 式动手调参过关挑战）
+ * 交互式 SVG 数学图象实验室（v1.2.0：7 个动态实验 + Brilliant 式动手调参过关挑战）
  */
 
 import { renderRichText, renderTex } from '../math-render.js';

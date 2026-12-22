@@ -1,5 +1,5 @@
 /**
- * 「我的」视图（v3.0.0）：多学习者切换 + 五册看板 + 错题 Boss 2格血条清理站 + 自学指南 + JSON备份 + AI预留
+ * 「我的」视图（v1.2.0）：多学习者切换 + 五册看板 + 错题 Boss 2格血条清理站 + 自学指南 + JSON备份 + AI预留
  */
 
 import { getChapterMeta, loadAllGrades, loadLearnGuide } from '../data-loader.js';

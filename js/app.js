@@ -1,5 +1,5 @@
 /**
- * 数学通 v3.0.0 PWA 应用入口：路由调度、主题/音效切换、初中急救与全屏趣味挑战调度
+ * 数学通 v1.2.0 PWA 应用入口：路由调度、主题/音效切换、初中急救与全屏趣味挑战调度
  */
 
 import { openDailyChallenge, openTrapBlitz } from './components/challenge-modal.js';

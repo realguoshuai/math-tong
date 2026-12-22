@@ -1,5 +1,5 @@
 /**
- * 全局「初中公式急救抽屉」组件（v3.0.0：统一 SVG 图标与清爽详情排版）
+ * 全局「初中公式急救抽屉」组件（v1.2.0：统一 SVG 图标与清爽详情排版）
  */
 
 import { getJuniorById, getJuniorList } from '../data-loader.js';
