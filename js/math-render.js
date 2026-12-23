@@ -46,3 +46,21 @@ export function renderRichText(text) {
     })
     .join('');
 }
+
+/**
+ * 校验公式拼积木答案：支持有序、完全无序（unordered）与对称并列三项（symmetric: [A, sep, B]）
+ */
+export function checkFormulaPuzzle(puzzle, pickedTexts) {
+  const answer = puzzle?.answer || [];
+  if (!Array.isArray(pickedTexts) || pickedTexts.length !== answer.length) return false;
+  if (pickedTexts.every((t, i) => t === answer[i])) return true;
+  if (puzzle.unordered) {
+    const a = [...answer].sort();
+    const b = [...pickedTexts].sort();
+    return a.every((t, i) => t === b[i]);
+  }
+  if (puzzle.symmetric && answer.length === 3) {
+    return pickedTexts[1] === answer[1] && pickedTexts[0] === answer[2] && pickedTexts[2] === answer[0];
+  }
+  return false;
+}

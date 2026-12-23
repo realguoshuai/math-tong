@@ -5,7 +5,7 @@
  */
 
 import { loadAllGrades, loadTraps } from '../data-loader.js';
-import { escapeHtml, renderRichText } from '../math-render.js';
+import { checkFormulaPuzzle, escapeHtml, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { icon } from './icons.js';
 import { renderJuniorPills } from './junior-drawer.js';
@@ -322,7 +322,7 @@ export async function openDailyChallenge({ gradeId = 'g1', onFinish } = {}) {
 
     root.querySelector('#ch-puzzle-check')?.addEventListener('click', () => {
       const pickedTexts = run.pickedSlots.map((i) => st.bank[i]);
-      const ok = pickedTexts.every((t, i) => t === st.data.puzzle.answer[i]);
+      const ok = checkFormulaPuzzle(st.data.puzzle, pickedTexts);
       store.markFormula(st.data.id, ok ? 'mastered' : 'fuzzy');
       finishStage(
         ok,

@@ -3,7 +3,7 @@
  */
 
 import { getCatalog, getChapterMeta, getHighschoolLessonByFormula, getHighschoolLessons, getJuniorLessonByRef, getJuniorLessons, getJuniorList, loadGradeData } from '../data-loader.js';
-import { escapeHtml, renderDisplayMath, renderRichText } from '../math-render.js';
+import { checkFormulaPuzzle, escapeHtml, renderDisplayMath, renderRichText } from '../math-render.js';
 import { icon } from '../components/icons.js';
 import { renderJuniorPills } from '../components/junior-drawer.js';
 import { mountPlotWidget } from '../components/plots.js';
@@ -53,6 +53,10 @@ export async function renderFormulasView(container, ctx, params = {}) {
     if (params.gradeId !== 'junior') store.setActiveGrade(params.gradeId);
   } else if (!viewState.gradeOrJunior) {
     viewState.gradeOrJunior = state.activeGrade || 'g1';
+  } else if (viewState.gradeOrJunior !== 'junior' && state.activeGrade && viewState.gradeOrJunior !== state.activeGrade) {
+    viewState.gradeOrJunior = state.activeGrade;
+    viewState.chapterId = 'all';
+    viewState.hsBook = 'all';
   }
 
   if (params.mode && ['study', 'puzzle', 'concept'].includes(params.mode)) {
@@ -416,7 +420,8 @@ export async function renderFormulasView(container, ctx, params = {}) {
       if (!card?.puzzle) return;
       const bank = viewState.puzzleBanks.get(id) || [];
       const picked = viewState.puzzlePicked.get(id) || [];
-      const ok = picked.length === card.puzzle.answer.length && picked.every((bIdx, i) => bank[bIdx] === card.puzzle.answer[i]);
+      const pickedTexts = picked.map((bIdx) => bank[bIdx]);
+      const ok = checkFormulaPuzzle(card.puzzle, pickedTexts);
       viewState.puzzleResult.set(id, ok ? 'ok' : 'err');
       if (ok) {
         store.markFormula(id, 'mastered');

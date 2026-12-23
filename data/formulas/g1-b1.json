@@ -27,7 +27,8 @@
       "distractors": [
         "子集 $n^2$",
         "真子集 $2^{n-1}$"
-      ]
+      ],
+      "unordered": true
     }
   },
   {
@@ -154,7 +155,8 @@
       "distractors": [
         "对数真数 $\\ge 0$",
         "偶次根号 $> 0$"
-      ]
+      ],
+      "unordered": true
     }
   },
   {
@@ -310,7 +312,8 @@
       "distractors": [
         "$\\sin\\alpha + \\cos\\alpha = 1$",
         "$\\tan\\alpha = \\frac{\\cos\\alpha}{\\sin\\alpha}$"
-      ]
+      ],
+      "symmetric": true
     }
   },
   {
@@ -341,7 +344,8 @@
       "distractors": [
         "$\\cos(\\pi-\\alpha) = \\cos\\alpha$",
         "$\\sin(\\pi-\\alpha) = -\\sin\\alpha$"
-      ]
+      ],
+      "symmetric": true
     }
   },
   {

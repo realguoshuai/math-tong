@@ -186,7 +186,7 @@ export async function renderTodayView(container, ctx) {
           ? `<button type="button" class="group-row" id="row-next-problem">
                <span class="row-ic ic-blue">${icon('checkCircle', 18)}</span>
                <div class="row-body">
-                 <div class="row-title">${escapeHtml(nextProblem.title)}</div>
+                 <div class="row-title">${renderRichText(nextProblem.title)}</div>
                  <div class="row-sub">三步破题脚手架 · ${escapeHtml(nextProblem.levelLabel)}</div>
                </div>
                <span style="color:var(--primary);display:inline-flex;align-items:center;">${icon('chevronRight', 18)}</span>

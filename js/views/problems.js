@@ -39,10 +39,20 @@ export async function renderProblemsView(container, ctx, params = {}) {
   await loadAllGrades();
 
   if (params.gradeId) {
+    if (viewState.gradeId !== params.gradeId) {
+      viewState.chapterId = 'all';
+      viewState.currentProblemId = null;
+      viewState.currentDrillId = null;
+      viewState.unlockedStep = 0;
+    }
     viewState.gradeId = params.gradeId;
     store.setActiveGrade(params.gradeId);
-  } else if (!viewState.gradeId) {
+  } else if (!viewState.gradeId || (state.activeGrade && viewState.gradeId !== state.activeGrade)) {
     viewState.gradeId = state.activeGrade || 'g1';
+    viewState.chapterId = 'all';
+    viewState.currentProblemId = null;
+    viewState.currentDrillId = null;
+    viewState.unlockedStep = 0;
   }
 
   if (params.track && ['scaffold', 'examples', 'drills'].includes(params.track)) {
@@ -407,7 +417,7 @@ function renderScaffoldWorkspace(prob, idx, list, record) {
         </div>
       </div>
 
-      <h2 class="section-title">${escapeHtml(prob.title)}</h2>
+      <h2 class="section-title">${renderRichText(prob.title)}</h2>
       <div style="font-size:15.5px;line-height:1.75;margin-top:8px;">
         ${renderRichText(prob.stem)}
       </div>

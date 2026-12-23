@@ -153,7 +153,7 @@ export async function renderProfileView(container, ctx) {
                    <button type="button" class="group-row" data-redo-kind="${item.kind}" data-redo-id="${escapeHtml(item.id)}" data-redo-grade="${escapeHtml(item.grade)}">
                      <span class="row-ic ${hp === 1 ? 'ic-amber' : 'ic-coral'}">${icon('heartFill', 17)}</span>
                      <div class="row-body">
-                       <div class="row-title">${escapeHtml(item.title)}</div>
+                       <div class="row-title">${renderRichText(item.title)}</div>
                        <div class="row-sub">${escapeHtml(ch?.name || '')} · ${escapeHtml(cm.label)}</div>
                        <div class="hp-bar">
                          <span class="hp-seg"></span>

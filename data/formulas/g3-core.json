@@ -27,7 +27,8 @@
       "distractors": [
         "椭圆：$c^2 = a^2 + b^2$",
         "双曲线：$a^2 = b^2 + c^2$"
-      ]
+      ],
+      "symmetric": true
     }
   },
   {
@@ -58,7 +59,8 @@
       "distractors": [
         "$E(X) = \\frac{1}{n}\\sum x_i$",
         "概率总和 $= n$"
-      ]
+      ],
+      "symmetric": true
     }
   },
   {

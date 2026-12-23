@@ -59,7 +59,8 @@
       "distractors": [
         "平行：$x_1 x_2 + y_1 y_2 = 0$",
         "垂直：$x_1 y_2 + x_2 y_1 = 0$"
-      ]
+      ],
+      "symmetric": true
     }
   },
   {
@@ -91,7 +92,8 @@
       "distractors": [
         "$i^2 = 1$",
         "模长 $|z| = a^2 + b^2$"
-      ]
+      ],
+      "unordered": true
     }
   },
   {
@@ -122,7 +124,8 @@
       "distractors": [
         "$S = ab\\sin C$",
         "$\\frac{a}{\\cos A} = 2R$"
-      ]
+      ],
+      "symmetric": true
     }
   },
   {
@@ -185,7 +188,8 @@
       "distractors": [
         "$V_{\\text{锥}} = \\frac{1}{2}Sh$",
         "$V_{\\text{球}} = 4\\pi R^2$"
-      ]
+      ],
+      "symmetric": true
     }
   }
 ]

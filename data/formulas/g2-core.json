@@ -60,7 +60,8 @@
       "distractors": [
         "$a_n = a_1 + nd$",
         "$S_n = n(a_1 + a_n)$"
-      ]
+      ],
+      "symmetric": true
     }
   },
   {
@@ -91,7 +92,8 @@
       "distractors": [
         "$a_n = a_1 q^n$",
         "$S_n = \\frac{a_1(1 - q^{n-1})}{1 - q}$"
-      ]
+      ],
+      "symmetric": true
     }
   },
   {
@@ -124,7 +126,8 @@
       "distractors": [
         "$(\\cos x)' = \\sin x$",
         "$(e^x)' = xe^{x-1}$"
-      ]
+      ],
+      "unordered": true
     }
   }
 ]
