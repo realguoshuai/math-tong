@@ -91,6 +91,23 @@ export async function renderTodayView(container, ctx) {
       </button>
     </section>
 
+    <!-- 首屏黄金位：先补地基 · 初中数形微课（无需下滑一眼直达） -->
+    ${nextJuniorLesson
+      ? `<section class="junior-spotlight">
+           <button type="button" class="junior-spotlight-main" data-open-junior-lesson="${escapeHtml(nextJuniorLesson.id)}">
+             <span class="row-ic ic-amber">${icon('sparkles', 18)}</span>
+             <div class="row-body">
+               <div class="junior-spotlight-kicker">先补地基 · 初中数形微课（${juniorLessonsDone}/${juniorLessons.length}）</div>
+               <div class="row-title">${escapeHtml(nextJuniorLesson.title)}</div>
+             </div>
+             <span class="badge badge-junior">2 分钟</span>
+           </button>
+           <button type="button" class="junior-spotlight-all" id="btn-go-junior-lessons" aria-label="查看全部初中数形微课">
+             全部 ${juniorLessons.length} 节 ${icon('chevronRight', 14)}
+           </button>
+         </section>`
+      : ''}
+
     <!-- 2×2 趣味训练宫格 -->
     <section>
       <div class="section-head">
@@ -147,20 +164,10 @@ export async function renderTodayView(container, ctx) {
     <!-- 精简苹果风分组续学卡 -->
     <section>
       <div class="section-head">
-        <h3 class="section-title">先补地基 · 接着学</h3>
-        <button type="button" class="section-hint" style="color:var(--primary);font-weight:600;" id="btn-go-junior-lessons">初中微课 (${juniorLessonsDone}/${juniorLessons.length}) ›</button>
+        <h3 class="section-title">继续上次进度</h3>
+        <button type="button" class="section-hint" style="color:var(--primary);font-weight:600;" id="btn-go-all-problems">全部题库 ›</button>
       </div>
       <div class="group-card">
-        ${nextJuniorLesson
-          ? `<button type="button" class="group-row" data-open-junior-lesson="${escapeHtml(nextJuniorLesson.id)}">
-               <span class="row-ic ic-amber">${icon('sparkles', 18)}</span>
-               <div class="row-body">
-                 <div class="row-title">初中数形微课：${escapeHtml(nextJuniorLesson.title)}</div>
-                 <div class="row-sub">2 分钟动手拖图看懂 · 已通 ${juniorLessonsDone}/${juniorLessons.length} 节</div>
-               </div>
-               <span class="badge badge-junior">2 分钟</span>
-             </button>`
-          : ''}
         ${nextProblem
           ? `<button type="button" class="group-row" id="row-next-problem">
                <span class="row-ic ic-blue">${icon('checkCircle', 18)}</span>
@@ -232,6 +239,11 @@ export async function renderTodayView(container, ctx) {
   container.querySelector('#btn-go-junior-lessons')?.addEventListener('click', () => {
     sfx.tap();
     ctx.navigate('formulas', { gradeId: 'junior', juniorTab: 'lessons' });
+  });
+
+  container.querySelector('#btn-go-all-problems')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.navigate('problems', { gradeId: gradeMeta.id, track: topics.length ? 'drills' : 'scaffold' });
   });
 
   container.querySelector('#row-next-problem')?.addEventListener('click', () => {

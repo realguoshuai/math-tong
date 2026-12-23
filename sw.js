@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'math-tong-';
-const CACHE_NAME = 'math-tong-v1.3.0';
+const CACHE_NAME = 'math-tong-v1.3.1';
 
 const CORE_ASSETS = [
   './',
@@ -51,7 +51,15 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        CORE_ASSETS.map((url) =>
+          fetch(new Request(url, { cache: 'no-cache' }))
+            .then((res) => (res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -91,8 +99,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const netReq = new Request(event.request.url, { cache: 'no-cache' });
   event.respondWith(
-    fetch(event.request)
+    fetch(netReq)
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
