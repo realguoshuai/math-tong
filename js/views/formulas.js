@@ -16,6 +16,7 @@ const viewState = {
   mode: 'study', // 'study' | 'puzzle' | 'concept'
   juniorTab: 'lessons', // 'lessons' | 'cards'
   juniorCat: 'all', // 'all' | 'algebra' | 'function' | 'geometry'
+  hsBook: 'all', // 'all' | '必修一' | '必修二'
   filterOpen: false,
   puzzleBanks: new Map(), // formulaId -> shuffled pieces
   puzzlePicked: new Map(), // formulaId -> number[]
@@ -177,18 +178,32 @@ export async function renderFormulasView(container, ctx, params = {}) {
     }
   } else if (viewState.mode === 'concept') {
     const hsLessons = getHighschoolLessons(gradeMeta.id);
-    const filteredHsLessons = viewState.chapterId === 'all'
+    const hsBooks = [...new Set(hsLessons.map((l) => l.book).filter(Boolean))];
+    const byChapterHs = viewState.chapterId === 'all'
       ? hsLessons
       : hsLessons.filter((l) => l.chapterId === viewState.chapterId);
+    const filteredHsLessons = viewState.chapterId === 'all' && viewState.hsBook !== 'all'
+      ? byChapterHs.filter((l) => l.book === viewState.hsBook)
+      : byChapterHs;
     const hsClearedCount = hsLessons.filter((l) => state.highschoolLessonsCleared?.[l.id]).length;
-    const hsBlockHtml = filteredHsLessons.length > 0
+    const hsBlockHtml = byChapterHs.length > 0
       ? `<div class="card card-compact" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
            <div>
-             <div style="font-weight:700;font-size:14.5px;">${escapeHtml(gradeMeta.label)} · 4 大拦路虎 2 分钟微课</div>
-             <div class="section-hint">点图涂色 + 拖滑杆看清本质，告别高一开学劝退</div>
+             <div style="font-weight:700;font-size:14.5px;">${escapeHtml(gradeMeta.label)} · ${hsLessons.length} 大拦路虎 2 分钟微课</div>
+             <div class="section-hint">点图涂色 + 拖滑杆看清本质，覆盖必修一/二全部核心主线</div>
            </div>
            <span class="badge badge-primary num">${hsClearedCount}/${hsLessons.length}</span>
          </div>
+         ${viewState.chapterId === 'all' && hsBooks.length > 1
+           ? `<div class="segment-bar">
+                <button type="button" class="chapter-chip ${viewState.hsBook === 'all' ? 'active' : ''}" data-hs-book="all">全部 (${hsLessons.length})</button>
+                ${hsBooks
+                  .map(
+                    (bk) => `<button type="button" class="chapter-chip ${viewState.hsBook === bk ? 'active' : ''}" data-hs-book="${escapeHtml(bk)}">${escapeHtml(bk)} (${hsLessons.filter((l) => l.book === bk).length})</button>`
+                  )
+                  .join('')}
+              </div>`
+           : ''}
          ${filteredHsLessons
            .map((l) => {
              const cleared = Boolean(state.highschoolLessonsCleared?.[l.id]);
@@ -289,6 +304,14 @@ export async function renderFormulasView(container, ctx, params = {}) {
     btn.addEventListener('click', () => {
       sfx.tap();
       viewState.juniorCat = btn.dataset.jCat;
+      renderFormulasView(container, ctx);
+    });
+  });
+
+  container.querySelectorAll('[data-hs-book]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      viewState.hsBook = btn.dataset.hsBook;
       renderFormulasView(container, ctx);
     });
   });

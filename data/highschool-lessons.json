@@ -158,5 +158,165 @@
       "explain": "奇函数绕原点对称，所以 $f(-2) = -f(2) = -5$，且在 $\\mathbb{R}$ 上有定义必有 $f(0) = 0$，相加得 **$-5$**！",
       "takeaway": "偶函数沿 $y$ 轴对称（$f(-x)=f(x)$）；奇函数绕原点对称（$f(-x)=-f(x)$，若 $0$ 在定义域内则 $f(0)=0$）"
     }
+  },
+  {
+    "id": "hl-exp-log-mirror",
+    "order": 5,
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch4",
+    "labPreset": "hs_exp_log_mirror",
+    "formulaRefs": ["f-g1-exp-log", "f-g1-log-changebase"],
+    "juniorRefs": ["jr-power-rules"],
+    "title": "指对互化与对称镜像",
+    "subtitle": "把 $y=x$ 当镜子，一眼看透指数与对数为什么互为反函数",
+    "duration": "2 分钟",
+    "tag": "必修一核心",
+    "fixesHighSchool": "指数对数比大小、定点题、反函数对称性",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "指数 $2^3 = 8$ 和对数 $\\log_2 8 = 3$ 根本不是两个新物种，它们只是**把横坐标 $x$ 和纵坐标 $y$ 互换了位置**！",
+      "analogy": "在坐标系里，把点 $(3, 8)$ 的 $x, y$ 互换变成 $(8, 3)$，正好就是沿着 $45^\\circ$ 镜子线 **$y = x$** 照了一下镜子！",
+      "cta": "明白了，去照一照 y=x 镜子"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指拖图摸规律",
+      "prompt": "拖动横坐标 $x$ 看蓝点与橙点沿 $y=x$ 互换坐标，再切换底数 $a=2$ 与 $a=0.5$：",
+      "goalText": "动手目标：切换到底数 **$a = 0.5$** 并拖动 $x$，亲眼看见底数小于 $1$ 时双线同步变为单调递减",
+      "aha": "不管底数怎么变，指数图像永远过定点 **$(0, 1)$**，对数图像永远过定点 **$(1, 0)$**；$a>1$ 双递增，$0<a<1$ 双递减！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "把指数式 $3^2 = 9$ 互换位置写成对数式，以及函数 $y = \\log_{0.5} x$ 的单调性分别是？",
+      "options": [
+        "$\\log_3 9 = 2$，单调递增",
+        "$\\log_3 9 = 2$，单调递减",
+        "$\\log_9 3 = 2$，单调递减",
+        "$\\log_2 9 = 3$，单调递增"
+      ],
+      "answer": 1,
+      "explain": "底数 $3$ 不动、指数 $2$ 和真数 $9$ 换位得 $\\log_3 9 = 2$；底数 $0.5 \\in (0,1)$，所以单调递减！",
+      "takeaway": "$a^b = N \\iff \\log_a N = b$；指数过 $(0,1)$、对数过 $(1,0)$；$a>1$ 增，$0<a<1$ 减"
+    }
+  },
+  {
+    "id": "hl-trig-quadrant",
+    "order": 6,
+    "grade": "g1",
+    "book": "必修一",
+    "chapterId": "g1-ch5",
+    "labPreset": "hs_trig_quadrant",
+    "formulaRefs": ["f-g1-trig-basic", "f-g1-trig-induction"],
+    "juniorRefs": ["jr-pythagoras-trig"],
+    "title": "三角函数象限符号雷达",
+    "subtitle": "旋转一次单位圆，永远记死「一全正、二正弦、三正切、四余弦」",
+    "duration": "2 分钟",
+    "tag": "诱导地基",
+    "fixesHighSchool": "同角求值定正负、诱导公式去符号、三角恒等变换",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "高中把三角函数搬上了半径为 $1$ 的单位圆：**横坐标 $x$ 就是 $\\cos\\theta$，纵坐标 $y$ 就是 $\\sin\\theta$**！",
+      "analogy": "所以判断正负根本不用死背：点在 $x$ 轴上方（一二象限）$\\sin$ 就为正；点在 $y$ 轴右侧（一四象限）$\\cos$ 就为正；$\\tan = \\frac{\\sin}{\\cos}$，同号为正！",
+      "cta": "去转动单位圆雷达看正负"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指拖图摸规律",
+      "prompt": "拖动角度 $\\theta$ 让半径转遍四个象限，盯住水平红蓝线（$\\cos$）、竖直红绿线（$\\sin$）与三个指示灯：",
+      "goalText": "动手目标：把角 $\\theta$ 拖进**第三象限**（$190^\\circ \\sim 260^\\circ$），亲眼看见 $\\sin<0, \\cos<0$ 而 $\\tan>0$",
+      "aha": "第三象限横纵坐标都是负的，负负得正所以 $\\tan\\theta = \\frac{\\sin\\theta}{\\cos\\theta} > 0$！这就是口诀「一全正、二正弦、三正切、四余弦」的由来！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "若角 $\\theta$ 是**第二象限角**，且 $\\sin\\theta = \\frac{3}{5}$，则 $\\cos\\theta$ 等于多少？",
+      "options": [
+        "$\\frac{4}{5}$",
+        "$-\\frac{4}{5}$",
+        "$-\\frac{3}{4}$",
+        "$\\frac{3}{4}$"
+      ],
+      "answer": 1,
+      "explain": "先由 $\\sin^2\\theta+\\cos^2\\theta=1$ 得 $|\\cos\\theta|=\\frac{4}{5}$；第二象限在 $y$ 轴左侧横坐标为负，故 **$\\cos\\theta = -\\frac{4}{5}$**！",
+      "takeaway": "单位圆上 $\\cos\\theta = x$、$\\sin\\theta = y$；先算数值，再看象限定正负（一全正、二正弦、三正切、四余弦）"
+    }
+  },
+  {
+    "id": "hl-vector-dot",
+    "order": 7,
+    "grade": "g1",
+    "book": "必修二",
+    "chapterId": "g1-ch6",
+    "labPreset": "hs_vector_dot",
+    "formulaRefs": ["f-g1-vec-dot", "f-g1-vec-para-perp"],
+    "juniorRefs": ["jr-pythagoras-trig"],
+    "title": "平面向量投影与垂直判据",
+    "subtitle": "拖动夹角到 $90^\\circ$，秒懂为什么「垂直 $\\iff$ 数量积为 $0$」",
+    "duration": "2 分钟",
+    "tag": "必修二必考",
+    "fixesHighSchool": "河南新高考向量数量积、夹角余弦、垂直求参数",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "向量数量积 $\\vec{a} \\cdot \\vec{b} = |\\vec{a}||\\vec{b}|\\cos\\theta$，本质是在量：**$\\vec{b}$ 往 $\\vec{a}$ 方向上帮了多大忙（投影有多长）**！",
+      "analogy": "同方向拉车帮全忙（积为正），反方向拉车帮倒忙（积为负）；如果**垂直 $90^\\circ$ 拉车**，往前进方向上的投影缩成 $0$，一点忙也没帮上！",
+      "cta": "去拖动向量夹角看投影变化"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指拖图摸规律",
+      "prompt": "拖动向量 $\\vec{b}$ 与 $\\vec{a}$ 的夹角 $\\theta$，观察 $\\vec{b}$ 落在 $\\vec{a}$ 上的彩色投影线段与数量积读数：",
+      "goalText": "动手目标：把夹角 $\\theta$ 拖到恰好 **$90^\\circ$**，亲眼看见投影瞬间缩成 $0$、点积归零",
+      "aha": "夹角 $90^\\circ$ 时 $\\cos 90^\\circ = 0$，所以**只要看到「两向量垂直」，立刻无脑写 $\\vec{a}\\cdot\\vec{b} = x_1 x_2 + y_1 y_2 = 0$**，一秒列方程！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "已知向量 $\\vec{a} = (2, 1)$，$\\vec{b} = (-1, m)$，若 $\\vec{a} \\perp \\vec{b}$，则实数 $m$ 等于？",
+      "options": [
+        "$m = -2$",
+        "$m = 2$",
+        "$m = \\frac{1}{2}$",
+        "$m = -\\frac{1}{2}$"
+      ],
+      "answer": 1,
+      "explain": "垂直即数量积为 $0$：$2 \\times (-1) + 1 \\times m = 0 \\implies -2 + m = 0 \\implies \\mathbf{m = 2}$！",
+      "takeaway": "垂直口诀「横乘横加纵乘纵等于 $0$」：$x_1 x_2 + y_1 y_2 = 0$；平行口诀「交叉相乘相等」：$x_1 y_2 = x_2 y_1$"
+    }
+  },
+  {
+    "id": "hl-complex-plane",
+    "order": 8,
+    "grade": "g1",
+    "book": "必修二",
+    "chapterId": "g1-ch7",
+    "labPreset": "hs_complex_plane",
+    "formulaRefs": ["f-g1-complex-basic"],
+    "juniorRefs": ["jr-pythagoras-trig"],
+    "title": "复平面与乘 $i$ 旋转实验",
+    "subtitle": "连点两次「乘以 $i$」，亲眼看见为什么 $i^2 = -1$",
+    "duration": "2 分钟",
+    "tag": "高考第 2 题送分",
+    "fixesHighSchool": "复数四则运算、虚部防坑、模长与共轭复数",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "复数 $z = a + bi$ 一点都不神秘，它就是坐标纸上的一个点 **$(a, b)$**：横着走实部 $a$，竖着走虚部 $b$！",
+      "analogy": "而乘以虚数单位 $i$，在图上的动作极其优雅——**把向量绕原点逆时针旋转 $90^\\circ$**！连转两次 $90^\\circ$ 就是掉头 $180^\\circ$（乘以 $-1$），这就是 $i^2 = -1$！",
+      "cta": "去点击「乘以 i」亲手转一转"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指点图摸规律",
+      "prompt": "拖动 $a, b$ 改变复数，然后点击下方 **「乘以 $i$（逆时针转 $90^\\circ$）」** 按钮观察旋转：",
+      "goalText": "动手目标：连续点击 **「乘以 $i$」2 次**，亲眼看见矢量掉头 $180^\\circ$ 变成 $-z$（$i^2 = -1$）",
+      "aha": "记住高考必考 3 个小送分点：① 虚部是实数 **$b$**（不带 $i$！）；② 共轭 $\\bar{z}=a-bi$ 关于实轴上下对称；③ 模长 $|z|=\\sqrt{a^2+b^2}$ 就是勾股定理斜边长！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "复数 $z = 3 - 4i$ 的**虚部**和**模长 $|z|$** 分别是多少？",
+      "options": [
+        "虚部 $-4i$，模长 $5$",
+        "虚部 $-4$，模长 $5$",
+        "虚部 $4$，模长 $7$",
+        "虚部 $-4$，模长 $25$"
+      ],
+      "answer": 1,
+      "explain": "虚部只取 $i$ 前面的实数系数 **$-4$**（千万别带 $i$！）；模长 $|z| = \\sqrt{3^2 + (-4)^2} = \\mathbf{5}$。",
+      "takeaway": "$i^2 = -1$（乘 $i$ = 逆时针转 $90^\\circ$）；$z = a+bi$ 的虚部是 $b$，共轭是 $a-bi$，模长 $|z|=\\sqrt{a^2+b^2}$"
+    }
   }
 ]

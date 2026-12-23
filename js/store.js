@@ -222,7 +222,7 @@ export const store = {
     const dPts = allDrills.length ? (dSolved / allDrills.length) * 20 : 0;
     const lPts = Math.min(7, labsDone) * 1.15;
     const jPts = Math.min(14, juniorLessonsDone) * 0.55;
-    const hPts = Math.min(4, highschoolLessonsDone) * 1.2;
+    const hPts = Math.min(8, highschoolLessonsDone) * 0.9;
     const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + lPts + jPts + hPts));
     return { score, target: 105, labsDone, juniorLessonsDone, highschoolLessonsDone };
   },

@@ -1,5 +1,5 @@
 /**
- * 高中核心数形互动实验室引擎（v1.5.0：独立模块，首批 4 个高一必修一拦路虎 SVG 实验）
+ * 高中核心数形互动实验室引擎（v1.6.0：独立模块，高一必修一/二共 8 个核心 SVG 实验）
  * 复用统一设计系统变量，完美适配浅色/深色护眼主题与达标检测回调
  */
 
@@ -528,11 +528,400 @@ function mountParityFold(box, onGoal) {
   );
 }
 
+/* ==================== 5. 指对互化与对称镜像 ==================== */
+function mountExpLogMirror(box, onGoal) {
+  const W = 340;
+  const H = 216;
+  const state = { a: 2, x: 1.0 };
+  let reached = false;
+
+  const baseBar = document.createElement('div');
+  baseBar.className = 'seg-pills';
+  baseBar.style.marginBottom = '10px';
+  baseBar.innerHTML = `
+    <button type="button" class="seg-pill active" data-el-a="2">底数 a = 2（增）</button>
+    <button type="button" class="seg-pill" data-el-a="0.5">底数 a = 0.5（减）</button>
+  `;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '指数与对数关于 y=x 镜像对称图' });
+  const X = (x) => ((x + 2.5) / 7.5) * (W - 28) + 14;
+  const Y = (y) => ((5 - y) / 7.5) * (H - 22) + 11;
+
+  for (let gx = -2; gx <= 4; gx++) svg.appendChild(mk('line', { x1: X(gx), y1: 10, x2: X(gx), y2: H - 10, class: 'plot-grid' }));
+  for (let gy = -2; gy <= 4; gy++) svg.appendChild(mk('line', { x1: 14, y1: Y(gy), x2: W - 14, y2: Y(gy), class: 'plot-grid' }));
+  svg.appendChild(mk('line', { x1: 14, y1: Y(0), x2: W - 14, y2: Y(0), class: 'plot-axis' }));
+  svg.appendChild(mk('line', { x1: X(0), y1: 10, x2: X(0), y2: H - 10, class: 'plot-axis' }));
+  // 45度镜子线 y = x
+  svg.appendChild(mk('line', { x1: X(-2.3), y1: Y(-2.3), x2: X(4.8), y2: Y(4.8), stroke: 'var(--plot-muted)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+  svg.appendChild(mk('text', { x: X(3.6), y: Y(4.2), 'font-size': 10.5, 'font-weight': 700, fill: 'var(--text-muted)' }, '镜子 y=x'));
+
+  const dyn = mk('g');
+  svg.appendChild(dyn);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const draw = (user = false) => {
+    dyn.innerHTML = '';
+    const { a, x } = state;
+
+    let dExp = '';
+    let dLog = '';
+    let pE = false;
+    let pL = false;
+    for (let i = 0; i <= 180; i++) {
+      const gx = -2.4 + (7.2 * i) / 180;
+      const ye = Math.pow(a, gx);
+      if (ye >= -2.4 && ye <= 5.2) {
+        dExp += `${pE ? 'L' : 'M'}${X(gx).toFixed(1)},${Y(ye).toFixed(1)}`;
+        pE = true;
+      } else pE = false;
+
+      if (gx > 0.05) {
+        const yl = Math.log(gx) / Math.log(a);
+        if (yl >= -2.4 && yl <= 5.2) {
+          dLog += `${pL ? 'L' : 'M'}${X(gx).toFixed(1)},${Y(yl).toFixed(1)}`;
+          pL = true;
+        } else pL = false;
+      }
+    }
+    dyn.appendChild(mk('path', { d: dExp, fill: 'none', stroke: 'var(--primary)', 'stroke-width': 2.5, 'stroke-linecap': 'round' }));
+    dyn.appendChild(mk('path', { d: dLog, fill: 'none', stroke: '#D97706', 'stroke-width': 2.5, 'stroke-linecap': 'round' }));
+
+    // 永恒定点 (0,1) 与 (1,0)
+    dyn.appendChild(mk('circle', { cx: X(0), cy: Y(1), r: 3.5, fill: 'var(--primary)' }));
+    dyn.appendChild(mk('circle', { cx: X(1), cy: Y(0), r: 3.5, fill: '#D97706' }));
+
+    // 对称动点 P(x, a^x) 与 Q(a^x, x)
+    const yVal = Math.pow(a, x);
+    if (yVal <= 4.9) {
+      dyn.appendChild(mk('line', {
+        x1: X(x), y1: Y(yVal), x2: X(yVal), y2: Y(x),
+        stroke: 'var(--ok-text)', 'stroke-width': 1.6, 'stroke-dasharray': '3 3'
+      }));
+      dyn.appendChild(mk('circle', { cx: X(x), cy: Y(yVal), r: 6, fill: 'var(--primary)', stroke: '#FFFFFF', 'stroke-width': 1.8 }));
+      dyn.appendChild(mk('circle', { cx: X(yVal), cy: Y(x), r: 6, fill: '#D97706', stroke: '#FFFFFF', 'stroke-width': 1.8 }));
+      dyn.appendChild(mk('text', { x: Math.min(W - 64, X(x) + 8), y: Math.max(20, Y(yVal) - 6), 'font-size': 10.5, 'font-weight': 700, fill: 'var(--primary)' }, `(${x.toFixed(1)}, ${yVal.toFixed(2)})`));
+      dyn.appendChild(mk('text', { x: Math.min(W - 64, X(yVal) + 8), y: Math.min(H - 12, Y(x) + 14), 'font-size': 10.5, 'font-weight': 700, fill: '#B45309' }, `(${yVal.toFixed(2)}, ${x.toFixed(1)})`));
+    }
+
+    const mono = a > 1 ? '双双单调递增' : '双双单调递减';
+    readout.innerHTML = `${renderTex(`${a}^{${x.toFixed(1)}} = ${yVal.toFixed(2)} \\iff \\log_{${a}} ${yVal.toFixed(2)} = ${x.toFixed(1)}`, false)}<br><strong>${mono} · 过定点 (0,1) 与 (1,0)</strong>`;
+
+    if (user && a < 1 && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  baseBar.querySelectorAll('[data-el-a]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      state.a = Number(btn.dataset.elA);
+      baseBar.querySelectorAll('[data-el-a]').forEach((b) => b.classList.toggle('active', b === btn));
+      draw(false);
+    });
+  });
+
+  draw(false);
+  box.append(
+    baseBar,
+    svg,
+    readout,
+    makeSlider('x', -1.5, 2.0, 0.5, state.x, 1, (v) => { state.x = v; draw(true); }).row
+  );
+}
+
+/* ==================== 6. 三角函数象限符号雷达 ==================== */
+function mountTrigQuadrant(box, onGoal) {
+  const W = 340;
+  const H = 212;
+  const cx = 122;
+  const cy = 106;
+  const R = 78;
+  const state = { deg: 45 };
+  let reached = false;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '单位圆四象限三角符号雷达' });
+
+  // 四象限淡底编号
+  const quads = [
+    { x: cx + 38, y: cy - 34, t: 'Ⅰ 全正' },
+    { x: cx - 38, y: cy - 34, t: 'Ⅱ 正弦+' },
+    { x: cx - 38, y: cy + 42, t: 'Ⅲ 正切+' },
+    { x: cx + 38, y: cy + 42, t: 'Ⅳ 余弦+' }
+  ];
+  svg.appendChild(mk('circle', { cx, cy, r: R, fill: 'none', stroke: 'var(--border-strong)', 'stroke-width': 2 }));
+  svg.appendChild(mk('line', { x1: 22, y1: cy, x2: 222, y2: cy, class: 'plot-axis' }));
+  svg.appendChild(mk('line', { x1: cx, y1: 12, x2: cx, y2: 200, class: 'plot-axis' }));
+  quads.forEach((q) => {
+    svg.appendChild(mk('text', { x: q.x, y: q.y, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: 'var(--text-muted)', opacity: 0.72 }, q.t));
+  });
+
+  const dyn = mk('g');
+  svg.appendChild(dyn);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const draw = (user = false) => {
+    dyn.innerHTML = '';
+    const rad = (state.deg * Math.PI) / 180;
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    const t = Math.abs(c) < 0.01 ? Infinity : s / c;
+    const px = cx + R * c;
+    const py = cy - R * s;
+
+    const quadIdx = state.deg < 90 ? 1 : state.deg < 180 ? 2 : state.deg < 270 ? 3 : 4;
+    const quadNames = ['', '第一象限', '第二象限', '第三象限', '第四象限'];
+
+    // 高亮 cos (水平) 和 sin (竖直)
+    const cCol = c >= 0 ? 'var(--primary)' : 'var(--err-text)';
+    const sCol = s >= 0 ? 'var(--ok-text)' : 'var(--err-text)';
+    dyn.appendChild(mk('line', { x1: cx, y1: cy, x2: px, y2: cy, stroke: cCol, 'stroke-width': 3.2 }));
+    dyn.appendChild(mk('line', { x1: px, y1: cy, x2: px, y2: py, stroke: sCol, 'stroke-width': 3.2 }));
+    dyn.appendChild(mk('line', { x1: cx, y1: cy, x2: px, y2: py, stroke: 'var(--text)', 'stroke-width': 2 }));
+    dyn.appendChild(mk('circle', { cx: px, cy: py, r: 6.5, fill: 'var(--primary)', stroke: '#FFFFFF', 'stroke-width': 2 }));
+
+    // 右侧三盏符号状态灯
+    const lights = [
+      { y: 50, name: 'sin θ', val: s >= 0 ? '+ 正' : '- 负', pos: s >= 0 },
+      { y: 102, name: 'cos θ', val: c >= 0 ? '+ 正' : '- 负', pos: c >= 0 },
+      { y: 154, name: 'tan θ', val: !Number.isFinite(t) ? '无定义' : t >= 0 ? '+ 正' : '- 负', pos: Number.isFinite(t) && t >= 0 }
+    ];
+    lights.forEach((lg) => {
+      const col = lg.pos ? 'var(--ok-text)' : 'var(--err-text)';
+      dyn.appendChild(mk('rect', {
+        x: 238, y: lg.y - 20, width: 88, height: 38, rx: 10,
+        fill: `color-mix(in srgb, ${col} 14%, transparent)`,
+        stroke: col, 'stroke-width': 1.4
+      }));
+      dyn.appendChild(mk('text', { x: 282, y: lg.y - 4, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--text-muted)' }, lg.name));
+      dyn.appendChild(mk('text', { x: 282, y: lg.y + 12, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 700, fill: col }, lg.val));
+    });
+
+    const tStr = Number.isFinite(t) ? t.toFixed(2) : '\\text{无定义}';
+    readout.innerHTML = `<strong>${quadNames[quadIdx]}</strong>（${renderTex(`\\theta = ${state.deg}^\\circ`, false)}）· ${renderTex(`\\sin=${s.toFixed(2)},\\ \\cos=${c.toFixed(2)},\\ \\tan=${tStr}`, false)}`;
+
+    if (user && state.deg >= 190 && state.deg <= 260 && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  draw(false);
+  box.append(
+    svg,
+    readout,
+    makeSlider('\\theta', 15, 345, 15, state.deg, 0, (v) => { state.deg = v; draw(true); }).row
+  );
+}
+
+/* ==================== 7. 平面向量投影与垂直判据 ==================== */
+function mountVectorDot(box, onGoal) {
+  const W = 340;
+  const H = 204;
+  const state = { deg: 45, lenB: 2.0 };
+  const lenA = 3.0;
+  let reached = false;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '平面向量投影与数量积实验' });
+  const ox = 152;
+  const oy = 148;
+  const unit = 38;
+
+  svg.appendChild(mk('line', { x1: 18, y1: oy, x2: W - 18, y2: oy, class: 'plot-axis' }));
+  svg.appendChild(mk('line', { x1: ox, y1: 16, x2: ox, y2: H - 16, class: 'plot-axis' }));
+
+  const dyn = mk('g');
+  svg.appendChild(dyn);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const drawArrow = (parent, x1, y1, x2, y2, color, width = 3) => {
+    parent.appendChild(mk('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': width, 'stroke-linecap': 'round' }));
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const sz = 9;
+    const p1x = x2 - sz * Math.cos(ang - 0.42);
+    const p1y = y2 - sz * Math.sin(ang - 0.42);
+    const p2x = x2 - sz * Math.cos(ang + 0.42);
+    const p2y = y2 - sz * Math.sin(ang + 0.42);
+    parent.appendChild(mk('polygon', { points: `${x2},${y2} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}`, fill: color }));
+  };
+
+  const draw = (user = false) => {
+    dyn.innerHTML = '';
+    const rad = (state.deg * Math.PI) / 180;
+    const bx = state.lenB * Math.cos(rad);
+    const by = state.lenB * Math.sin(rad);
+    const dot = +(lenA * bx).toFixed(2);
+    const isPerp = Math.abs(state.deg - 90) < 1;
+
+    const axPx = ox + lenA * unit;
+    const bxPx = ox + bx * unit;
+    const byPx = oy - by * unit;
+
+    // 投影线段（在 a 方向上）
+    const projCol = isPerp ? 'var(--ok-text)' : bx >= 0 ? 'var(--ok-text)' : 'var(--err-text)';
+    if (!isPerp) {
+      dyn.appendChild(mk('line', { x1: bxPx, y1: byPx, x2: bxPx, y2: oy, stroke: projCol, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
+      dyn.appendChild(mk('line', { x1: ox, y1: oy, x2: bxPx, y2: oy, stroke: projCol, 'stroke-width': 6, opacity: 0.45, 'stroke-linecap': 'round' }));
+    } else {
+      // 直角符号
+      dyn.appendChild(mk('polyline', { points: `${ox + 12},${oy} ${ox + 12},${oy - 12} ${ox},${oy - 12}`, fill: 'none', stroke: 'var(--ok-text)', 'stroke-width': 2 }));
+    }
+
+    // 合成向量平行四边形淡虚线
+    const sumX = ox + (lenA + bx) * unit;
+    const sumY = oy - by * unit;
+    if (sumX < W - 12 && sumY > 14) {
+      dyn.appendChild(mk('line', { x1: axPx, y1: oy, x2: sumX, y2: sumY, stroke: 'var(--plot-muted)', 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }));
+      dyn.appendChild(mk('line', { x1: bxPx, y1: byPx, x2: sumX, y2: sumY, stroke: 'var(--plot-muted)', 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }));
+    }
+
+    drawArrow(dyn, ox, oy, axPx, oy, 'var(--primary)', 3.2);
+    drawArrow(dyn, ox, oy, bxPx, byPx, '#D97706', 3.2);
+
+    dyn.appendChild(mk('text', { x: axPx - 10, y: oy + 18, 'font-size': 12, 'font-weight': 700, fill: 'var(--primary)' }, 'a (长3)'));
+    dyn.appendChild(mk('text', { x: bxPx + (bx >= 0 ? 8 : -32), y: Math.max(20, byPx - 6), 'font-size': 12, 'font-weight': 700, fill: '#B45309' }, `b (${state.lenB.toFixed(1)})`));
+    dyn.appendChild(mk('text', { x: W - 16, y: 26, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 700, fill: projCol }, isPerp ? '垂直！投影 = 0 → 点积 = 0' : `夹角 ${state.deg}° · 投影 ${bx.toFixed(2)}`));
+
+    readout.innerHTML = `${renderTex(`\\vec{a}\\cdot\\vec{b} = ${lenA} \\times ${state.lenB.toFixed(1)} \\times \\cos ${state.deg}^\\circ = ${dot}`, false)}`;
+
+    if (user && isPerp && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  draw(false);
+  box.append(
+    svg,
+    readout,
+    makeSlider('\\theta', 0, 180, 15, state.deg, 0, (v) => { state.deg = v; draw(true); }).row,
+    makeSlider('|\\vec{b}|', 1, 3, 0.5, state.lenB, 1, (v) => { state.lenB = v; draw(true); }).row
+  );
+}
+
+/* ==================== 8. 复平面与乘 i 旋转实验 ==================== */
+function mountComplexPlane(box, onGoal) {
+  const W = 340;
+  const H = 216;
+  const state = { a: 2, b: 1, rotCount: 0 };
+  let reached = false;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '复平面与乘 i 逆时针旋转 90 度实验' });
+  const cx = 170;
+  const cy = 108;
+  const unit = 26;
+
+  for (let g = -5; g <= 5; g++) {
+    svg.appendChild(mk('line', { x1: cx + g * unit, y1: 10, x2: cx + g * unit, y2: H - 10, class: 'plot-grid' }));
+  }
+  for (let g = -3; g <= 3; g++) {
+    svg.appendChild(mk('line', { x1: 14, y1: cy - g * unit, x2: W - 14, y2: cy - g * unit, class: 'plot-grid' }));
+  }
+  svg.appendChild(mk('line', { x1: 14, y1: cy, x2: W - 14, y2: cy, class: 'plot-axis' }));
+  svg.appendChild(mk('line', { x1: cx, y1: 10, x2: cx, y2: H - 10, class: 'plot-axis' }));
+  svg.appendChild(mk('text', { x: W - 18, y: cy - 6, 'text-anchor': 'end', 'font-size': 10.5, 'font-weight': 700, fill: 'var(--text-muted)' }, '实轴 Re'));
+  svg.appendChild(mk('text', { x: cx + 6, y: 20, 'font-size': 10.5, 'font-weight': 700, fill: 'var(--text-muted)' }, '虚轴 Im'));
+
+  const dyn = mk('g');
+  svg.appendChild(dyn);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const actionRow = document.createElement('div');
+  actionRow.className = 'btn-row mt-8';
+  actionRow.innerHTML = `
+    <button type="button" class="btn btn-primary btn-sm" id="cp-mul-i">点击乘以 i（逆时针转 90°）</button>
+    <button type="button" class="btn btn-outline btn-sm" id="cp-reset" style="flex:0 0 86px;">重置</button>
+  `;
+
+  const fmtZ = (re, im) => `${re}${im >= 0 ? ' + ' : ' - '}${Math.abs(im)}i`;
+
+  const draw = (user = false) => {
+    dyn.innerHTML = '';
+    // 计算旋转 rotCount 次后的坐标：(a, b) -> (-b, a)
+    let curRe = state.a;
+    let curIm = state.b;
+    for (let k = 0; k < state.rotCount; k++) {
+      const nextRe = -curIm;
+      const nextIm = curRe;
+      curRe = nextRe;
+      curIm = nextIm;
+    }
+
+    const px = cx + curRe * unit;
+    const py = cy - curIm * unit;
+    const conjY = cy + curIm * unit;
+    const mod = Math.hypot(curRe, curIm);
+
+    // 若发生旋转，保留原始矢量幽灵线方便对照 90° / 180°
+    if (state.rotCount > 0) {
+      const ox0 = cx + state.a * unit;
+      const oy0 = cy - state.b * unit;
+      dyn.appendChild(mk('line', { x1: cx, y1: cy, x2: ox0, y2: oy0, stroke: 'var(--plot-muted)', 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
+      dyn.appendChild(mk('circle', { cx: ox0, cy: oy0, r: 4, fill: 'var(--plot-muted)' }));
+      dyn.appendChild(mk('text', { x: ox0 + 6, y: oy0 - 4, 'font-size': 10.5, fill: 'var(--text-muted)' }, '原 z'));
+    }
+
+    // 勾股模长直角虚线 + 共轭复数
+    dyn.appendChild(mk('line', { x1: px, y1: cy, x2: px, y2: py, stroke: 'var(--primary)', 'stroke-width': 1.3, 'stroke-dasharray': '3 3' }));
+    dyn.appendChild(mk('line', { x1: cx, y1: cy, x2: px, y2: conjY, stroke: '#8B5CF6', 'stroke-width': 1.5, 'stroke-dasharray': '4 3', opacity: 0.7 }));
+    dyn.appendChild(mk('circle', { cx: px, cy: conjY, r: 4.5, fill: '#8B5CF6' }));
+    dyn.appendChild(mk('text', { x: px + 8, y: conjY + 4, 'font-size': 10.5, 'font-weight': 700, fill: '#8B5CF6' }, '共轭'));
+
+    // 当前复数矢量
+    dyn.appendChild(mk('line', { x1: cx, y1: cy, x2: px, y2: py, stroke: 'var(--primary)', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    dyn.appendChild(mk('circle', { cx: px, cy: py, r: 6.5, fill: 'var(--primary)', stroke: '#FFFFFF', 'stroke-width': 2 }));
+
+    const rotLabels = ['当前 z', '已乘 i（转 90°）', '已乘 i² = -1（掉头 180°！）', '已乘 i³ = -i（转 270°）', '已乘 i⁴ = 1（转回 360°）'];
+    const tagTxt = rotLabels[state.rotCount % 4 === 0 && state.rotCount > 0 ? 4 : state.rotCount % 4];
+    dyn.appendChild(mk('text', { x: 16, y: 22, 'font-size': 11.5, 'font-weight': 700, fill: state.rotCount >= 2 ? 'var(--ok-text)' : 'var(--primary)' }, tagTxt));
+
+    readout.innerHTML = `${renderTex(`z = ${fmtZ(curRe, curIm)}`, false)} · 虚部 ${renderTex(`${curIm}`, false)} · ${renderTex(`|z| = ${mod.toFixed(2)}`, false)}`;
+
+    if (user && state.rotCount >= 2 && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  actionRow.querySelector('#cp-mul-i')?.addEventListener('click', () => {
+    sfx.tap();
+    state.rotCount += 1;
+    draw(true);
+  });
+
+  actionRow.querySelector('#cp-reset')?.addEventListener('click', () => {
+    sfx.tap();
+    state.rotCount = 0;
+    draw(false);
+  });
+
+  draw(false);
+  box.append(
+    svg,
+    readout,
+    actionRow,
+    makeSlider('a', -3, 3, 1, state.a, 0, (v) => { state.a = v; state.rotCount = 0; draw(false); }).row,
+    makeSlider('b', -3, 3, 1, state.b, 0, (v) => { state.b = v; state.rotCount = 0; draw(false); }).row
+  );
+}
+
 const HIGHSCHOOL_LABS = {
   hs_venn_ops: mountVennOps,
   hs_quad_ineq: mountQuadIneq,
   hs_am_gm_rect: mountAmGmRect,
-  hs_parity_fold: mountParityFold
+  hs_parity_fold: mountParityFold,
+  hs_exp_log_mirror: mountExpLogMirror,
+  hs_trig_quadrant: mountTrigQuadrant,
+  hs_vector_dot: mountVectorDot,
+  hs_complex_plane: mountComplexPlane
 };
 
 export function mountHighschoolLab(container, preset, onGoalReached = () => {}) {
