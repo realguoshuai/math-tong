@@ -1,15 +1,15 @@
 const CACHE_PREFIX = 'math-tong-';
-const CACHE_NAME = 'math-tong-v1.8.1';
+const CACHE_NAME = 'math-tong-v1.8.2';
 
 const CORE_ASSETS = [
   './',
   './index.html',
-  './manifest.webmanifest',
+  './manifest.webmanifest?v=1.8.2',
   './css/app.css',
-  './assets/icons/icon.svg',
-  './assets/icons/icon-180.png',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
+  './assets/icons/icon.svg?v=1.8.2',
+  './assets/icons/icon-180.png?v=1.8.2',
+  './assets/icons/icon-192.png?v=1.8.2',
+  './assets/icons/icon-512.png?v=1.8.2',
   './assets/vendor/katex/katex.min.css',
   './assets/vendor/katex/katex.min.js',
   './js/app.js',
