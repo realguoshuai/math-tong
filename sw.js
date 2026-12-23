@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'math-tong-';
-const CACHE_NAME = 'math-tong-v1.4.0';
+const CACHE_NAME = 'math-tong-v1.5.0';
 
 const CORE_ASSETS = [
   './',
@@ -21,6 +21,7 @@ const CORE_ASSETS = [
   './js/components/sfx.js',
   './js/components/junior-drawer.js',
   './js/components/junior-labs.js',
+  './js/components/highschool-labs.js',
   './js/components/micro-lesson-modal.js',
   './js/components/pwa-guide.js',
   './js/components/plots.js',
@@ -32,6 +33,7 @@ const CORE_ASSETS = [
   './data/catalog.json',
   './data/junior-bridge.json',
   './data/junior-lessons.json',
+  './data/highschool-lessons.json',
   './data/learn-guide.json',
   './data/traps.json',
   './data/formulas/g1-b1.json',

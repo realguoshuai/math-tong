@@ -3,7 +3,7 @@
  * 环形提分战力卡 + 唯一立体主 CTA + 2×2 趣味训练宫格 + 初中微课与续学列表
  */
 
-import { getCatalog, getJuniorLessons, loadAllGrades, loadGradeData } from '../data-loader.js';
+import { getCatalog, getHighschoolLessons, getJuniorLessons, loadAllGrades, loadGradeData } from '../data-loader.js';
 import { escapeHtml, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { icon } from '../components/icons.js';
@@ -18,8 +18,9 @@ export async function renderTodayView(container, ctx) {
   const [allData, gradeData] = await Promise.all([loadAllGrades(), loadGradeData(gradeMeta.id)]);
   const { formulas, problems, topics } = gradeData;
   const juniorLessons = getJuniorLessons();
+  const hsLessons = getHighschoolLessons(gradeMeta.id);
 
-  const { score, target, labsDone, juniorLessonsDone } = store.computeBaseScore(allData);
+  const { score, target, labsDone, juniorLessonsDone, highschoolLessonsDone } = store.computeBaseScore(allData);
   const ringCircumference = 245;
   const scoreRatio = Math.max(0.08, Math.min(1, score / target));
   const dashOffset = Math.round(ringCircumference * (1 - scoreRatio));
@@ -35,6 +36,7 @@ export async function renderTodayView(container, ctx) {
     allData.allDrills.filter((d) => state.drillRecords[d.id]?.wrongActive).length;
 
   const nextJuniorLesson = juniorLessons.find((l) => !state.juniorLessonsCleared?.[l.id]) || juniorLessons[0];
+  const nextHsLesson = hsLessons.find((l) => !state.highschoolLessonsCleared?.[l.id]) || hsLessons[0] || null;
   const nextFormula = formulas.find((f) => state.formulaProgress[f.id]?.status !== 'mastered') || formulas[0];
   const nextLab = topics.find((t) => t.concept?.widget && !state.labCleared?.[t.concept.widget.preset]) || topics.find((t) => t.concept?.widget);
   const nextProblem = problems.find((p) => state.problemRecords[p.id]?.wrongActive || !state.problemRecords[p.id]) || problems[0];
@@ -168,6 +170,16 @@ export async function renderTodayView(container, ctx) {
         <button type="button" class="section-hint" style="color:var(--primary);font-weight:600;" id="btn-go-all-problems">全部题库 ›</button>
       </div>
       <div class="group-card">
+        ${nextHsLesson
+          ? `<button type="button" class="group-row" data-open-highschool-lesson="${escapeHtml(nextHsLesson.id)}">
+               <span class="row-ic ic-blue">${icon('sparkles', 18)}</span>
+               <div class="row-body">
+                 <div class="row-title">高一拦路虎微课：${renderRichText(nextHsLesson.title)}</div>
+                 <div class="row-sub">2 分钟动手摸规律 · 已通 ${highschoolLessonsDone}/${hsLessons.length} 节</div>
+               </div>
+               <span class="badge badge-primary">高一微课</span>
+             </button>`
+          : ''}
         ${nextProblem
           ? `<button type="button" class="group-row" id="row-next-problem">
                <span class="row-ic ic-blue">${icon('checkCircle', 18)}</span>

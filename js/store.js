@@ -46,6 +46,7 @@ function createDefaultProgress() {
     exampleViewed: {},
     labCleared: {},
     juniorLessonsCleared: {},
+    highschoolLessonsCleared: {},
     blitzBest: { score: 0, maxCombo: 0 },
     problemRecords: {},
     drillRecords: {}
@@ -99,6 +100,7 @@ function normalizeProgress(raw) {
     exampleViewed: src.exampleViewed && typeof src.exampleViewed === 'object' ? src.exampleViewed : {},
     labCleared: src.labCleared && typeof src.labCleared === 'object' ? src.labCleared : {},
     juniorLessonsCleared: src.juniorLessonsCleared && typeof src.juniorLessonsCleared === 'object' ? src.juniorLessonsCleared : {},
+    highschoolLessonsCleared: src.highschoolLessonsCleared && typeof src.highschoolLessonsCleared === 'object' ? src.highschoolLessonsCleared : {},
     blitzBest: { ...base.blitzBest, ...(src.blitzBest || {}) },
     problemRecords: src.problemRecords && typeof src.problemRecords === 'object' ? src.problemRecords : {},
     drillRecords: src.drillRecords && typeof src.drillRecords === 'object' ? src.drillRecords : {}
@@ -212,15 +214,17 @@ export const store = {
     const dSolved = allDrills.filter((d) => progress.drillRecords[d.id]?.right && !progress.drillRecords[d.id]?.wrongActive).length;
     const labsDone = Object.values(progress.labCleared || {}).filter(Boolean).length;
     const juniorLessonsDone = Object.values(progress.juniorLessonsCleared || {}).filter(Boolean).length;
+    const highschoolLessonsDone = Object.values(progress.highschoolLessonsCleared || {}).filter(Boolean).length;
 
     const fPts = allFormulas.length ? (fMastered / allFormulas.length) * 18 : 0;
     const tPts = allTopics.length ? (tLearned / allTopics.length) * 10 : 0;
     const pPts = allProblems.length ? (pSolved / allProblems.length) * 14 : 0;
     const dPts = allDrills.length ? (dSolved / allDrills.length) * 20 : 0;
     const lPts = Math.min(7, labsDone) * 1.15;
-    const jPts = Math.min(14, juniorLessonsDone) * 0.6;
-    const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + lPts + jPts));
-    return { score, target: 105, labsDone, juniorLessonsDone };
+    const jPts = Math.min(14, juniorLessonsDone) * 0.55;
+    const hPts = Math.min(4, highschoolLessonsDone) * 1.2;
+    const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + lPts + jPts + hPts));
+    return { score, target: 105, labsDone, juniorLessonsDone, highschoolLessonsDone };
   },
 
   /* ---- 多学习者管理 ---- */
@@ -307,6 +311,15 @@ export const store = {
     if (!progress.juniorLessonsCleared) progress.juniorLessonsCleared = {};
     const firstTime = !progress.juniorLessonsCleared[lessonId];
     progress.juniorLessonsCleared[lessonId] = true;
+    if (firstTime) touchActivity('formula');
+    persistAll();
+    return firstTime;
+  },
+
+  markHighschoolLessonCleared(lessonId) {
+    if (!progress.highschoolLessonsCleared) progress.highschoolLessonsCleared = {};
+    const firstTime = !progress.highschoolLessonsCleared[lessonId];
+    progress.highschoolLessonsCleared[lessonId] = true;
     if (firstTime) touchActivity('formula');
     persistAll();
     return firstTime;

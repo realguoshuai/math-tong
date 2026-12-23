@@ -1,11 +1,13 @@
 /**
- * Mathigon 式逐步揭示微课弹窗（v1.3.0）
- * 核心原则：绝不一次甩整页公式墙——一次只给 1 步（①人话直觉 → ②手指拖图摸规律 → ③10秒数字验证）
+ * Mathigon 式逐步揭示微课弹窗（v1.5.0）
+ * 统一调度初中（junior-labs.js）与高中（highschool-labs.js）双引擎
+ * 核心原则：绝不一次甩整页公式墙——一次只给 1 步（①人话直觉 → ②手指互动摸规律 → ③10秒数字验证）
  */
 
-import { getJuniorLessonById, getJuniorLessons } from '../data-loader.js';
+import { getHighschoolLessonById, getHighschoolLessons, getJuniorLessonById, getJuniorLessons } from '../data-loader.js';
 import { escapeHtml, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
+import { mountHighschoolLab } from './highschool-labs.js';
 import { icon } from './icons.js';
 import { mountJuniorLab } from './junior-labs.js';
 import { burstConfetti, sfx } from './sfx.js';
@@ -29,21 +31,28 @@ function closeLesson(onFinish) {
   if (typeof onFinish === 'function') onFinish();
 }
 
-export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
+export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } = {}) {
   const root = getRoot();
   if (!root) return;
 
-  const lessons = getJuniorLessons();
+  const isHS = scope === 'highschool';
+  const lessons = isHS ? getHighschoolLessons() : getJuniorLessons();
   if (!lessons.length) return;
 
   const state = store.getState();
+  const clearedMap = isHS ? (state.highschoolLessonsCleared || {}) : (state.juniorLessonsCleared || {});
+  const getter = isHS ? getHighschoolLessonById : getJuniorLessonById;
+
   const lesson =
-    (lessonId && getJuniorLessonById(lessonId)) ||
-    lessons.find((l) => !state.juniorLessonsCleared?.[l.id]) ||
+    (lessonId && getter(lessonId)) ||
+    lessons.find((l) => !clearedMap[l.id]) ||
     lessons[0];
 
   const lessonIdx = lessons.findIndex((l) => l.id === lesson.id);
   const nextLesson = lessonIdx >= 0 && lessonIdx < lessons.length - 1 ? lessons[lessonIdx + 1] : null;
+  const scopeTitle = isHS ? `${lesson.book || '高一'}拦路虎微课` : '初中数形微课';
+  const doneHeadline = isHS ? '这个高一拦路虎彻底拿下啦！' : '这块初中地基拿稳啦！';
+  const fixesPrefix = isHS ? '直击新高考考点：' : '对应高中痛点：';
 
   const flow = {
     step: 1, // 1 -> 2 -> 3 -> 4(done)
@@ -76,7 +85,6 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
     });
   };
 
-  // 构建顶层骨架（只建一次，避免拖动滑杆或解锁下一步时重绘销毁已挂载的 SVG 实验室）
   root.innerHTML = `
     <div class="challenge-shell">
       <div class="challenge-top">
@@ -86,8 +94,8 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
       </div>
 
       <div class="active-filter-bar" style="margin-bottom:10px;">
-        <span>初中数形微课 · 第 ${lesson.order} / ${lessons.length} 节</span>
-        <span class="badge badge-junior">${escapeHtml(lesson.duration)}</span>
+        <span>${escapeHtml(scopeTitle)} · 第 ${lesson.order} / ${lessons.length} 节</span>
+        <span class="badge ${isHS ? 'badge-primary' : 'badge-junior'}">${escapeHtml(lesson.duration)}</span>
       </div>
 
       <div class="challenge-stage" id="ml-stage">
@@ -102,7 +110,7 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
           <p class="ml-lead">${renderRichText(lesson.step1_intuition.lead)}</p>
           <p class="ml-analogy">${renderRichText(lesson.step1_intuition.analogy)}</p>
           <div class="ml-fixes-tag">
-            ${icon('bolt', 13)} 对应高中痛点：${escapeHtml(lesson.fixesHighSchool)}
+            ${icon('bolt', 13)} ${fixesPrefix}${escapeHtml(lesson.fixesHighSchool)}
           </div>
           <button type="button" class="btn btn-cta mt-12" id="ml-unlock-2">
             ${icon('play', 16)} ${escapeHtml(lesson.step1_intuition.cta)}
@@ -111,7 +119,7 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
 
         <!-- 第 2 步：离线 SVG 交互实验（解锁后展开） -->
         <section class="card ml-step-card hidden" id="ml-step-2">
-          <span class="badge badge-junior">${escapeHtml(lesson.step2_lab.badge)}</span>
+          <span class="badge ${isHS ? 'badge-primary' : 'badge-junior'}">${escapeHtml(lesson.step2_lab.badge)}</span>
           <p class="ml-prompt">${renderRichText(lesson.step2_lab.prompt)}</p>
           <div class="plot-mission" id="ml-lab-mission">
             <span style="display:flex;align-items:center;gap:6px;">
@@ -157,7 +165,7 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
           <div style="width:56px;height:56px;border-radius:18px;margin:0 auto 12px;background:var(--ok-bg);color:var(--ok-text);display:flex;align-items:center;justify-content:center;">
             ${icon('trophy', 28)}
           </div>
-          <h3 class="section-title" style="font-size:19px;">这块初中地基拿稳啦！</h3>
+          <h3 class="section-title" style="font-size:19px;">${doneHeadline}</h3>
           <div class="info-box mt-12" style="text-align:left;">
             <div class="info-box-title">考场一句话带走</div>
             <div>${renderRichText(lesson.step3_quiz.takeaway)}</div>
@@ -165,7 +173,7 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
           <div class="btn-row mt-12">
             ${nextLesson
               ? `<button type="button" class="btn btn-cta" id="ml-next-lesson">下一节：${renderRichText(nextLesson.title)} →</button>`
-              : `<button type="button" class="btn btn-cta" id="ml-all-done">全部 ${lessons.length} 节已学完，返回首页</button>`}
+              : `<button type="button" class="btn btn-cta" id="ml-all-done">全部 ${lessons.length} 节已学完，返回</button>`}
             <button type="button" class="btn btn-outline btn-block" id="ml-finish-close">先休息一下，返回</button>
           </div>
         </section>
@@ -200,7 +208,8 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
     if (!flow.labMounted) {
       flow.labMounted = true;
       const mountBox = root.querySelector('#ml-lab-mount');
-      mountJuniorLab(mountBox, lesson.labPreset, () => {
+      const mountFn = isHS ? mountHighschoolLab : mountJuniorLab;
+      mountFn(mountBox, lesson.labPreset, () => {
         if (flow.labGoalHit) return;
         flow.labGoalHit = true;
         sfx.ko();
@@ -265,7 +274,8 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
         flow.quizRight = true;
         btn.classList.add('correct');
         optBtns.forEach((b) => { b.disabled = true; });
-        store.markJuniorLessonCleared(lesson.id);
+        if (isHS) store.markHighschoolLessonCleared(lesson.id);
+        else store.markJuniorLessonCleared(lesson.id);
         sfx.victory();
         burstConfetti();
 
@@ -288,9 +298,17 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
 
   root.querySelector('#ml-next-lesson')?.addEventListener('click', () => {
     sfx.tap();
-    openJuniorLesson({ lessonId: nextLesson.id, onFinish });
+    openMicroLesson({ scope, lessonId: nextLesson.id, onFinish });
   });
 
   root.querySelector('#ml-all-done')?.addEventListener('click', () => closeLesson(onFinish));
   root.querySelector('#ml-finish-close')?.addEventListener('click', () => closeLesson(onFinish));
+}
+
+export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
+  openMicroLesson({ scope: 'junior', lessonId, onFinish });
+}
+
+export function openHighschoolLesson({ lessonId = null, onFinish } = {}) {
+  openMicroLesson({ scope: 'highschool', lessonId, onFinish });
 }

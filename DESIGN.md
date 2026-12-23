@@ -75,12 +75,13 @@ math-tong/
 
 ---
 
-## 四、当前进度（v1.4.0 初中 14 节数形互动微课大满贯 + 智学颜值 + 五大趣味玩法版）
+## 四、当前进度（v1.5.0 高一必修一 4 大拦路虎微课 + 初中 14 节全套闭环）
 
-- **v1.4.0 扩充：14 节「初中数形互动微课」全套闭环（Mathigon 式逐步揭示）**：
-  - 数据剧本 `data/junior-lessons.json`（14 节分「数与代数 6 / 函数与图像 5 / 几何与图形 3」，覆盖全部 12/12 张初中急救卡并补齐反比例、方程组、圆周角、相似三角形面积比）；
-  - 14 个纯离线 SVG 交互实验引擎 `js/components/junior-labs.js`；
-  - 单步解锁微课弹窗 `js/components/micro-lesson-modal.js`，首页首屏黄金位直达、公式页分类浏览、全局急救抽屉 1 键启动，SW 支持 `updateViaCache: 'none'` 与自动更新刷新。
+- **v1.5.0 新增：独立高中微课模块（高一必修一 4 大拦路虎）**：
+  - 独立剧本 `data/highschool-lessons.json` 与独立离线 SVG 引擎 `js/components/highschool-labs.js`（集合韦恩图点击涂色、一元二次不等式草图机、基本不等式矩形面积拔河、函数奇偶性与镜像折纸）；
+  - `js/components/micro-lesson-modal.js` 升级为统一双引擎微课播放器，按 `scope` 调度初中/高中实验室，进度隔离存储在 `store.highschoolLessonsCleared`，首页、公式卡片与「交互图解」均可 1 键启动。
+- **v1.4.0 初中 14 节数形互动微课全套闭环**：
+  - `data/junior-lessons.json`（数与代数 6 / 函数与图像 5 / 几何与图形 3，12/12 初中急救卡 100% 覆盖）+ `js/components/junior-labs.js`。
 - **视觉与交互升级（方向 A · iOS 清爽智学风）**：
   - 全站切换为冷灰白底 `#F4F6FA` / 深海暗黑 `#0B1120` + 宝石蓝主色 `#2563EB` + 统一 24×24 线性 SVG 图标（`js/components/icons.js`）+ Web Audio 合成轻音效（`js/components/sfx.js`，顶部一键静音）；
   - 首页重构为 SVG 环形提分战力卡 + 唯一立体主按钮 + 2×2 趣味训练宫格 + 缩进细线分组列表；

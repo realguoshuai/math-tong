@@ -5,7 +5,7 @@
 import { openDailyChallenge, openTrapBlitz } from './components/challenge-modal.js';
 import { icon } from './components/icons.js';
 import { closeJuniorDrawer, initJuniorDrawer, openJuniorDrawer } from './components/junior-drawer.js';
-import { openJuniorLesson } from './components/micro-lesson-modal.js';
+import { openHighschoolLesson, openJuniorLesson } from './components/micro-lesson-modal.js';
 import { renderPwaGuide } from './components/pwa-guide.js';
 import { sfx } from './components/sfx.js';
 import { initCoreData } from './data-loader.js';
@@ -75,6 +75,13 @@ const appContext = {
   openJuniorLesson(lessonId = null) {
     closeJuniorDrawer();
     openJuniorLesson({
+      lessonId,
+      onFinish: () => renderCurrent()
+    });
+  },
+  openHighschoolLesson(lessonId = null) {
+    closeJuniorDrawer();
+    openHighschoolLesson({
       lessonId,
       onFinish: () => renderCurrent()
     });
@@ -167,6 +174,12 @@ async function bootstrap() {
   });
 
   document.addEventListener('click', (e) => {
+    const hsLessonBtn = e.target.closest('[data-open-highschool-lesson]');
+    if (hsLessonBtn) {
+      sfx.tap();
+      appContext.openHighschoolLesson(hsLessonBtn.dataset.openHighschoolLesson || null);
+      return;
+    }
     const lessonBtn = e.target.closest('[data-open-junior-lesson]');
     if (lessonBtn) {
       sfx.tap();

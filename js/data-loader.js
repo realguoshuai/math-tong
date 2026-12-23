@@ -1,16 +1,19 @@
 /**
- * 按需数据加载器与内存索引（v1.3.0：五册 18 主题 + 8 节初中数形互动微课 + 30 道排雷题 + 自学指南）
+ * 按需数据加载器与内存索引（v1.5.0：五册 18 主题 + 14 节初中微课 + 4 节高一必修一微课 + 30 道排雷题 + 自学指南）
  */
 
 const cache = {
   catalog: null,
   juniorList: null,
   juniorLessons: null,
+  highschoolLessons: null,
   learnGuide: null,
   traps: null,
   juniorMap: new Map(),
   juniorLessonMap: new Map(),
   juniorLessonByRefMap: new Map(),
+  highschoolLessonMap: new Map(),
+  highschoolLessonByFormulaMap: new Map(),
   formulasByGrade: new Map(),
   problemsByGrade: new Map(),
   topicsByGrade: new Map(),
@@ -32,19 +35,27 @@ async function fetchJson(path) {
 
 export async function initCoreData() {
   if (!cache.catalog) {
-    const [catalog, juniorList, juniorLessons] = await Promise.all([
+    const [catalog, juniorList, juniorLessons, highschoolLessons] = await Promise.all([
       fetchJson('./data/catalog.json'),
       fetchJson('./data/junior-bridge.json'),
-      fetchJson('./data/junior-lessons.json')
+      fetchJson('./data/junior-lessons.json'),
+      fetchJson('./data/highschool-lessons.json')
     ]);
     cache.catalog = catalog;
     cache.juniorList = juniorList;
     cache.juniorLessons = juniorLessons;
+    cache.highschoolLessons = highschoolLessons;
     juniorList.forEach((item) => cache.juniorMap.set(item.id, item));
     juniorLessons.forEach((lesson) => {
       cache.juniorLessonMap.set(lesson.id, lesson);
       (lesson.juniorRefs || []).forEach((refId) => {
         cache.juniorLessonByRefMap.set(refId, lesson);
+      });
+    });
+    highschoolLessons.forEach((lesson) => {
+      cache.highschoolLessonMap.set(lesson.id, lesson);
+      (lesson.formulaRefs || []).forEach((fId) => {
+        cache.highschoolLessonByFormulaMap.set(fId, lesson);
       });
     });
     catalog.grades.forEach((g) => {
@@ -53,7 +64,12 @@ export async function initCoreData() {
       });
     });
   }
-  return { catalog: cache.catalog, juniorList: cache.juniorList, juniorLessons: cache.juniorLessons };
+  return {
+    catalog: cache.catalog,
+    juniorList: cache.juniorList,
+    juniorLessons: cache.juniorLessons,
+    highschoolLessons: cache.highschoolLessons
+  };
 }
 
 export async function loadGradeData(gradeId) {
@@ -134,6 +150,12 @@ export function getJuniorById(id) { return cache.juniorMap.get(id) || null; }
 export function getJuniorLessons() { return cache.juniorLessons || []; }
 export function getJuniorLessonById(id) { return cache.juniorLessonMap.get(id) || null; }
 export function getJuniorLessonByRef(juniorId) { return cache.juniorLessonByRefMap.get(juniorId) || null; }
+export function getHighschoolLessons(gradeId = null) {
+  const list = cache.highschoolLessons || [];
+  return gradeId ? list.filter((l) => l.grade === gradeId) : list;
+}
+export function getHighschoolLessonById(id) { return cache.highschoolLessonMap.get(id) || null; }
+export function getHighschoolLessonByFormula(formulaId) { return cache.highschoolLessonByFormulaMap.get(formulaId) || null; }
 export function getFormulaById(id) { return cache.formulaMap.get(id) || null; }
 export function getTopicById(id) { return cache.topicMap.get(id) || null; }
 export function getTopicByChapterId(chapterId) { return cache.topicByChapterMap.get(chapterId) || null; }

@@ -2,7 +2,7 @@
  * 「公式」视图（v1.3.0）：顶部 1 行紧凑控制条 + 底部筛选抽屉 + 精学卡片 / 公式拼积木 / 18主题交互图解 / 8节初中数形微课
  */
 
-import { getCatalog, getChapterMeta, getJuniorLessonByRef, getJuniorLessons, getJuniorList, loadGradeData } from '../data-loader.js';
+import { getCatalog, getChapterMeta, getHighschoolLessonByFormula, getHighschoolLessons, getJuniorLessonByRef, getJuniorLessons, getJuniorList, loadGradeData } from '../data-loader.js';
 import { escapeHtml, renderDisplayMath, renderRichText } from '../math-render.js';
 import { icon } from '../components/icons.js';
 import { renderJuniorPills } from '../components/junior-drawer.js';
@@ -176,12 +176,53 @@ export async function renderFormulasView(container, ctx, params = {}) {
         .join('');
     }
   } else if (viewState.mode === 'concept') {
+    const hsLessons = getHighschoolLessons(gradeMeta.id);
+    const filteredHsLessons = viewState.chapterId === 'all'
+      ? hsLessons
+      : hsLessons.filter((l) => l.chapterId === viewState.chapterId);
+    const hsClearedCount = hsLessons.filter((l) => state.highschoolLessonsCleared?.[l.id]).length;
+    const hsBlockHtml = filteredHsLessons.length > 0
+      ? `<div class="card card-compact" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+           <div>
+             <div style="font-weight:700;font-size:14.5px;">${escapeHtml(gradeMeta.label)} · 4 大拦路虎 2 分钟微课</div>
+             <div class="section-hint">点图涂色 + 拖滑杆看清本质，告别高一开学劝退</div>
+           </div>
+           <span class="badge badge-primary num">${hsClearedCount}/${hsLessons.length}</span>
+         </div>
+         ${filteredHsLessons
+           .map((l) => {
+             const cleared = Boolean(state.highschoolLessonsCleared?.[l.id]);
+             return `
+               <article class="card ml-hub-card hs-lesson-card">
+                 <div class="section-head">
+                   <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                     <span class="ml-order-badge ${cleared ? 'cleared' : ''} num">${cleared ? icon('check', 14) : l.order}</span>
+                     <div style="min-width:0;">
+                       <h3 class="section-title">${renderRichText(l.title)}</h3>
+                       <div class="section-hint">${renderRichText(l.subtitle)}</div>
+                     </div>
+                   </div>
+                   <span class="badge ${cleared ? 'badge-ok' : 'badge-primary'}">${cleared ? '已通关' : escapeHtml(l.tag)}</span>
+                 </div>
+                 <div class="ml-fixes-tag mt-8">
+                   ${icon('bolt', 13)} 直击考点：${escapeHtml(l.fixesHighSchool)}
+                 </div>
+                 <button type="button" class="btn ${cleared ? 'btn-soft' : 'btn-primary'} btn-sm btn-block mt-12" data-open-highschool-lesson="${escapeHtml(l.id)}">
+                   ${icon(cleared ? 'checkCircle' : 'play', 15)}
+                   ${cleared ? '已拿下 · 再玩一遍巩固' : '开始 2 分钟互动微课'}
+                 </button>
+               </article>
+             `;
+           })
+           .join('')}`
+      : '';
+
     const filteredTopics = viewState.chapterId === 'all'
       ? topics
       : topics.filter((t) => t.chapterId === viewState.chapterId || (currentChapter?.topicId && t.id === currentChapter.topicId));
-    contentHtml = filteredTopics.length === 0
+    contentHtml = filteredTopics.length === 0 && !hsBlockHtml
       ? '<div class="card empty-state">该章节暂未配置概念图解。</div>'
-      : filteredTopics.map((t) => renderTopicConceptCard(t, state.conceptLearned?.[t.id])).join('');
+      : hsBlockHtml + filteredTopics.map((t) => renderTopicConceptCard(t, state.conceptLearned?.[t.id])).join('');
   } else {
     const filteredFormulas = viewState.chapterId === 'all'
       ? formulas
@@ -514,6 +555,7 @@ function renderPuzzleCard(f, progress) {
 function renderFormulaCard(f, progress) {
   const ch = getChapterMeta(f.chapterId);
   const st = statusMeta(progress);
+  const hsLesson = getHighschoolLessonByFormula(f.id);
 
   return `
     <article class="card" data-formula-card="${escapeHtml(f.id)}">
@@ -542,6 +584,12 @@ function renderFormulaCard(f, progress) {
           <div>${renderRichText(f.pitfall)}</div>
         </div>
       </div>
+
+      ${hsLesson
+        ? `<button type="button" class="btn btn-soft btn-sm btn-block mt-12" data-open-highschool-lesson="${escapeHtml(hsLesson.id)}">
+             ${icon('play', 14)} 2 分钟互动微课：${renderRichText(hsLesson.title)}
+           </button>`
+        : ''}
 
       ${renderJuniorPills(f.juniorRefs)}
 
