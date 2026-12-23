@@ -170,26 +170,26 @@ export async function renderTodayView(container, ctx) {
       </div>
     </section>
 
-    <!-- 精简苹果风分组续学卡 -->
+    <!-- 提分工具箱（体检 · 15分钟冲刺 · 95分技能树） -->
     <section>
       <div class="section-head">
-        <h3 class="section-title">继续上次进度</h3>
-        <button type="button" class="section-hint" style="color:var(--primary);font-weight:600;" id="btn-go-all-problems">全部题库 ›</button>
+        <h3 class="section-title">保分提分工具箱</h3>
+        <span class="section-hint">诊断 · 冲刺 · 路线图</span>
       </div>
       <div class="group-card">
         <button type="button" class="group-row" id="row-diagnostic">
           <span class="row-ic ic-mint">${icon('activity', 18)}</span>
           <div class="row-body">
-            <div class="row-title">${state.diagnostic ? `基础体检报告：已对 ${state.diagnostic.totalRight}/${state.diagnostic.totalCount} 题` : '3 分钟入学摸底体检'}</div>
-            <div class="row-sub">${state.diagnostic ? `专属补洞清单（${state.diagnostic.weakFixes?.length || 0} 项待补）· 点击查看` : '8 题测出 4 维薄弱断层，自动生成补洞路线'}</div>
+            <div class="row-title">${state.diagnostic ? `基础体检报告（${state.diagnostic.totalRight}/${state.diagnostic.totalCount} 题）` : '3 分钟入学摸底体检'}</div>
+            <div class="row-sub">${state.diagnostic ? `${state.diagnostic.weakFixes?.length || 0} 项专属补洞待完成` : '8 题测出 4 维薄弱点并生成路线'}</div>
           </div>
-          <span class="badge ${state.diagnostic ? 'badge-ok' : 'badge-primary'}">${state.diagnostic ? '查看报告' : '去体检'}</span>
+          <span class="badge ${state.diagnostic ? 'badge-ok' : 'badge-primary'}">${state.diagnostic ? '看报告' : '去体检'}</span>
         </button>
         <button type="button" class="group-row" id="row-sprint">
           <span class="row-ic ic-coral">${icon('timer', 18)}</span>
           <div class="row-body">
-            <div class="row-title">15 分钟新高考选填保分冲刺（41 分小卷）</div>
-            <div class="row-sub">6 单选 + 1 多选 + 1 填空 · 支持真题卷与无限新数字卷</div>
+            <div class="row-title">15 分钟选填保分冲刺（41 分）</div>
+            <div class="row-sub">6 单选 + 1 多选 + 1 填空 · 真题/无限变式</div>
           </div>
           <span class="badge badge-warn num">${state.sprintBest?.count ? `最高 ${state.sprintBest.score}/41` : '限时开考'}</span>
         </button>
@@ -197,16 +197,26 @@ export async function renderTodayView(container, ctx) {
           <span class="row-ic ic-blue">${icon('map', 18)}</span>
           <div class="row-body">
             <div class="row-title">95 分保分通关技能树</div>
-            <div class="row-sub">初中地基 → 高一筑基 → 高二提档 → 新高考真题 4 阶地图</div>
+            <div class="row-sub">初中 → 高一 → 高二 → 真题 4 阶地图</div>
           </div>
           <span class="badge badge-primary">技能树</span>
         </button>
+      </div>
+    </section>
+
+    <!-- 精简苹果风分组续学卡 -->
+    <section>
+      <div class="section-head">
+        <h3 class="section-title">继续上次进度</h3>
+        <button type="button" class="section-hint" style="color:var(--primary);font-weight:600;" id="btn-go-all-problems">全部题库 ›</button>
+      </div>
+      <div class="group-card">
         ${nextReal
           ? `<button type="button" class="group-row" id="row-next-real">
                <span class="row-ic ic-amber">${icon('trophy', 18)}</span>
                <div class="row-body">
-                 <div class="row-title">新高考Ⅰ卷保分真题：${escapeHtml(String(nextReal.year))} ${escapeHtml(nextReal.number)} · ${escapeHtml(nextReal.topic)}</div>
-                 <div class="row-sub">2023–2025 官方原题精练 · 已拿稳 ${realDone}/${realList.length} 题</div>
+                 <div class="row-title">${escapeHtml(String(nextReal.year))} 新高考Ⅰ卷 ${escapeHtml(nextReal.number)} · ${escapeHtml(nextReal.topic)}</div>
+                 <div class="row-sub">2023–2025 保分真题 · 已拿稳 ${realDone}/${realList.length} 题</div>
                </div>
                <span class="badge badge-junior">真题实战</span>
              </button>`
@@ -215,8 +225,8 @@ export async function renderTodayView(container, ctx) {
           ? `<button type="button" class="group-row" data-open-highschool-lesson="${escapeHtml(nextHsLesson.id)}">
                <span class="row-ic ic-blue">${icon('sparkles', 18)}</span>
                <div class="row-body">
-                 <div class="row-title">${escapeHtml(gradeShort)}拦路虎微课：${renderRichText(nextHsLesson.title)}</div>
-                 <div class="row-sub">2 分钟动手摸规律 · 已通 ${gradeHsCleared}/${hsLessons.length} 节</div>
+                 <div class="row-title">${renderRichText(nextHsLesson.title)}</div>
+                 <div class="row-sub">${escapeHtml(gradeShort)}微课 · 已通 ${gradeHsCleared}/${hsLessons.length} 节</div>
                </div>
                <span class="badge badge-primary">${escapeHtml(gradeShort)}微课</span>
              </button>`

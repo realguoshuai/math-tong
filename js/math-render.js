@@ -28,23 +28,27 @@ export function renderTex(tex, displayMode = false) {
 }
 
 export function renderDisplayMath(tex) {
-  return `<div class="math-display">${renderTex(tex, true)}</div>`;
+  let formatted = tex;
+  if (formatted && formatted.length > 55 && !formatted.includes('\\\\') && /;\s*\\quad/.test(formatted)) {
+    formatted = `\\begin{gathered}${formatted.replace(/;\s*\\quad/g, ' \\\\[6pt] ')}\\end{gathered}`;
+  }
+  return `<div class="math-display">${renderTex(formatted, true)}</div>`;
 }
 
 /**
  * 将含行内 $...$ 公式与 **加粗** 的中文说明安全转为 HTML
+ * 先以占位符保护行内公式，再解析跨公式 **加粗**，彻底避免裸露星号且零误伤公式内 *（如 \mathbb{N}^*）
  */
 export function renderRichText(text) {
   if (!text) return '';
-  const segments = String(text).split(/(\$[^$]+\$)/g);
-  return segments
-    .map((seg) => {
-      if (seg.startsWith('$') && seg.endsWith('$') && seg.length > 2) {
-        return `<span class="math-inline">${renderTex(seg.slice(1, -1), false)}</span>`;
-      }
-      return escapeHtml(seg).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    })
-    .join('');
+  const mathSlots = [];
+  const masked = String(text).replace(/\$[^$]+\$/g, (seg) => {
+    const idx = mathSlots.length;
+    mathSlots.push(`<span class="math-inline">${renderTex(seg.slice(1, -1), false)}</span>`);
+    return `\u0000MATH${idx}\u0000`;
+  });
+  const escaped = escapeHtml(masked).replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
+  return escaped.replace(/\u0000MATH(\d+)\u0000/g, (_, i) => mathSlots[Number(i)] || '');
 }
 
 /**

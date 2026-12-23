@@ -223,8 +223,8 @@ export function openDiagnosticModal({ ctx, viewReportOnly = false, onFinish } = 
                        <button type="button" class="group-row" data-diag-fix-kind="${f.kind}" data-diag-fix-id="${escapeHtml(f.id)}">
                          <span class="row-ic ${f.kind === 'junior' ? 'ic-amber' : 'ic-blue'} num" style="font-weight:700;">${i + 1}</span>
                          <div class="row-body">
-                           <div class="row-title">${renderRichText(f.title)}</div>
-                           <div class="row-sub">薄弱点：${escapeHtml(f.tag)} · 2 分钟动手摸透</div>
+                           <div class="row-title">${renderRichText(f.title.replace(/^[^：]+：/, ''))}</div>
+                           <div class="row-sub">${escapeHtml(f.tag)} · 2 分钟动手摸透</div>
                          </div>
                          <span class="badge badge-primary">去补洞 ›</span>
                        </button>`

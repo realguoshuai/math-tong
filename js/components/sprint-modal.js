@@ -156,6 +156,19 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
     render();
   };
 
+  const confirmSubmit = () => {
+    const unanswered = paper.filter((_, i) => {
+      const a = answers[i];
+      if (a instanceof Set) return a.size === 0;
+      if (typeof a === 'string') return a.trim().length === 0;
+      return a === null || a === undefined;
+    }).length;
+    if (unanswered > 0 && !window.confirm(`还有 ${unanswered} 题尚未作答，确定现在交卷吗？`)) {
+      return;
+    }
+    finishExam();
+  };
+
   const render = () => {
     if (phase === 'setup') {
       const best = store.getState().sprintBest || { score: 0, count: 0 };
@@ -244,24 +257,41 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
                      <div class="info-box-title">第 8 题（填空题）请自核对错以计入总分</div>
                      <div class="mt-8">你的填写：<strong>${escapeHtml(answers[7] || '未填')}</strong> · 官方答案：${renderRichText(paper[7]?.ansDisplay || '')}</div>
                      <div class="judge-grid mt-8">
-                       <button type="button" class="btn btn-ok-cta" id="sp-fill-right">${icon('check', 15)} 算对了 (+5分)</button>
-                       <button type="button" class="btn btn-danger-cta" id="sp-fill-wrong">${icon('x', 15)} 算错了 (0分)</button>
+                       <button type="button" class="btn btn-ok-cta" style="white-space:nowrap;" id="sp-fill-right">${icon('check', 15)} 算对了 +5</button>
+                       <button type="button" class="btn btn-danger-cta" style="white-space:nowrap;" id="sp-fill-wrong">${icon('x', 15)} 算错了 0</button>
                      </div>
                    </div>`
                 : ''}
 
               <div class="list-stack mt-12">
                 ${details
-                  .map(
-                    (d) => `
+                  .map((d) => {
+                    let userAnsText = '未作答';
+                    let rightAnsText = '';
+                    if (d.q.type === 1) {
+                      if (typeof answers[d.i] === 'number') userAnsText = OPT_KEYS[answers[d.i]] || '已选';
+                      rightAnsText = OPT_KEYS[d.q.ans] || '';
+                    } else if (d.q.type === 2) {
+                      const picked = answers[d.i] instanceof Set ? Array.from(answers[d.i]).sort((a, b) => a - b) : [];
+                      if (picked.length) userAnsText = picked.map((x) => OPT_KEYS[x]).join('');
+                      rightAnsText = (d.q.ans || []).map((x) => OPT_KEYS[x]).join('');
+                    } else {
+                      if (typeof answers[d.i] === 'string' && answers[d.i].trim()) userAnsText = answers[d.i].trim();
+                      rightAnsText = d.q.ansDisplay || '';
+                    }
+                    return `
                   <div class="detail-item ${d.status === 'wrong' ? 'pitfall' : ''}">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
                       <strong>第 ${d.i + 1} 题 · ${escapeHtml(d.q.topic || '保分题')}（${d.earned}/${d.max} 分）</strong>
                       <span class="badge ${d.sec >= 120 ? 'badge-err' : 'badge-muted'} num">${d.sec} 秒${d.sec >= 120 ? ' · 偏慢' : ''}</span>
                     </div>
+                    <div style="font-size:13.5px;line-height:1.65;margin-bottom:6px;">${renderRichText(d.q.q || '')}</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">
+                      你的作答：<strong>${escapeHtml(userAnsText)}</strong> · 官方答案：<strong>${d.q.type === 3 ? renderRichText(rightAnsText) : escapeHtml(rightAnsText)}</strong>
+                    </div>
                     <div style="font-size:13px;">${renderRichText(d.q.exp || '')}</div>
-                  </div>`
-                  )
+                  </div>`;
+                  })
                   .join('')}
               </div>
 
@@ -375,8 +405,8 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
 
     root.querySelector('#sprint-close')?.addEventListener('click', () => { sfx.tap(); close(); });
     root.querySelector('#sp-scratch')?.addEventListener('click', () => { sfx.tap(); openScratchpad(); });
-    root.querySelector('#sp-submit-paper')?.addEventListener('click', () => { sfx.tap(); finishExam(); });
-    root.querySelector('#sp-finish-bottom')?.addEventListener('click', () => { sfx.tap(); finishExam(); });
+    root.querySelector('#sp-submit-paper')?.addEventListener('click', () => { sfx.tap(); saveFillIfAny(); confirmSubmit(); });
+    root.querySelector('#sp-finish-bottom')?.addEventListener('click', () => { sfx.tap(); saveFillIfAny(); confirmSubmit(); });
 
     const saveFillIfAny = () => {
       const inp = root.querySelector('#sp-fill-input');

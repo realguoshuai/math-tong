@@ -5,7 +5,7 @@
     "book": "必修一",
     "chapterId": "g1-ch1",
     "title": "有限集合的子集个数公式",
-    "formula": "\\text{若集合 } A \\text{ 有 } n \\text{ 个元素，则子集有 } 2^n \\text{ 个，真子集有 } 2^n - 1 \\text{ 个}",
+    "formula": "\\begin{gathered}\\text{若集合 } A \\text{ 有 } n \\text{ 个元素：}\\\\[4pt]\\text{子集 } 2^n \\text{ 个，真子集 } 2^n - 1 \\text{ 个}\\end{gathered}",
     "variants": "非空子集有 $2^n - 1$ 个；非空真子集有 $2^n - 2$ 个。",
     "trigger": "题目问“集合 $A$ 的子集 / 真子集 / 非空真子集有多少个”。",
     "mnemonic": "每个元素只有“选”或“不选”2 种命运，所以 $n$ 个元素共 $2^n$ 种；“真”扣掉自己，“非空”扣掉空集。",
