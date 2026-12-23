@@ -18,13 +18,14 @@ const BOOKS_ORDER = ['必修一', '必修二', '选择性必修一', '选择性�
 export async function renderProfileView(container, ctx) {
   const state = store.getState();
   const [allData, learnGuide] = await Promise.all([loadAllGrades(), loadLearnGuide()]);
-  const { allFormulas, allProblems, allTopics, allDrills } = allData;
+  const { allFormulas, allProblems, allTopics, allDrills, allGaokaoReal = [] } = allData;
 
   const { score, target, labsDone, juniorLessonsDone, highschoolLessonsDone } = store.computeBaseScore(allData);
   const totalInteractiveLabs = 7 + getJuniorLessons().length + getHighschoolLessons().length;
   const masteredFormulas = allFormulas.filter((f) => state.formulaProgress[f.id]?.status === 'mastered').length;
   const solvedProblems = allProblems.filter((p) => state.problemRecords[p.id] && !state.problemRecords[p.id].wrongActive).length;
   const solvedDrills = allDrills.filter((d) => state.drillRecords[d.id]?.right && !state.drillRecords[d.id]?.wrongActive).length;
+  const solvedReal = allGaokaoReal.filter((r) => state.drillRecords[r.id]?.right && !state.drillRecords[r.id]?.wrongActive).length;
 
   const wrongScaffold = allProblems
     .map((p) => ({
@@ -50,7 +51,19 @@ export async function renderProfileView(container, ctx) {
     }))
     .filter((x) => x.record?.wrongActive);
 
-  const wrongItems = [...wrongScaffold, ...wrongDrills].sort((a, b) => (b.record.updatedAt || 0) - (a.record.updatedAt || 0));
+  const wrongReal = allGaokaoReal
+    .map((r) => ({
+      kind: 'real',
+      id: r.id,
+      grade: r.grade,
+      chapterId: r.chapterId,
+      title: `${r.year} ${r.paper} ${r.number} · ${r.topic}`,
+      cause: state.drillRecords[r.id]?.cause || 'no_idea',
+      record: state.drillRecords[r.id]
+    }))
+    .filter((x) => x.record?.wrongActive);
+
+  const wrongItems = [...wrongScaffold, ...wrongDrills, ...wrongReal].sort((a, b) => (b.record.updatedAt || 0) - (a.record.updatedAt || 0));
   const filteredWrong = viewState.wrongFilter === 'all'
     ? wrongItems
     : wrongItems.filter((x) => x.cause === viewState.wrongFilter);
@@ -60,12 +73,20 @@ export async function renderProfileView(container, ctx) {
     if (causeCounts[item.cause] !== undefined) causeCounts[item.cause] += 1;
   });
 
-  const bookStats = BOOKS_ORDER.map((bookName) => {
-    const bookDrills = allDrills.filter((d) => d.book === bookName);
-    const doneCount = bookDrills.filter((d) => state.drillRecords[d.id]?.right && !state.drillRecords[d.id]?.wrongActive).length;
-    const pct = bookDrills.length ? Math.round((doneCount / bookDrills.length) * 100) : 0;
-    return { bookName, doneCount, total: bookDrills.length, pct };
-  });
+  const bookStats = [
+    ...BOOKS_ORDER.map((bookName) => {
+      const bookDrills = allDrills.filter((d) => d.book === bookName);
+      const doneCount = bookDrills.filter((d) => state.drillRecords[d.id]?.right && !state.drillRecords[d.id]?.wrongActive).length;
+      const pct = bookDrills.length ? Math.round((doneCount / bookDrills.length) * 100) : 0;
+      return { bookName, doneCount, total: bookDrills.length, pct };
+    }),
+    {
+      bookName: '新高考Ⅰ卷真题（2023–2025）',
+      doneCount: solvedReal,
+      total: allGaokaoReal.length,
+      pct: allGaokaoReal.length ? Math.round((solvedReal / allGaokaoReal.length) * 100) : 0
+    }
+  ];
 
   const weakCounter = new Map();
   wrongItems.forEach((item) => weakCounter.set(item.chapterId, (weakCounter.get(item.chapterId) || 0) + 2));
@@ -183,7 +204,7 @@ export async function renderProfileView(container, ctx) {
           <div class="stat-label">互动实验通关</div>
         </div>
         <div class="stat-box">
-          <div class="stat-value" style="color:var(--primary);">${solvedProblems + solvedDrills}/${allProblems.length + allDrills.length}</div>
+          <div class="stat-value" style="color:var(--primary);">${solvedProblems + solvedDrills + solvedReal}/${allProblems.length + allDrills.length + allGaokaoReal.length}</div>
           <div class="stat-label">已拿稳题</div>
         </div>
       </div>
@@ -313,7 +334,8 @@ export async function renderProfileView(container, ctx) {
     btn.addEventListener('click', () => {
       sfx.tap();
       const { redoKind, redoId, redoGrade } = btn.dataset;
-      if (redoKind === 'drill') ctx.navigate('problems', { gradeId: redoGrade, track: 'drills', drillId: redoId });
+      if (redoKind === 'real') ctx.navigate('problems', { gradeId: redoGrade, track: 'real', realId: redoId });
+      else if (redoKind === 'drill') ctx.navigate('problems', { gradeId: redoGrade, track: 'drills', drillId: redoId });
       else ctx.navigate('problems', { gradeId: redoGrade, track: 'scaffold', problemId: redoId });
     });
   });

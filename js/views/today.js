@@ -3,7 +3,7 @@
  * 环形提分战力卡 + 唯一立体主 CTA + 2×2 趣味训练宫格 + 初中微课与续学列表
  */
 
-import { getCatalog, getHighschoolLessons, getJuniorLessons, loadAllGrades, loadGradeData } from '../data-loader.js';
+import { getCatalog, getGaokaoReal, getHighschoolLessons, getJuniorLessons, loadAllGrades, loadGradeData } from '../data-loader.js';
 import { escapeHtml, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { icon } from '../components/icons.js';
@@ -31,9 +31,14 @@ export async function renderTodayView(container, ctx) {
     return !p || p.status !== 'mastered' || p.nextReviewAt <= now;
   }).length;
 
+  const realList = getGaokaoReal();
+  const realDone = realList.filter((r) => state.drillRecords[r.id]?.right && !state.drillRecords[r.id]?.wrongActive).length;
+  const nextReal = realList.find((r) => state.drillRecords[r.id]?.wrongActive || !state.drillRecords[r.id]) || realList[0];
+
   const wrongCount =
     allData.allProblems.filter((p) => state.problemRecords[p.id]?.wrongActive).length +
-    allData.allDrills.filter((d) => state.drillRecords[d.id]?.wrongActive).length;
+    allData.allDrills.filter((d) => state.drillRecords[d.id]?.wrongActive).length +
+    realList.filter((r) => state.drillRecords[r.id]?.wrongActive).length;
 
   const nextJuniorLesson = juniorLessons.find((l) => !state.juniorLessonsCleared?.[l.id]) || juniorLessons[0];
   const nextHsLesson = hsLessons.find((l) => !state.highschoolLessonsCleared?.[l.id]) || hsLessons[0] || null;
@@ -172,6 +177,16 @@ export async function renderTodayView(container, ctx) {
         <button type="button" class="section-hint" style="color:var(--primary);font-weight:600;" id="btn-go-all-problems">全部题库 ›</button>
       </div>
       <div class="group-card">
+        ${nextReal
+          ? `<button type="button" class="group-row" id="row-next-real">
+               <span class="row-ic ic-amber">${icon('trophy', 18)}</span>
+               <div class="row-body">
+                 <div class="row-title">新高考Ⅰ卷保分真题：${escapeHtml(String(nextReal.year))} ${escapeHtml(nextReal.number)} · ${escapeHtml(nextReal.topic)}</div>
+                 <div class="row-sub">2023–2025 官方原题精练 · 已拿稳 ${realDone}/${realList.length} 题</div>
+               </div>
+               <span class="badge badge-junior">真题实战</span>
+             </button>`
+          : ''}
         ${nextHsLesson
           ? `<button type="button" class="group-row" data-open-highschool-lesson="${escapeHtml(nextHsLesson.id)}">
                <span class="row-ic ic-blue">${icon('sparkles', 18)}</span>
@@ -256,7 +271,12 @@ export async function renderTodayView(container, ctx) {
 
   container.querySelector('#btn-go-all-problems')?.addEventListener('click', () => {
     sfx.tap();
-    ctx.navigate('problems', { gradeId: gradeMeta.id, track: topics.length ? 'drills' : 'scaffold' });
+    ctx.navigate('problems', { gradeId: gradeMeta.id, track: topics.length ? 'drills' : 'real' });
+  });
+
+  container.querySelector('#row-next-real')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.navigate('problems', { gradeId: gradeMeta.id, track: 'real', realId: nextReal.id });
   });
 
   container.querySelector('#row-next-problem')?.addEventListener('click', () => {

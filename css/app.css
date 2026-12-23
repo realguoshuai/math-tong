@@ -711,7 +711,7 @@ button {
 .seg-pills {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   background: var(--surface-muted);
   padding: 3px;
   border-radius: 11px;
@@ -722,9 +722,9 @@ button {
 .seg-pill {
   flex: 1;
   min-height: 34px;
-  padding: 4px 8px;
+  padding: 4px 4px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
@@ -1771,6 +1771,62 @@ button {
 .ml-drawer-banner-text {
   min-width: 0;
   flex: 1;
+}
+
+.real-lesson-cta {
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: transform 110ms ease, background 150ms ease;
+}
+
+.real-lesson-cta:active {
+  transform: scale(0.985);
+}
+
+.real-lesson-cta-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.real-formula-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.real-formula-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.real-formula-pill:active {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
 }
 
 .empty-state {

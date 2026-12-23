@@ -207,24 +207,26 @@ export const store = {
   },
 
   /* ---- 河南新高考基础保底分动态评估（45 ~ 115 分，目标 105 分） ---- */
-  computeBaseScore({ allFormulas = [], allTopics = [], allProblems = [], allDrills = [] }) {
+  computeBaseScore({ allFormulas = [], allTopics = [], allProblems = [], allDrills = [], allGaokaoReal = [] }) {
     const fMastered = allFormulas.filter((f) => progress.formulaProgress[f.id]?.status === 'mastered').length;
     const tLearned = allTopics.filter((t) => progress.conceptLearned?.[t.id]).length;
     const pSolved = allProblems.filter((p) => progress.problemRecords[p.id] && !progress.problemRecords[p.id].wrongActive).length;
     const dSolved = allDrills.filter((d) => progress.drillRecords[d.id]?.right && !progress.drillRecords[d.id]?.wrongActive).length;
+    const rSolved = allGaokaoReal.filter((r) => progress.drillRecords[r.id]?.right && !progress.drillRecords[r.id]?.wrongActive).length;
     const labsDone = Object.values(progress.labCleared || {}).filter(Boolean).length;
     const juniorLessonsDone = Object.values(progress.juniorLessonsCleared || {}).filter(Boolean).length;
     const highschoolLessonsDone = Object.values(progress.highschoolLessonsCleared || {}).filter(Boolean).length;
 
-    const fPts = allFormulas.length ? (fMastered / allFormulas.length) * 18 : 0;
-    const tPts = allTopics.length ? (tLearned / allTopics.length) * 10 : 0;
-    const pPts = allProblems.length ? (pSolved / allProblems.length) * 14 : 0;
-    const dPts = allDrills.length ? (dSolved / allDrills.length) * 20 : 0;
+    const fPts = allFormulas.length ? (fMastered / allFormulas.length) * 16 : 0;
+    const tPts = allTopics.length ? (tLearned / allTopics.length) * 9 : 0;
+    const pPts = allProblems.length ? (pSolved / allProblems.length) * 12 : 0;
+    const dPts = allDrills.length ? (dSolved / allDrills.length) * 17 : 0;
+    const rPts = allGaokaoReal.length ? (rSolved / allGaokaoReal.length) * 8 : 0;
     const lPts = Math.min(7, labsDone) * 1.15;
     const jPts = Math.min(14, juniorLessonsDone) * 0.45;
     const hPts = Math.min(16, highschoolLessonsDone) * 0.6;
-    const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + lPts + jPts + hPts));
-    return { score, target: 105, labsDone, juniorLessonsDone, highschoolLessonsDone };
+    const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + rPts + lPts + jPts + hPts));
+    return { score, target: 105, labsDone, juniorLessonsDone, highschoolLessonsDone, realSolved: rSolved };
   },
 
   /* ---- 多学习者管理 ---- */

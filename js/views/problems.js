@@ -1,9 +1,9 @@
 /**
- * 「刷思路」视图（v1.2.0）：顶部 1 行极简控制条 + 底部筛选抽屉 + 立体做题舞台 + 2格血条 KO 动效
+ * 「刷思路」视图（v1.9.0）：顶部 1 行极简控制条 + 底部筛选抽屉 + 立体做题舞台 + 新高考Ⅰ卷真题实战 + 2格血条 KO 动效
  */
 
 import { askCoach, isAiReady } from '../ai-coach.js';
-import { getCatalog, getChapterMeta, getFormulaById, getJuniorById, loadAllGrades, loadGradeData } from '../data-loader.js';
+import { getCatalog, getChapterMeta, getFormulaById, getGaokaoReal, getHighschoolLessonById, getJuniorById, loadAllGrades, loadGradeData } from '../data-loader.js';
 import { escapeHtml, renderDisplayMath, renderRichText } from '../math-render.js';
 import { icon } from '../components/icons.js';
 import { renderJuniorPills } from '../components/junior-drawer.js';
@@ -12,7 +12,7 @@ import { CAUSE_MAP, ERROR_CAUSES, store } from '../store.js';
 
 const viewState = {
   gradeId: null,
-  track: 'scaffold', // 'scaffold' | 'examples' | 'drills'
+  track: 'scaffold', // 'scaffold' | 'examples' | 'drills' | 'real'
   chapterId: 'all',
   filterOpen: false,
   scaffoldFilter: 'all',
@@ -23,6 +23,9 @@ const viewState = {
   exampleOpenSteps: {},
   drillStar: '1',
   currentDrillId: null,
+  realYear: 'all', // 'all' | '2025' | '2024' | '2023'
+  realType: 'all', // 'all' | '1' | '2' | '3' | '4' | 'wrong'
+  currentRealId: null,
   drillChoice: null,
   drillSubmitted: false,
   drillRevealSolution: false
@@ -31,6 +34,7 @@ const viewState = {
 const OPT_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const QTYPE_LABEL = { 1: '单选', 2: '多选', 3: '填空', 4: '解答' };
 const STAR_LABEL = { 1: '★ 基础', 2: '★★ 中档', 3: '★★★ 提升' };
+const REAL_TIER_CLS = { '稳拿送分': 'badge-ok', '中档保分': 'badge-warn', '大题必拿': 'badge-junior' };
 
 export async function renderProblemsView(container, ctx, params = {}) {
   const state = store.getState();
@@ -44,6 +48,7 @@ export async function renderProblemsView(container, ctx, params = {}) {
       viewState.currentProblemId = null;
       viewState.currentDrillId = null;
       viewState.unlockedStep = 0;
+      if (params.gradeId === 'g3' && !params.track && !params.problemId) viewState.track = 'real';
     }
     viewState.gradeId = params.gradeId;
     store.setActiveGrade(params.gradeId);
@@ -53,9 +58,10 @@ export async function renderProblemsView(container, ctx, params = {}) {
     viewState.currentProblemId = null;
     viewState.currentDrillId = null;
     viewState.unlockedStep = 0;
+    if (viewState.gradeId === 'g3' && !params.track && !params.problemId) viewState.track = 'real';
   }
 
-  if (params.track && ['scaffold', 'examples', 'drills'].includes(params.track)) {
+  if (params.track && ['scaffold', 'examples', 'drills', 'real'].includes(params.track)) {
     viewState.track = params.track;
   }
   if (params.chapterId !== undefined) {
@@ -64,6 +70,7 @@ export async function renderProblemsView(container, ctx, params = {}) {
   if (params.onlyWrong) {
     viewState.scaffoldFilter = 'wrong';
     viewState.drillStar = 'wrong';
+    viewState.realType = 'wrong';
   }
   if (params.problemId) {
     viewState.track = 'scaffold';
@@ -79,6 +86,13 @@ export async function renderProblemsView(container, ctx, params = {}) {
     viewState.currentDrillId = params.drillId;
     resetDrillInput();
   }
+  if (params.realId) {
+    viewState.track = 'real';
+    viewState.realYear = 'all';
+    viewState.realType = 'all';
+    viewState.currentRealId = params.realId;
+    resetDrillInput();
+  }
 
   const gradeMeta = catalog.grades.find((g) => g.id === viewState.gradeId) || catalog.grades[0];
   const { problems, topics } = await loadGradeData(gradeMeta.id);
@@ -86,32 +100,53 @@ export async function renderProblemsView(container, ctx, params = {}) {
   const allGradeExamples = topics.flatMap((t) => t.examples || []);
   const allGradeDrills = topics.flatMap((t) => t.drills || []);
   const hasTopics = topics.length > 0;
-  if (!hasTopics && viewState.track !== 'scaffold') viewState.track = 'scaffold';
+  if (!hasTopics && (viewState.track === 'examples' || viewState.track === 'drills')) {
+    viewState.track = 'real';
+  }
 
   const chMeta = viewState.chapterId === 'all' ? null : getChapterMeta(viewState.chapterId);
   const diffLabel = viewState.track === 'scaffold'
     ? ({ all: '全部难度', wrong: '仅错题', L1: 'L1 直套', L2: 'L2 变式', L3: 'L3 新高考' }[viewState.scaffoldFilter] || '全部')
     : viewState.track === 'drills'
       ? ({ all: '全部难度', wrong: '仅错题', '1': '★ 基础', '2': '★★ 中档', '3': '★★★ 提升' }[viewState.drillStar] || '全部')
-      : '分步推导';
+      : viewState.track === 'real'
+        ? `${viewState.realYear === 'all' ? '2023–2025' : `${viewState.realYear} 卷`} · ${({ all: '全部题型', '1': '单选', '2': '多选', '3': '填空', '4': '解答', wrong: '仅错题' }[viewState.realType] || '全部')}`
+        : '分步推导';
+
+  const segPillsHtml = hasTopics
+    ? `
+        <button type="button" class="seg-pill ${viewState.track === 'scaffold' ? 'active' : ''}" data-switch-track="scaffold">三步破题</button>
+        <button type="button" class="seg-pill ${viewState.track === 'examples' ? 'active' : ''}" data-switch-track="examples">板书例题</button>
+        <button type="button" class="seg-pill ${viewState.track === 'drills' ? 'active' : ''}" data-switch-track="drills">三星刷题</button>
+        <button type="button" class="seg-pill ${viewState.track === 'real' ? 'active' : ''}" data-switch-track="real">高考真题</button>
+      `
+    : `
+        <button type="button" class="seg-pill ${viewState.track === 'real' ? 'active' : ''}" data-switch-track="real">高考真题</button>
+        <button type="button" class="seg-pill ${viewState.track === 'scaffold' ? 'active' : ''}" data-switch-track="scaffold">三步破题</button>
+      `;
+
+  const filterBarText = viewState.track === 'real'
+    ? `新高考Ⅰ卷 · ${diffLabel}`
+    : `${gradeMeta.label} · ${diffLabel}${chMeta ? ` · ${chMeta.name}` : ''}`;
 
   const topChromeHtml = `
     <div class="compact-toolbar">
-      <div class="seg-pills">
-        <button type="button" class="seg-pill ${viewState.track === 'scaffold' ? 'active' : ''}" data-switch-track="scaffold">三步破题</button>
-        ${hasTopics ? `<button type="button" class="seg-pill ${viewState.track === 'examples' ? 'active' : ''}" data-switch-track="examples">板书例题</button>` : ''}
-        ${hasTopics ? `<button type="button" class="seg-pill ${viewState.track === 'drills' ? 'active' : ''}" data-switch-track="drills">三星刷题</button>` : ''}
-      </div>
+      <div class="seg-pills">${segPillsHtml}</div>
       <button type="button" class="filter-trigger" id="btn-open-p-filter">
         ${icon('sliders', 15)} 筛选
       </button>
     </div>
 
     <div class="active-filter-bar">
-      <span>${escapeHtml(gradeMeta.label)} · ${escapeHtml(diffLabel)}${chMeta ? ` · ${escapeHtml(chMeta.name)}` : ''}</span>
+      <span>${escapeHtml(filterBarText)}</span>
       <button type="button" style="color:var(--primary);font-weight:600;" id="btn-quick-blitz">60 秒排雷 ›</button>
     </div>
   `;
+
+  if (viewState.track === 'real') {
+    renderRealTrack(container, ctx, state, catalog, gradeMeta, topics, getGaokaoReal(), topChromeHtml);
+    return;
+  }
 
   if (viewState.track === 'examples') {
     renderExamplesTrack(container, ctx, catalog, gradeMeta, topics, allGradeExamples, topChromeHtml);
@@ -179,7 +214,26 @@ function renderFilterSheet(catalog, gradeMeta, topics) {
                </div>`
             : ''}
 
-          ${topics.length > 0 && viewState.track !== 'scaffold'
+          ${viewState.track === 'real'
+            ? `<div>
+                 <div class="field-label">真题年份（新高考Ⅰ卷）</div>
+                 <div class="learner-chip-row">
+                   ${[['all', '全部年份'], ['2025', '2025 卷'], ['2024', '2024 卷'], ['2023', '2023 卷']]
+                     .map(([k, lb]) => `<button type="button" class="learner-chip ${viewState.realYear === k ? 'active' : ''}" data-real-year="${k}">${lb}</button>`)
+                     .join('')}
+                 </div>
+               </div>
+               <div>
+                 <div class="field-label">题型与状态</div>
+                 <div class="learner-chip-row">
+                   ${[['all', '全部题型'], ['1', '单选 (5分)'], ['2', '多选 (6分)'], ['3', '填空 (5分)'], ['4', '解答 (大题)'], ['wrong', '只练错题']]
+                     .map(([k, lb]) => `<button type="button" class="learner-chip ${viewState.realType === k ? 'active' : ''}" data-real-type="${k}">${lb}</button>`)
+                     .join('')}
+                 </div>
+               </div>`
+            : ''}
+
+          ${topics.length > 0 && viewState.track !== 'scaffold' && viewState.track !== 'real'
             ? `<div>
                  <div class="field-label">按主题筛选（${escapeHtml(gradeMeta.label)}）</div>
                  <div class="learner-chip-row">
@@ -271,6 +325,28 @@ function bindChromeEvents(container, ctx, gradeMeta) {
       sfx.tap();
       viewState.chapterId = btn.dataset.pCh;
       viewState.currentDrillId = null;
+      viewState.filterOpen = false;
+      resetDrillInput();
+      renderProblemsView(container, ctx);
+    });
+  });
+
+  container.querySelectorAll('[data-real-year]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      viewState.realYear = btn.dataset.realYear;
+      viewState.currentRealId = null;
+      viewState.filterOpen = false;
+      resetDrillInput();
+      renderProblemsView(container, ctx);
+    });
+  });
+
+  container.querySelectorAll('[data-real-type]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      viewState.realType = btn.dataset.realType;
+      viewState.currentRealId = null;
       viewState.filterOpen = false;
       resetDrillInput();
       renderProblemsView(container, ctx);
@@ -803,6 +879,262 @@ function renderDrillWorkspace(q, idx, list, record) {
       <div class="btn-row mt-12">
         <button type="button" class="btn btn-outline btn-sm" id="btn-prev-drill" ${idx <= 0 ? 'disabled style="opacity:.45;"' : ''}>← 上一题</button>
         <button type="button" class="btn btn-soft btn-sm" id="btn-next-drill" ${idx >= list.length - 1 ? 'disabled style="opacity:.45;"' : ''}>下一题 →</button>
+      </div>
+    </article>
+  `;
+}
+
+/* ==================== 轨道 4：2023–2025 新高考Ⅰ卷保分真题 ==================== */
+function renderRealTrack(container, ctx, state, catalog, gradeMeta, topics, allReal, topChromeHtml) {
+  const filtered = allReal.filter((q) => {
+    if (viewState.realYear !== 'all' && String(q.year) !== viewState.realYear) return false;
+    if (viewState.realType === 'wrong') return Boolean(state.drillRecords[q.id]?.wrongActive);
+    if (['1', '2', '3', '4'].includes(viewState.realType)) return String(q.type) === viewState.realType;
+    return true;
+  });
+
+  if (!filtered.some((q) => q.id === viewState.currentRealId)) {
+    viewState.currentRealId = filtered[0]?.id || null;
+    resetDrillInput();
+  }
+
+  const idx = filtered.findIndex((q) => q.id === viewState.currentRealId);
+  const current = idx >= 0 ? filtered[idx] : null;
+  const record = current ? state.drillRecords[current.id] : null;
+
+  container.innerHTML = `
+    ${topChromeHtml}
+    ${current
+      ? renderRealWorkspace(current, idx, filtered, record)
+      : `<div class="card empty-state">
+           当前筛选条件下没有真题。<br>
+           <button type="button" class="btn btn-soft btn-sm mt-12" id="btn-reset-real">显示全部 30 道真题</button>
+         </div>`}
+    ${renderFilterSheet(catalog, gradeMeta, topics)}
+  `;
+
+  bindChromeEvents(container, ctx, gradeMeta);
+
+  container.querySelector('#btn-reset-real')?.addEventListener('click', () => {
+    viewState.realYear = 'all';
+    viewState.realType = 'all';
+    renderProblemsView(container, ctx);
+  });
+
+  if (!current) return;
+
+  container.querySelector('#btn-prev-real')?.addEventListener('click', () => {
+    if (idx > 0) { sfx.tap(); viewState.currentRealId = filtered[idx - 1].id; resetDrillInput(); renderProblemsView(container, ctx); }
+  });
+  container.querySelector('#btn-next-real')?.addEventListener('click', () => {
+    if (idx < filtered.length - 1) { sfx.tap(); viewState.currentRealId = filtered[idx + 1].id; resetDrillInput(); renderProblemsView(container, ctx); }
+  });
+
+  container.querySelectorAll('[data-pick-single]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (viewState.drillSubmitted) return;
+      const choice = Number(btn.dataset.pickSingle);
+      viewState.drillChoice = choice;
+      viewState.drillSubmitted = true;
+      const isRight = choice === current.ans;
+      const res = store.recordDrill(current.id, isRight, isRight ? null : 'no_idea');
+      triggerDrillFeedback(ctx, isRight, res);
+      renderProblemsView(container, ctx);
+    });
+  });
+
+  container.querySelectorAll('[data-pick-multi]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (viewState.drillSubmitted) return;
+      sfx.tap();
+      if (!(viewState.drillChoice instanceof Set)) viewState.drillChoice = new Set();
+      const i = Number(btn.dataset.pickMulti);
+      if (viewState.drillChoice.has(i)) viewState.drillChoice.delete(i);
+      else viewState.drillChoice.add(i);
+      renderProblemsView(container, ctx);
+    });
+  });
+
+  container.querySelector('#btn-submit-multi')?.addEventListener('click', () => {
+    const picked = viewState.drillChoice instanceof Set ? Array.from(viewState.drillChoice).sort((a, b) => a - b) : [];
+    if (picked.length === 0) { ctx.toast('请至少选 1 个选项'); return; }
+    const target = [...(current.ans || [])].sort((a, b) => a - b);
+    const isRight = picked.length === target.length && picked.every((v, i) => v === target[i]);
+    const isPartial = !isRight && picked.every((v) => target.includes(v));
+    viewState.drillSubmitted = true;
+    const res = store.recordDrill(current.id, isRight, isRight ? null : 'concept_blur');
+    if (isPartial) { sfx.tap(); ctx.toast('漏选未选错（新高考给部分分，错选 0 分），已记入错题巩固'); }
+    else triggerDrillFeedback(ctx, isRight, res);
+    renderProblemsView(container, ctx);
+  });
+
+  container.querySelector('#btn-reveal-drill')?.addEventListener('click', () => {
+    sfx.tap();
+    const fillVal = container.querySelector('#drill-fill-input')?.value?.trim();
+    if (fillVal !== undefined) viewState.drillChoice = fillVal;
+    viewState.drillRevealSolution = true;
+    renderProblemsView(container, ctx);
+  });
+
+  container.querySelectorAll('[data-self-grade]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const isRight = btn.dataset.selfGrade === 'right';
+      viewState.drillSubmitted = true;
+      const res = store.recordDrill(current.id, isRight, isRight ? null : 'no_idea');
+      triggerDrillFeedback(ctx, isRight, res);
+      renderProblemsView(container, ctx);
+    });
+  });
+
+  container.querySelectorAll('[data-set-drill-cause]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      store.updateDrillCause(current.id, btn.dataset.setDrillCause);
+      ctx.toast(`错因已更新为「${CAUSE_MAP[btn.dataset.setDrillCause]?.label || ''}」`);
+      renderProblemsView(container, ctx);
+    });
+  });
+
+  container.querySelectorAll('[data-jump-formula]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      ctx.navigate('formulas', {
+        gradeId: btn.dataset.jumpGrade || 'g1',
+        formulaId: btn.dataset.jumpFormula,
+        mode: 'study'
+      });
+    });
+  });
+}
+
+function renderRealWorkspace(q, idx, list, record) {
+  const linkedLesson = q.lessonRef ? getHighschoolLessonById(q.lessonRef) : null;
+  const linkedFormulas = (q.formulaRefs || []).map(getFormulaById).filter(Boolean);
+  let bodyInteractive = '';
+  if (q.type === 1) {
+    bodyInteractive = `
+      <div class="opt-list">
+        ${(q.opts || [])
+          .map((opt, i) => {
+            let cls = '';
+            if (viewState.drillSubmitted) {
+              if (i === q.ans) cls = 'correct';
+              else if (i === viewState.drillChoice) cls = 'wrong';
+            }
+            return `<button type="button" class="opt-btn ${cls}" data-pick-single="${i}"><span class="opt-key">${OPT_KEYS[i] || i + 1}</span><span>${renderRichText(opt)}</span></button>`;
+          })
+          .join('')}
+      </div>`;
+  } else if (q.type === 2) {
+    const picked = viewState.drillChoice instanceof Set ? viewState.drillChoice : new Set();
+    const ansSet = new Set(q.ans || []);
+    bodyInteractive = `
+      <div class="section-hint mt-8">新高考多选：全对满分，漏选得部分分，错选 0 分</div>
+      <div class="opt-list">
+        ${(q.opts || [])
+          .map((opt, i) => {
+            let cls = picked.has(i) ? 'selected' : '';
+            if (viewState.drillSubmitted) {
+              if (ansSet.has(i)) cls = 'correct';
+              else if (picked.has(i)) cls = 'wrong';
+            }
+            return `<button type="button" class="opt-btn ${cls}" data-pick-multi="${i}"><span class="opt-key">${OPT_KEYS[i] || i + 1}</span><span>${renderRichText(opt)}</span></button>`;
+          })
+          .join('')}
+      </div>
+      ${!viewState.drillSubmitted ? '<button type="button" class="btn btn-cta mt-12" id="btn-submit-multi">提交多选答案</button>' : ''}`;
+  } else if (q.type === 3) {
+    bodyInteractive = `
+      <div class="mt-12">
+        <input id="drill-fill-input" class="field-input" type="text" placeholder="先在草稿纸算出来，或把答案写在这里…" value="${escapeHtml(typeof viewState.drillChoice === 'string' ? viewState.drillChoice : '')}" ${viewState.drillRevealSolution ? 'disabled' : ''}>
+        ${!viewState.drillRevealSolution ? '<button type="button" class="btn btn-cta mt-12" id="btn-reveal-drill">核对真题答案与解析</button>' : ''}
+      </div>`;
+  } else {
+    bodyInteractive = !viewState.drillRevealSolution
+      ? '<button type="button" class="btn btn-cta mt-12" id="btn-reveal-drill">核对高考得分步骤</button>'
+      : '';
+  }
+
+  const tableHtml = q.table
+    ? `<div class="guide-table-wrap mt-12">
+         <table class="guide-table">
+           <thead><tr>${q.table.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+           <tbody>${q.table.rows.map((r) => `<tr>${r.map((cell) => `<td>${renderRichText(cell)}</td>`).join('')}</tr>`).join('')}</tbody>
+         </table>
+       </div>`
+    : '';
+
+  const showSolution = viewState.drillSubmitted || viewState.drillRevealSolution;
+  const needSelfGrade = (q.type === 3 || q.type === 4) && viewState.drillRevealSolution && !viewState.drillSubmitted;
+  const showCausePicker = viewState.drillSubmitted && record?.wrongActive;
+
+  return `
+    <article class="card">
+      <div class="section-head">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <span class="badge badge-primary">${icon('trophy', 12)} ${escapeHtml(String(q.year))} ${escapeHtml(q.paper)} · ${escapeHtml(q.number)} · ${q.score}分</span>
+          <span class="badge ${REAL_TIER_CLS[q.tier] || 'badge-ok'}">${escapeHtml(q.tier)}</span>
+          <span class="badge badge-muted">${QTYPE_LABEL[q.type] || '真题'} · ${escapeHtml(q.topic)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${renderBossHearts(record)}
+          <span class="section-hint num">${idx + 1}/${list.length}</span>
+        </div>
+      </div>
+
+      <div style="font-size:15.5px;line-height:1.75;margin-top:6px;">${renderRichText(q.q)}</div>
+      ${tableHtml}
+      ${bodyInteractive}
+
+      ${showSolution
+        ? `<div class="mt-12">
+             ${q.steps?.length ? `<ol class="step-list">${q.steps.map((s) => `<li>${renderRichText(s)}</li>`).join('')}</ol>` : ''}
+             ${q.type === 3 ? `<div class="feedback-banner ok mt-8"><strong>官方参考答案：</strong>${renderRichText(q.ansDisplay || '')}</div>` : ''}
+             ${q.type === 4 ? `<div class="feedback-banner ok mt-8"><strong>官方参考答案：</strong>${renderRichText(q.ans || '')}</div>` : ''}
+             <div class="detail-stack">
+               ${q.exp ? `<div class="detail-item"><div class="info-box-title">解析思路</div>${renderRichText(q.exp)}</div>` : ''}
+               ${q.thought ? `<div class="detail-item"><div class="info-box-title">破题抓手</div>${renderRichText(q.thought)}</div>` : ''}
+               ${q.tip ? `<div class="detail-item pitfall"><div class="info-box-title" style="color:var(--err-text);">考场防错提醒</div>${renderRichText(q.tip)}</div>` : ''}
+             </div>
+             ${linkedLesson
+               ? `<button type="button" class="real-lesson-cta" data-open-highschool-lesson="${escapeHtml(linkedLesson.id)}">
+                    <span class="real-lesson-cta-main">
+                      ${icon('sparkles', 16)}
+                      <span>卡壳？去摸对应微课：${renderRichText(linkedLesson.title)}</span>
+                    </span>
+                    ${icon('chevronRight', 16)}
+                  </button>`
+               : ''}
+             ${linkedFormulas.length
+               ? `<div class="real-formula-row">
+                    ${linkedFormulas
+                      .map((f) => `<button type="button" class="real-formula-pill" data-jump-formula="${escapeHtml(f.id)}" data-jump-grade="${escapeHtml(f.grade)}">${icon('book', 13)} ${escapeHtml(f.title)}</button>`)
+                      .join('')}
+                  </div>`
+               : ''}
+             ${renderJuniorPills(q.juniorRefs)}
+           </div>`
+        : ''}
+
+      ${needSelfGrade
+        ? `<div class="judge-grid">
+             <button type="button" class="btn btn-ok-cta" data-self-grade="right">${icon('check', 16)} 做对了</button>
+             <button type="button" class="btn btn-danger-cta" data-self-grade="wrong">${icon('x', 16)} 记入错题</button>
+           </div>`
+        : ''}
+
+      ${showCausePicker
+        ? `<div class="info-box mt-12">
+             <div class="info-box-title">点选本题错因（生成精准诊断）</div>
+             <div class="btn-row mt-8">
+               ${ERROR_CAUSES.map((c) => `<button type="button" class="btn btn-sm ${record.cause === c.id ? 'btn-primary' : 'btn-outline'}" data-set-drill-cause="${c.id}">${escapeHtml(c.label)}</button>`).join('')}
+             </div>
+           </div>`
+        : ''}
+
+      <div class="btn-row mt-12">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-prev-real" ${idx <= 0 ? 'disabled style="opacity:.45;"' : ''}>← 上一题</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btn-next-real" ${idx >= list.length - 1 ? 'disabled style="opacity:.45;"' : ''}>下一题 →</button>
       </div>
     </article>
   `;
