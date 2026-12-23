@@ -15,6 +15,7 @@ const viewState = {
   chapterId: 'all',
   mode: 'study', // 'study' | 'puzzle' | 'concept'
   juniorTab: 'lessons', // 'lessons' | 'cards'
+  juniorCat: 'all', // 'all' | 'algebra' | 'function' | 'geometry'
   filterOpen: false,
   puzzleBanks: new Map(), // formulaId -> shuffled pieces
   puzzlePicked: new Map(), // formulaId -> number[]
@@ -95,15 +96,30 @@ export async function renderFormulasView(container, ctx, params = {}) {
   let contentHtml = '';
   if (isJunior) {
     if (viewState.juniorTab === 'lessons') {
+      const catCounts = {
+        all: juniorLessons.length,
+        algebra: juniorLessons.filter((l) => l.category === 'algebra').length,
+        function: juniorLessons.filter((l) => l.category === 'function').length,
+        geometry: juniorLessons.filter((l) => l.category === 'geometry').length
+      };
+      const visibleLessons = viewState.juniorCat === 'all'
+        ? juniorLessons
+        : juniorLessons.filter((l) => l.category === viewState.juniorCat);
       contentHtml = `
         <div class="card card-compact" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div>
-            <div style="font-weight:700;font-size:14.5px;">2 分钟数形互动微课（Mathigon 渐进式）</div>
-            <div class="section-hint">每次只看 2 句话 + 拖一下图就懂，彻底告别公式恐惧</div>
+            <div style="font-weight:700;font-size:14.5px;">2 分钟初中数形互动微课（全 ${juniorLessons.length} 节）</div>
+            <div class="section-hint">每次只看 2 句话 + 拖一下图就懂，彻底补齐初中地基</div>
           </div>
           <span class="badge badge-ok num">${juniorClearedCount}/${juniorLessons.length}</span>
         </div>
-        ${juniorLessons
+        <div class="segment-bar">
+          <button type="button" class="chapter-chip ${viewState.juniorCat === 'all' ? 'active' : ''}" data-j-cat="all">全部 (${catCounts.all})</button>
+          <button type="button" class="chapter-chip ${viewState.juniorCat === 'algebra' ? 'active' : ''}" data-j-cat="algebra">数与代数 (${catCounts.algebra})</button>
+          <button type="button" class="chapter-chip ${viewState.juniorCat === 'function' ? 'active' : ''}" data-j-cat="function">函数与图像 (${catCounts.function})</button>
+          <button type="button" class="chapter-chip ${viewState.juniorCat === 'geometry' ? 'active' : ''}" data-j-cat="geometry">几何与图形 (${catCounts.geometry})</button>
+        </div>
+        ${visibleLessons
           .map((l) => {
             const cleared = Boolean(state.juniorLessonsCleared?.[l.id]);
             return `
@@ -112,7 +128,7 @@ export async function renderFormulasView(container, ctx, params = {}) {
                   <div style="display:flex;align-items:center;gap:8px;min-width:0;">
                     <span class="ml-order-badge ${cleared ? 'cleared' : ''} num">${cleared ? icon('check', 14) : l.order}</span>
                     <div style="min-width:0;">
-                      <h3 class="section-title">${escapeHtml(l.title)}</h3>
+                      <h3 class="section-title">${renderRichText(l.title)}</h3>
                       <div class="section-hint">${renderRichText(l.subtitle)}</div>
                     </div>
                   </div>
@@ -151,7 +167,7 @@ export async function renderFormulasView(container, ctx, params = {}) {
               ${lesson
                 ? `<button type="button" class="btn ${cleared ? 'btn-soft' : 'btn-primary'} btn-sm btn-block mt-12" data-open-junior-lesson="${escapeHtml(lesson.id)}">
                      ${icon(cleared ? 'checkCircle' : 'play', 15)}
-                     ${cleared ? '已通关互动微课 · 再玩一遍' : `用 2 分钟互动图看懂「${escapeHtml(lesson.title)}」`}
+                     ${cleared ? '已通关互动微课 · 再玩一遍' : `用 2 分钟互动图看懂「${renderRichText(lesson.title)}」`}
                    </button>`
                 : ''}
             </article>
@@ -224,6 +240,14 @@ export async function renderFormulasView(container, ctx, params = {}) {
     btn.addEventListener('click', () => {
       sfx.tap();
       viewState.juniorTab = btn.dataset.jTab;
+      renderFormulasView(container, ctx);
+    });
+  });
+
+  container.querySelectorAll('[data-j-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      viewState.juniorCat = btn.dataset.jCat;
       renderFormulasView(container, ctx);
     });
   });

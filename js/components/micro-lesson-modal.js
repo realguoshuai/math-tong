@@ -92,7 +92,7 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
 
       <div class="challenge-stage" id="ml-stage">
         <div class="ml-header-block">
-          <h2 class="ml-lesson-title">${escapeHtml(lesson.title)}</h2>
+          <h2 class="ml-lesson-title">${renderRichText(lesson.title)}</h2>
           <p class="ml-lesson-sub">${renderRichText(lesson.subtitle)}</p>
         </div>
 
@@ -164,8 +164,8 @@ export function openJuniorLesson({ lessonId = null, onFinish } = {}) {
           </div>
           <div class="btn-row mt-12">
             ${nextLesson
-              ? `<button type="button" class="btn btn-cta" id="ml-next-lesson">下一节：${escapeHtml(nextLesson.title)} →</button>`
-              : `<button type="button" class="btn btn-cta" id="ml-all-done">全部 8 节已学完，返回首页</button>`}
+              ? `<button type="button" class="btn btn-cta" id="ml-next-lesson">下一节：${renderRichText(nextLesson.title)} →</button>`
+              : `<button type="button" class="btn btn-cta" id="ml-all-done">全部 ${lessons.length} 节已学完，返回首页</button>`}
             <button type="button" class="btn btn-outline btn-block" id="ml-finish-close">先休息一下，返回</button>
           </div>
         </section>

@@ -39,7 +39,7 @@ function renderJuniorCardHtml(card) {
       ${lesson
         ? `<button type="button" class="btn ${cleared ? 'btn-soft' : 'btn-primary'} btn-sm btn-block mt-12" data-open-junior-lesson="${escapeHtml(lesson.id)}">
              ${icon(cleared ? 'checkCircle' : 'play', 15)}
-             ${cleared ? '已通关互动微课 · 再玩一遍' : `2 分钟互动微课：${escapeHtml(lesson.title)}`}
+             ${cleared ? '已通关互动微课 · 再玩一遍' : `2 分钟互动微课：${renderRichText(lesson.title)}`}
            </button>`
         : ''}
     </article>
@@ -77,7 +77,7 @@ export function openJuniorDrawer(juniorId = null) {
         ? `<div class="ml-drawer-banner">
              <div class="ml-drawer-banner-text">
                <div style="font-weight:700;font-size:14px;">怕枯燥公式？先玩 2 分钟数形互动微课</div>
-               <div class="section-hint mt-8" style="margin-top:2px;">已通关 ${clearedCount}/${lessons.length} 节 · 推荐：${escapeHtml(nextLesson.title)}</div>
+               <div class="section-hint mt-8" style="margin-top:2px;">已通关 ${clearedCount}/${lessons.length} 节 · 推荐：${renderRichText(nextLesson.title)}</div>
              </div>
              <button type="button" class="btn btn-primary btn-sm" data-open-junior-lesson="${escapeHtml(nextLesson.id)}">
                ${icon('play', 14)} 开玩

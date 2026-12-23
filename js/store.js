@@ -218,7 +218,7 @@ export const store = {
     const pPts = allProblems.length ? (pSolved / allProblems.length) * 14 : 0;
     const dPts = allDrills.length ? (dSolved / allDrills.length) * 20 : 0;
     const lPts = Math.min(7, labsDone) * 1.15;
-    const jPts = Math.min(8, juniorLessonsDone) * 0.85;
+    const jPts = Math.min(14, juniorLessonsDone) * 0.6;
     const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + lPts + jPts));
     return { score, target: 105, labsDone, juniorLessonsDone };
   },

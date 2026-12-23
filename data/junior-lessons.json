@@ -2,6 +2,7 @@
   {
     "id": "jl-abs-distance",
     "order": 1,
+    "category": "algebra",
     "labPreset": "jr_abs_distance",
     "juniorRefs": ["jr-abs-value"],
     "title": "数轴与绝对值距离",
@@ -38,6 +39,7 @@
   {
     "id": "jl-ineq-mirror",
     "order": 2,
+    "category": "algebra",
     "labPreset": "jr_ineq_mirror",
     "juniorRefs": ["jr-inequality-sign"],
     "title": "数轴镜像与不等式变号",
@@ -74,6 +76,7 @@
   {
     "id": "jl-mul-area",
     "order": 3,
+    "category": "algebra",
     "labPreset": "jr_mul_area",
     "juniorRefs": ["jr-perfect-square", "jr-square-diff"],
     "title": "乘法公式面积实验室",
@@ -110,6 +113,7 @@
   {
     "id": "jl-cross-rect",
     "order": 4,
+    "category": "algebra",
     "labPreset": "jr_cross_rect",
     "juniorRefs": ["jr-cross-factor"],
     "title": "十字相乘拼长方形",
@@ -146,6 +150,7 @@
   {
     "id": "jl-complete-sq",
     "order": 5,
+    "category": "algebra",
     "labPreset": "jr_complete_sq",
     "juniorRefs": ["jr-complete-square"],
     "title": "配方法几何补角",
@@ -182,6 +187,7 @@
   {
     "id": "jl-line-stairs",
     "order": 6,
+    "category": "function",
     "labPreset": "jr_line_stairs",
     "juniorRefs": ["jr-line-slope"],
     "title": "一次函数与斜率楼梯",
@@ -218,6 +224,7 @@
   {
     "id": "jl-vieta-roots",
     "order": 7,
+    "category": "function",
     "labPreset": "jr_vieta_roots",
     "juniorRefs": ["jr-quadratic-graph", "jr-vieta"],
     "title": "双根抛物线与韦达联动",
@@ -254,6 +261,7 @@
   {
     "id": "jl-pythagoras-trig",
     "order": 8,
+    "category": "geometry",
     "labPreset": "jr_pythagoras_trig",
     "juniorRefs": ["jr-pythagoras-trig"],
     "title": "勾股面积与特殊角三角比",
@@ -285,6 +293,228 @@
       "answer": 2,
       "explain": "由 $(3,4,5)$ 勾股数知斜边为 $5$；较小角对较短边 $3$，所以 $\\sin\\theta = \\frac{\\text{对边}}{\\text{斜边}} = \\mathbf{\\frac{3}{5}}$。",
       "takeaway": "$a^2 + b^2 = c^2$；$30^\\circ/45^\\circ/60^\\circ$ 正弦分子依次是 $\\sqrt{1},\\sqrt{2},\\sqrt{3}$，分母都是 $2$"
+    }
+  },
+  {
+    "id": "jl-power-ladder",
+    "order": 9,
+    "category": "algebra",
+    "labPreset": "jr_power_ladder",
+    "juniorRefs": ["jr-power-rules"],
+    "title": "幂运算与负指数阶梯",
+    "subtitle": "退着走下楼梯，10 秒看懂 $a^0=1$ 和 $a^{-p}=\\frac{1}{a^p}$",
+    "duration": "2 分钟",
+    "tag": "指对前提",
+    "fixesHighSchool": "高一指数函数运算、对数互化、分数指数幂",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "记 $2^3=8$、$2^2=4$、$2^1=2$ 很简单：**指数每往左退 $1$ 格，数值就除以一次底数 $2$**！",
+      "analogy": "顺着这个规律继续往左退：$2 \\div 2 = 1$（这就是 $2^0=1$），再除以 $2$ 得 $\\frac{1}{2}$（这就是 $2^{-1}$）——根本不是硬背的规定！",
+      "cta": "去退着走一走指数阶梯"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指摸出规律",
+      "prompt": "把指数 $n$ 从正数一路往左拖过 $0$ 到负数，看每退一格除以底数 $a$ 的变化：",
+      "goalText": "动手目标：把指数 $n$ 拖到负指数区域（$n \\le -2$），亲眼看到它变成倒数分数",
+      "aha": "看懂了吧？负指数跟“负数”毫无关系，它只表示**连续除以 $a$，也就是取正次幂的倒数**！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "按「负指数就是取倒数」的规律，$2^{-3}$ 和 $5^0$ 分别等于多少？",
+      "options": [
+        "$-8$ 和 $0$",
+        "$\\frac{1}{8}$ 和 $1$",
+        "$-6$ 和 $1$",
+        "$\\frac{1}{6}$ 和 $0$"
+      ],
+      "answer": 1,
+      "explain": "$2^{-3} = \\frac{1}{2^3} = \\frac{1}{8}$，任何非零数的 $0$ 次方都是 $1$（$5^1 \\div 5 = 1$），所以选 **$\\frac{1}{8}$ 和 $1$**！",
+      "takeaway": "$a^0 = 1\\ (a \\ne 0)$，$a^{-p} = \\frac{1}{a^p}$（指数带负号就翻到分母，底数相乘指数相加）"
+    }
+  },
+  {
+    "id": "jl-delta-elevator",
+    "order": 10,
+    "category": "function",
+    "labPreset": "jr_delta_elevator",
+    "juniorRefs": ["jr-quadratic-formula"],
+    "title": "判别式 $\\Delta$ 与抛物线升降机",
+    "subtitle": "上下移动抛物线，亲眼看穿实根个数为什么看 $\\Delta$",
+    "duration": "2 分钟",
+    "tag": "万能保底",
+    "fixesHighSchool": "一元二次方程有解条件、二次不等式恒成立、直线与圆锥曲线联立",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "方程 $x^2 - 2x + c = 0$ 有几个实根，其实就是问：**抛物线和 $x$ 轴撞上了几个红点**。",
+      "analogy": "调大或调小常数项 $c$，就像按电梯把整条抛物线上下平移——低的时候穿过去 2 个点，刚好擦到 1 个点，升太高离开地面就 0 个点了！",
+      "cta": "去开动抛物线升降机"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指摸出规律",
+      "prompt": "拖动常数 $c$ 上下平移抛物线 $y = x^2 - 2x + c$，盯住红点个数与 $\\Delta = b^2 - 4ac$ 的符号：",
+      "goalText": "动手目标：调节 $c$ 让抛物线**刚好轻触 $x$ 轴于 $1$ 个点**（此时 $\\Delta = 0$）",
+      "aha": "当抛物线刚好轻触 $x$ 轴时 $\\Delta = 0$，两根并成 1 个重根；再往上提就悬空无交点（$\\Delta < 0$），高中“恒成立 $ax^2+bx+c>0$”考的就是悬空状态！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "若方程 $x^2 - 2x + c = 0$ 有两个相等的实根（抛物线与 $x$ 轴相切），则 $c$ 等于？",
+      "options": [
+        "$c = 0$",
+        "$c = 1$",
+        "$c = 2$",
+        "$c = 4$"
+      ],
+      "answer": 1,
+      "explain": "相切意味着 $\\Delta = (-2)^2 - 4\\times 1 \\times c = 4 - 4c = 0$，解得 **$c = 1$**（此时恰好是 $(x-1)^2=0$）。",
+      "takeaway": "$\\Delta = b^2 - 4ac$：$>0$ 交两点，$=0$ 切一点，$<0$ 悬空无实根（高中恒成立核心抓手）"
+    }
+  },
+  {
+    "id": "jl-inverse-rect",
+    "order": 11,
+    "category": "function",
+    "labPreset": "jr_inverse_rect",
+    "juniorRefs": [],
+    "title": "反比例函数 $k$ 的等面积矩形",
+    "subtitle": "把矩形拉扁或拉瘦，亲眼见证面积死锁在 $|k|$",
+    "duration": "2 分钟",
+    "tag": "双曲线直觉",
+    "fixesHighSchool": "高一幂函数图像、分式函数值域、基本不等式定积直觉",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "反比例函数 $y = \\frac{k}{x}$ 换个写法就是 **$x \\cdot y = k$**——也就是「横坐标 × 纵坐标」永远是同一个常数！",
+      "analogy": "从双曲线上随便抓一个点向坐标轴作垂线，围出的长方形面积正好是 $x \\cdot y$，所以**不管点跑到哪儿，长方形面积一分不差永远是 $k$**！",
+      "cta": "去沿曲线拖动长方形"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指摸出规律",
+      "prompt": "沿双曲线拖动动点 $P$ 的横坐标 $x$，观察彩色矩形形状剧烈变化时，中间的面积数字：",
+      "goalText": "动手目标：把动点 $x$ 拖到右侧 $x \\ge 5$，亲眼确认矩形拉得很扁但面积依然等于 $k$",
+      "aha": "宽变大 2 倍、高就缩成一半，面积稳如泰山！这就是“反比例”三个字最直观的几何画面。"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "点 $P$ 在第一象限反比例函数 $y = \\frac{8}{x}$ 上，过 $P$ 向两坐标轴作垂线，围成矩形的面积是？",
+      "options": [
+        "$4$",
+        "$8$",
+        "$16$",
+        "随点 $P$ 位置变化"
+      ],
+      "answer": 1,
+      "explain": "矩形面积 $= x \\cdot y = k = \\mathbf{8}$，与点 $P$ 具体在哪里完全无关（若围成直角三角形则面积是一半，即 $4$）。",
+      "takeaway": "$y = \\frac{k}{x} \\iff xy = k$：向坐标轴作垂线围成的矩形面积恒为 $|k|$，三角形面积恒为 $\\frac{|k|}{2}$"
+    }
+  },
+  {
+    "id": "jl-linear-system",
+    "order": 12,
+    "category": "function",
+    "labPreset": "jr_linear_system",
+    "juniorRefs": ["jr-line-slope"],
+    "title": "二元一次方程组交点雷达",
+    "subtitle": "解方程组不是硬凑数字，而是找两条直线的交点",
+    "duration": "2 分钟",
+    "tag": "数形合一",
+    "fixesHighSchool": "高二直线交点、线性规划、函数零点与交点转化",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "每个二元一次方程在坐标纸上都是一条直线，直线上的每个点都让它成立。",
+      "analogy": "解二元一次方程组，其实就是拿雷达去找**同时踩在两条直线上的唯一交点**！",
+      "cta": "去移动直线锁定交点"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指摸出规律",
+      "prompt": "蓝线 $y = x + 1$ 固定不动，拖动红线 $y = -x + m$ 的截距 $m$，看雷达准星交点怎么跑：",
+      "goalText": "动手目标：调节 $m$ 让两条直线的雷达交点精准锁定在 **$(2, 3)$** 上",
+      "aha": "交点坐标 $(2, 3)$ 就是方程组的解 $x=2, y=3$！高中遇到“求交点”就联立方程，遇到“方程解的个数”就画图数交点！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "直线 $y = x + 1$ 与直线 $y = -x + 5$ 的交点坐标是？",
+      "options": [
+        "$(1, 2)$",
+        "$(2, 3)$",
+        "$(3, 2)$",
+        "$(2, 4)$"
+      ],
+      "answer": 1,
+      "explain": "联立令 $x + 1 = -x + 5$，得 $2x = 4 \\Rightarrow x = 2$，代入得 $y = 3$，交点正是 **$(2, 3)$**。",
+      "takeaway": "「联立方程求交点」与「画图数交点看解的个数」是整个高中数学最强的数形转换开关"
+    }
+  },
+  {
+    "id": "jl-circle-angle",
+    "order": 13,
+    "category": "geometry",
+    "labPreset": "jr_circle_angle",
+    "juniorRefs": [],
+    "title": "圆心角与圆周角 2 倍关系",
+    "subtitle": "在圆弧上随便跑，为什么圆周角永远是圆心角的一半？",
+    "duration": "2 分钟",
+    "tag": "圆的核心",
+    "fixesHighSchool": "高二直线与圆几何法、直径所对圆周角为直角秒杀题",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "对着同一段圆弧 $AB$，站在**圆心 $O$** 看它的张角叫圆心角，站在**圆边上 $P$** 看它的张角叫圆周角。",
+      "analogy": "你往后退到了圆边上，离弧 $AB$ 更远了，视角刚好缩小成原来的**整整一半**——而且不管你沿圆弧往左走还是往右走，这个角度纹丝不动！",
+      "cta": "去圆弧上拖动动点 $P$ 验证"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指摸出规律",
+      "prompt": "左右拖动圆周上的蓝点 $P$（也可调整圆心角 $\\alpha$），盯住两个角度读数：",
+      "goalText": "动手目标：把动点 $P$ 拖到远离顶部的位置（偏离超过 $35^\\circ$），验证 $\\angle APB$ 依然精准等于 $\\frac{1}{2}\\angle AOB$",
+      "aha": "无论 $P$ 怎么跑，圆周角稳稳是圆心角的一半！当圆心角拉平为 $180^\\circ$（直径）时，圆周角必定是 **$90^\\circ$ 直角**——高二解析几何高频秒杀结论！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "在圆 $O$ 中，若弦 $AB$ 恰好是直径（圆心角 $\\angle AOB = 180^\\circ$），点 $P$ 在圆上（异于 $A,B$），则 $\\angle APB$ 必为？",
+      "options": [
+        "$45^\\circ$",
+        "$60^\\circ$",
+        "$90^\\circ$",
+        "$120^\\circ$"
+      ],
+      "answer": 2,
+      "explain": "直径对应的圆心角是 $180^\\circ$，同弧圆周角是它的一半，所以 **$\\angle APB = 90^\\circ$**（直径所对圆周角必为直角）。",
+      "takeaway": "同弧圆周角 $= \\frac{1}{2}$ 圆心角；特例「直径所对圆周角为 $90^\\circ$」在高中解析几何与向量题里常用来秒杀垂直关系"
+    }
+  },
+  {
+    "id": "jl-similar-scale",
+    "order": 14,
+    "category": "geometry",
+    "labPreset": "jr_similar_scale",
+    "juniorRefs": [],
+    "title": "相似三角形与面积平方倍",
+    "subtitle": "边长放大 $k$ 倍，面积为什么暴涨 $k^2$ 倍？",
+    "duration": "2 分钟",
+    "tag": "几何防坑",
+    "fixesHighSchool": "高一立体几何表面积/体积比、截面比例与相似转换",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "很多人以为「把三角形边长放大 $2$ 倍，面积也变 $2$ 倍」——大错特错！",
+      "analogy": "因为底边放大了 $2$ 倍，**高度也同时放大了 $2$ 倍**，面积是底乘高，所以里面整整能塞进 **$2 \\times 2 = 4$** 个原三角形！",
+      "cta": "去放大三角形数一数格子"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指摸出规律",
+      "prompt": "拖动相似比滑杆 $k$ 放大右侧三角形，数一数里面能铺满几个全等的小三角形：",
+      "goalText": "动手目标：把相似比 $k$ 拖到 **$2.0$** 或 **$3.0$**，亲眼数出面积变成了 $4$ 倍或 $9$ 倍",
+      "aha": "边长比是 $k$，面积比就是 $k^2$！顺带提前秒懂高中立体几何：若空间图形边长放大 $k$ 倍，**体积比就是 $k^3$**！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "两个相似三角形的对应边长之比为 $1:3$，那么它们的面积之比是多少？",
+      "options": [
+        "$1:3$",
+        "$1:6$",
+        "$1:9$",
+        "$1:27$"
+      ],
+      "answer": 2,
+      "explain": "相似图形面积比等于相似比的平方：$1^2 : 3^2 = \\mathbf{1:9}$！",
+      "takeaway": "相似图形：长度比 $= k$，面积比 $= k^2$，立体几何体积比 $= k^3$"
     }
   }
 ]

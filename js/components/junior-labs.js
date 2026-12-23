@@ -1,5 +1,5 @@
 /**
- * 初中核心数形互动实验室引擎（v1.3.0：8 个纯离线 SVG 交互实验）
+ * 初中核心数形互动实验室引擎（v1.4.0：14 个纯离线 SVG 交互实验）
  * 复用统一设计系统变量，完美适配浅色/深色护眼主题与达标检测回调
  */
 
@@ -740,6 +740,479 @@ function mountPythagorasTrig(box, onGoal) {
   box.append(quickBar, svg, readout, sA.row, sB.row);
 }
 
+/* ==================== 9. 幂运算与负指数阶梯 ==================== */
+function mountPowerLadder(box, onGoal) {
+  const W = 340;
+  const H = 178;
+  const state = { a: 2, n: 2 };
+  let reached = false;
+
+  const baseBar = document.createElement('div');
+  baseBar.className = 'seg-pills';
+  baseBar.style.marginBottom = '10px';
+  baseBar.innerHTML = `
+    <button type="button" class="seg-pill active" data-pow-a="2">底数 a = 2</button>
+    <button type="button" class="seg-pill" data-pow-a="3">底数 a = 3</button>
+  `;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '幂运算与负指数阶梯图' });
+  const grp = mk('g');
+  svg.appendChild(grp);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const fmtVal = (a, n) => {
+    if (n >= 0) return String(Math.pow(a, n));
+    return `1/${Math.pow(a, -n)}`;
+  };
+
+  const draw = (user = false) => {
+    grp.innerHTML = '';
+    const { a, n } = state;
+    const exps = [-3, -2, -1, 0, 1, 2, 3];
+    const stepW = 44;
+    const startX = 16;
+
+    grp.appendChild(mk('text', { x: 16, y: 20, 'font-size': 11, 'font-weight': 700, fill: 'var(--err-text)' }, `← 往左退一格：÷${a}`));
+    grp.appendChild(mk('text', { x: W - 16, y: 20, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 700, fill: 'var(--primary)' }, `往右迈一格：×${a} →`));
+
+    exps.forEach((e, i) => {
+      const bx = startX + i * stepW;
+      const bh = 28 + i * 11;
+      const by = 136 - bh;
+      const isCur = e === n;
+      const col = e < 0 ? 'var(--err-text)' : e === 0 ? '#D97706' : 'var(--primary)';
+
+      grp.appendChild(mk('rect', {
+        x: bx, y: by, width: 38, height: bh, rx: 6,
+        fill: isCur ? `color-mix(in srgb, ${col} 28%, transparent)` : 'var(--surface-muted)',
+        stroke: isCur ? col : 'var(--border-strong)',
+        'stroke-width': isCur ? 2.2 : 1.1
+      }));
+      grp.appendChild(mk('text', {
+        x: bx + 19, y: by - 6, 'text-anchor': 'middle',
+        'font-size': isCur ? 11.5 : 10, 'font-weight': isCur ? 700 : 600,
+        fill: isCur ? col : 'var(--text-muted)'
+      }, fmtVal(a, e)));
+      grp.appendChild(mk('text', {
+        x: bx + 19, y: 156, 'text-anchor': 'middle',
+        'font-size': 11, 'font-weight': isCur ? 700 : 600,
+        fill: isCur ? col : 'var(--text-muted)'
+      }, `${a}^${e}`));
+    });
+
+    const texVal = n >= 0 ? String(Math.pow(a, n)) : `\\frac{1}{${a}^{${-n}}} = \\frac{1}{${Math.pow(a, -n)}}`;
+    const note = n < 0 ? '负指数 = 取正次幂的倒数' : n === 0 ? '任何非零数的 0 次方 = 1' : '正整数次幂 = 连乘';
+    readout.innerHTML = `${renderTex(`${a}^{${n}} = ${texVal}`, false)} · <strong>${note}</strong>`;
+
+    if (user && n <= -2 && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  baseBar.querySelectorAll('[data-pow-a]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.a = Number(btn.dataset.powA);
+      baseBar.querySelectorAll('[data-pow-a]').forEach((b) => b.classList.toggle('active', b === btn));
+      draw(true);
+    });
+  });
+
+  draw(false);
+  box.append(
+    baseBar,
+    svg,
+    readout,
+    makeSlider('n', -3, 3, 1, state.n, 0, (v) => { state.n = v; draw(true); }).row
+  );
+}
+
+/* ==================== 10. 判别式 Δ 与抛物线升降机 ==================== */
+function mountDeltaElevator(box, onGoal) {
+  const W = 340;
+  const H = 212;
+  const state = { c: -1.5 };
+  let reached = false;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '判别式与抛物线升降机图' });
+  const X = (x) => ((x + 3) / 8) * (W - 30) + 15;
+  const Y = (y) => ((6 - y) / 10) * (H - 24) + 12;
+
+  for (let gx = -2; gx <= 4; gx++) svg.appendChild(mk('line', { x1: X(gx), y1: 10, x2: X(gx), y2: H - 10, class: 'plot-grid' }));
+  for (let gy = -3; gy <= 5; gy++) svg.appendChild(mk('line', { x1: 14, y1: Y(gy), x2: W - 14, y2: Y(gy), class: 'plot-grid' }));
+  svg.appendChild(mk('line', { x1: 14, y1: Y(0), x2: W - 14, y2: Y(0), class: 'plot-axis' }));
+  svg.appendChild(mk('line', { x1: X(0), y1: 10, x2: X(0), y2: H - 10, class: 'plot-axis' }));
+
+  const curve = mk('path', { fill: 'none', stroke: 'var(--primary)', 'stroke-width': 2.6, 'stroke-linecap': 'round' });
+  const rootsGrp = mk('g');
+  const statusBadge = mk('text', { x: W - 16, y: 26, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 700 });
+  svg.append(curve, rootsGrp, statusBadge);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const draw = (user = false) => {
+    rootsGrp.innerHTML = '';
+    const { c } = state;
+    const delta = +(4 - 4 * c).toFixed(2);
+
+    let d = '';
+    let pen = false;
+    for (let i = 0; i <= 180; i++) {
+      const x = -3 + (8 * i) / 180;
+      const y = x * x - 2 * x + c;
+      if (y >= -4.5 && y <= 6.8) {
+        d += `${pen ? 'L' : 'M'}${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
+        pen = true;
+      } else {
+        pen = false;
+      }
+    }
+    curve.setAttribute('d', d);
+
+    let statusText;
+    let col;
+    if (delta > 0.05) {
+      const r1 = 1 - Math.sqrt(delta) / 2;
+      const r2 = 1 + Math.sqrt(delta) / 2;
+      [r1, r2].forEach((r) => {
+        rootsGrp.appendChild(mk('circle', { cx: X(r), cy: Y(0), r: 6, fill: 'var(--err-text)', stroke: '#FFFFFF', 'stroke-width': 1.5 }));
+      });
+      statusText = 'Δ > 0：穿过 x 轴 2 个交点';
+      col = 'var(--primary)';
+    } else if (Math.abs(delta) <= 0.05) {
+      rootsGrp.appendChild(mk('circle', { cx: X(1), cy: Y(0), r: 7, fill: 'var(--ok-text)', stroke: '#FFFFFF', 'stroke-width': 2 }));
+      statusText = 'Δ = 0：刚好轻触 1 个重根！';
+      col = 'var(--ok-text)';
+    } else {
+      statusText = 'Δ < 0：悬空离开，0 个实根';
+      col = 'var(--err-text)';
+    }
+    statusBadge.textContent = statusText;
+    statusBadge.setAttribute('fill', col);
+
+    const cTxt = c === 0 ? '' : ` ${fmtSigned(c)}`;
+    readout.innerHTML = `${renderTex(`y = x^2 - 2x${cTxt}`, false)} · ${renderTex(`\\Delta = ${delta}`, false)}`;
+
+    if (user && Math.abs(delta) <= 0.05 && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  draw(false);
+  box.append(
+    svg,
+    readout,
+    makeSlider('c', -2.5, 3.5, 0.5, state.c, 1, (v) => { state.c = v; draw(true); }).row
+  );
+}
+
+/* ==================== 11. 反比例函数 k 的等面积矩形 ==================== */
+function mountInverseRect(box, onGoal) {
+  const W = 340;
+  const H = 212;
+  const state = { k: 6, x: 2 };
+  let reached = false;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '反比例函数等面积矩形图' });
+  const X = (x) => (x / 7.5) * (W - 42) + 26;
+  const Y = (y) => ((7.5 - y) / 7.5) * (H - 32) + 14;
+
+  for (let g = 1; g <= 7; g++) {
+    svg.appendChild(mk('line', { x1: X(g), y1: 12, x2: X(g), y2: Y(0), class: 'plot-grid' }));
+    svg.appendChild(mk('line', { x1: X(0), y1: Y(g), x2: W - 14, y2: Y(g), class: 'plot-grid' }));
+  }
+  svg.appendChild(mk('line', { x1: X(0), y1: Y(0), x2: W - 12, y2: Y(0), class: 'plot-axis' }));
+  svg.appendChild(mk('line', { x1: X(0), y1: 10, x2: X(0), y2: Y(0), class: 'plot-axis' }));
+
+  const rectEl = mk('rect', { fill: 'color-mix(in srgb, var(--ok-text) 22%, transparent)', stroke: 'var(--ok-text)', 'stroke-width': 2, rx: 3 });
+  const curve = mk('path', { fill: 'none', stroke: 'var(--primary)', 'stroke-width': 2.5, 'stroke-linecap': 'round' });
+  const pt = mk('circle', { r: 6.5, fill: 'var(--primary)', stroke: '#FFFFFF', 'stroke-width': 2 });
+  const areaLbl = mk('text', { 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: 'var(--ok-text)' });
+  const ptLbl = mk('text', { 'font-size': 11, 'font-weight': 700, fill: 'var(--primary)' });
+  svg.append(rectEl, curve, pt, areaLbl, ptLbl);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const draw = (user = false) => {
+    const { k, x } = state;
+    const y = k / x;
+
+    let d = '';
+    let pen = false;
+    for (let i = 1; i <= 160; i++) {
+      const gx = 0.25 + (7.0 * i) / 160;
+      const gy = k / gx;
+      if (gy <= 7.4) {
+        d += `${pen ? 'L' : 'M'}${X(gx).toFixed(1)},${Y(gy).toFixed(1)}`;
+        pen = true;
+      } else {
+        pen = false;
+      }
+    }
+    curve.setAttribute('d', d);
+
+    const px = X(x);
+    const py = Y(Math.min(7.3, y));
+    const ox = X(0);
+    const oy = Y(0);
+    rectEl.setAttribute('x', ox);
+    rectEl.setAttribute('y', py);
+    rectEl.setAttribute('width', Math.max(2, px - ox));
+    rectEl.setAttribute('height', Math.max(2, oy - py));
+
+    pt.setAttribute('cx', px);
+    pt.setAttribute('cy', py);
+    ptLbl.setAttribute('x', Math.min(W - 68, px + 8));
+    ptLbl.setAttribute('y', Math.max(22, py - 6));
+    ptLbl.textContent = `P(${x.toFixed(1)}, ${y.toFixed(2)})`;
+
+    areaLbl.setAttribute('x', (ox + px) / 2);
+    areaLbl.setAttribute('y', (oy + py) / 2 + 5);
+    areaLbl.textContent = `面积 = ${k}`;
+
+    readout.innerHTML = `${renderTex(`y = \\frac{${k}}{x}`, false)} · 矩形面积 ${renderTex(`${x.toFixed(1)} \\times ${y.toFixed(2)} = ${k}`, false)}（<strong>恒定不变</strong>）`;
+
+    if (user && x >= 5 && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  draw(false);
+  box.append(
+    svg,
+    readout,
+    makeSlider('x', 1, 6.5, 0.5, state.x, 1, (v) => { state.x = v; draw(true); }).row,
+    makeSlider('k', 2, 10, 2, state.k, 0, (v) => { state.k = v; draw(true); }).row
+  );
+}
+
+/* ==================== 12. 二元一次方程组交点雷达 ==================== */
+function mountLinearSystem(box, onGoal) {
+  const W = 340;
+  const H = 212;
+  const state = { m: 1 };
+  let reached = false;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '二元一次方程组交点雷达图' });
+  const X = (x) => ((x + 3) / 8) * (W - 30) + 15;
+  const Y = (y) => ((6 - y) / 9) * (H - 22) + 11;
+
+  for (let gx = -2; gx <= 4; gx++) svg.appendChild(mk('line', { x1: X(gx), y1: 10, x2: X(gx), y2: H - 10, class: 'plot-grid' }));
+  for (let gy = -2; gy <= 5; gy++) svg.appendChild(mk('line', { x1: 14, y1: Y(gy), x2: W - 14, y2: Y(gy), class: 'plot-grid' }));
+  svg.appendChild(mk('line', { x1: 14, y1: Y(0), x2: W - 14, y2: Y(0), class: 'plot-axis' }));
+  svg.appendChild(mk('line', { x1: X(0), y1: 10, x2: X(0), y2: H - 10, class: 'plot-axis' }));
+
+  // 固定蓝线 y = x + 1
+  svg.appendChild(mk('line', { x1: X(-3), y1: Y(-2), x2: X(5), y2: Y(6), stroke: 'var(--primary)', 'stroke-width': 2.5 }));
+  svg.appendChild(mk('text', { x: X(3.1), y: Y(4.6), 'font-size': 11, 'font-weight': 700, fill: 'var(--primary)' }, 'y = x + 1'));
+
+  const redLine = mk('line', { stroke: 'var(--err-text)', 'stroke-width': 2.5 });
+  const halo = mk('circle', { r: 12, fill: 'color-mix(in srgb, var(--ok-text) 22%, transparent)', stroke: 'var(--ok-text)', 'stroke-width': 1.5 });
+  const hitDot = mk('circle', { r: 5.5, fill: 'var(--ok-text)', stroke: '#FFFFFF', 'stroke-width': 1.8 });
+  const hitLbl = mk('text', { 'font-size': 12, 'font-weight': 700, fill: 'var(--ok-text)' });
+  svg.append(redLine, halo, hitDot, hitLbl);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const draw = (user = false) => {
+    const { m } = state;
+    redLine.setAttribute('x1', X(-3));
+    redLine.setAttribute('y1', Y(3 + m));
+    redLine.setAttribute('x2', X(5));
+    redLine.setAttribute('y2', Y(-5 + m));
+
+    const ix = (m - 1) / 2;
+    const iy = ix + 1;
+    halo.setAttribute('cx', X(ix));
+    halo.setAttribute('cy', Y(iy));
+    hitDot.setAttribute('cx', X(ix));
+    hitDot.setAttribute('cy', Y(iy));
+    hitLbl.setAttribute('x', Math.min(W - 76, X(ix) + 14));
+    hitLbl.setAttribute('y', Math.max(24, Y(iy) - 8));
+    hitLbl.textContent = `(${ix.toFixed(1)}, ${iy.toFixed(1)})`;
+
+    const mTxt = m === 0 ? '' : ` ${fmtSigned(m)}`;
+    readout.innerHTML = `${renderTex(`\\begin{cases} y = x + 1 \\\\ y = -x${mTxt} \\end{cases}`, false)} → 解为 ${renderTex(`x=${ix.toFixed(1)},\\ y=${iy.toFixed(1)}`, false)}`;
+
+    if (user && Math.abs(ix - 2) < 0.05 && Math.abs(iy - 3) < 0.05 && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  draw(false);
+  box.append(
+    svg,
+    readout,
+    makeSlider('m', -1, 6, 1, state.m, 0, (v) => { state.m = v; draw(true); }).row
+  );
+}
+
+/* ==================== 13. 圆心角与圆周角 2 倍关系 ==================== */
+function mountCircleAngle(box, onGoal) {
+  const W = 340;
+  const H = 224;
+  const cx = 170;
+  const cy = 114;
+  const R = 84;
+  const state = { alpha: 100, pDeg: 90 };
+  let reached = false;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '圆心角与圆周角 2 倍关系图' });
+  svg.appendChild(mk('circle', { cx, cy, r: R, fill: 'none', stroke: 'var(--border-strong)', 'stroke-width': 2 }));
+
+  const dyn = mk('g');
+  svg.appendChild(dyn);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const ptOnCircle = (deg) => {
+    const rad = (deg * Math.PI) / 180;
+    return [cx + R * Math.cos(rad), cy - R * Math.sin(rad)];
+  };
+
+  const draw = (user = false) => {
+    dyn.innerHTML = '';
+    const { alpha, pDeg } = state;
+    const aDeg = 270 - alpha / 2;
+    const bDeg = 270 + alpha / 2;
+    const [ax, ay] = ptOnCircle(aDeg);
+    const [bx, by] = ptOnCircle(bDeg);
+    const [px, py] = ptOnCircle(pDeg);
+
+    // 底部高亮弧 AB
+    dyn.appendChild(mk('path', {
+      d: `M${ax.toFixed(1)},${ay.toFixed(1)} A${R},${R} 0 0,0 ${bx.toFixed(1)},${by.toFixed(1)}`,
+      fill: 'none', stroke: '#D97706', 'stroke-width': 4, 'stroke-linecap': 'round'
+    }));
+
+    // 圆心角扇形与边 OA, OB
+    dyn.appendChild(mk('polygon', {
+      points: `${cx},${cy} ${ax},${ay} ${bx},${by}`,
+      fill: 'color-mix(in srgb, #D97706 16%, transparent)', stroke: '#D97706', 'stroke-width': 1.8
+    }));
+
+    // 圆周角边 PA, PB
+    dyn.appendChild(mk('polyline', {
+      points: `${ax},${ay} ${px},${py} ${bx},${by}`,
+      fill: 'none', stroke: 'var(--primary)', 'stroke-width': 2.4, 'stroke-linejoin': 'round'
+    }));
+
+    // 关键点与标签
+    dyn.appendChild(mk('circle', { cx, cy, r: 4.5, fill: '#D97706' }));
+    dyn.appendChild(mk('circle', { cx: ax, cy: ay, r: 5, fill: '#D97706' }));
+    dyn.appendChild(mk('circle', { cx: bx, cy: by, r: 5, fill: '#D97706' }));
+    dyn.appendChild(mk('circle', { cx: px, cy: py, r: 6.5, fill: 'var(--primary)', stroke: '#FFFFFF', 'stroke-width': 2 }));
+
+    dyn.appendChild(mk('text', { x: cx, y: cy + 22, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#B45309' }, `圆心角 ${alpha}°`));
+    dyn.appendChild(mk('text', { x: px, y: py - 12, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: 'var(--primary)' }, `P (${(alpha / 2).toFixed(0)}°)`));
+    dyn.appendChild(mk('text', { x: ax - 14, y: ay + 12, 'font-size': 11, 'font-weight': 700, fill: 'var(--text-muted)' }, 'A'));
+    dyn.appendChild(mk('text', { x: bx + 8, y: by + 12, 'font-size': 11, 'font-weight': 700, fill: 'var(--text-muted)' }, 'B'));
+
+    readout.innerHTML = `<span style="color:#B45309;">${renderTex(`\\angle AOB = ${alpha}^\\circ`, false)}</span> &nbsp;·&nbsp; <span style="color:var(--primary);">${renderTex(`\\angle APB = ${(alpha / 2).toFixed(0)}^\\circ`, false)}</span>（<strong>恒为一半</strong>）`;
+
+    if (user && Math.abs(pDeg - 90) >= 35 && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  draw(false);
+  box.append(
+    svg,
+    readout,
+    makeSlider('\\theta_P', 25, 155, 5, state.pDeg, 0, (v) => { state.pDeg = v; draw(true); }).row,
+    makeSlider('\\alpha', 60, 180, 10, state.alpha, 0, (v) => { state.alpha = v; draw(true); }).row
+  );
+}
+
+/* ==================== 14. 相似三角形与面积平方倍 ==================== */
+function mountSimilarScale(box, onGoal) {
+  const W = 340;
+  const H = 204;
+  const state = { k: 1 };
+  let reached = false;
+
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plot-svg', role: 'img', 'aria-label': '相似三角形缩放与面积平方倍图' });
+  const grp = mk('g');
+  svg.appendChild(grp);
+
+  const readout = document.createElement('div');
+  readout.className = 'plot-readout';
+
+  const draw = (user = false) => {
+    grp.innerHTML = '';
+    const { k } = state;
+    const baseY = 172;
+    const unitW = 42;
+    const unitH = 40;
+
+    // 左侧基准三角形（k=1）
+    const lx = 26;
+    grp.appendChild(mk('polygon', {
+      points: `${lx},${baseY} ${lx + unitW},${baseY} ${lx + unitW / 2},${baseY - unitH}`,
+      fill: 'color-mix(in srgb, var(--primary) 24%, transparent)', stroke: 'var(--primary)', 'stroke-width': 2
+    }));
+    grp.appendChild(mk('text', { x: lx + unitW / 2, y: baseY + 18, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: 'var(--primary)' }, '原图 (1 块)'));
+
+    grp.appendChild(mk('text', { x: 108, y: 122, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: 'var(--text-muted)' }, `×${k.toFixed(1)} →`));
+
+    // 右侧放大后的相似三角形
+    const rx = 154;
+    const rw = unitW * k;
+    const rh = unitH * k;
+    const topX = rx + rw / 2;
+    const topY = baseY - rh;
+
+    grp.appendChild(mk('polygon', {
+      points: `${rx},${baseY} ${rx + rw},${baseY} ${topX},${topY}`,
+      fill: 'color-mix(in srgb, var(--ok-text) 20%, transparent)', stroke: 'var(--ok-text)', 'stroke-width': 2
+    }));
+
+    // 若 k 为整数 2 或 3，画出内部全等小三角形网格，让 k² 块肉眼可数！
+    const nInt = Math.round(k);
+    if (Math.abs(k - nInt) < 0.01 && nInt >= 2) {
+      for (let r = 1; r < nInt; r++) {
+        const t = r / nInt;
+        // 水平线
+        const y = topY + rh * t;
+        const xL = topX - (rw / 2) * t;
+        const xR = topX + (rw / 2) * t;
+        grp.appendChild(mk('line', { x1: xL, y1: y, x2: xR, y2: y, stroke: 'var(--ok-text)', 'stroke-width': 1.2, 'stroke-dasharray': '3 2' }));
+        // 左斜线与右斜线
+        const bx = rx + (rw * r) / nInt;
+        grp.appendChild(mk('line', { x1: bx, y1: baseY, x2: topX + (rw / 2) * (r / nInt), y2: topY + rh * (r / nInt), stroke: 'var(--ok-text)', 'stroke-width': 1.2, 'stroke-dasharray': '3 2' }));
+        grp.appendChild(mk('line', { x1: bx, y1: baseY, x2: topX - (rw / 2) * ((nInt - r) / nInt), y2: topY + rh * ((nInt - r) / nInt), stroke: 'var(--ok-text)', 'stroke-width': 1.2, 'stroke-dasharray': '3 2' }));
+      }
+    }
+
+    const areaMul = +(k * k).toFixed(2);
+    grp.appendChild(mk('text', { x: topX, y: baseY + 18, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 700, fill: 'var(--ok-text)' }, `边长 ${k.toFixed(1)} 倍 · 面积 ${areaMul} 块`));
+
+    readout.innerHTML = `相似比 ${renderTex(`k = ${k.toFixed(1)}`, false)} → 面积放大 ${renderTex(`k^2 = ${areaMul}`, false)} 倍`;
+
+    if (user && (Math.abs(k - 2) < 0.05 || Math.abs(k - 3) < 0.05) && !reached) {
+      reached = true;
+      onGoal();
+    }
+  };
+
+  draw(false);
+  box.append(
+    svg,
+    readout,
+    makeSlider('k', 1, 3, 0.5, state.k, 1, (v) => { state.k = v; draw(true); }).row
+  );
+}
+
 const JUNIOR_LABS = {
   jr_abs_distance: mountAbsDistance,
   jr_ineq_mirror: mountIneqMirror,
@@ -748,7 +1221,13 @@ const JUNIOR_LABS = {
   jr_complete_sq: mountCompleteSq,
   jr_line_stairs: mountLineStairs,
   jr_vieta_roots: mountVietaRoots,
-  jr_pythagoras_trig: mountPythagorasTrig
+  jr_pythagoras_trig: mountPythagorasTrig,
+  jr_power_ladder: mountPowerLadder,
+  jr_delta_elevator: mountDeltaElevator,
+  jr_inverse_rect: mountInverseRect,
+  jr_linear_system: mountLinearSystem,
+  jr_circle_angle: mountCircleAngle,
+  jr_similar_scale: mountSimilarScale
 };
 
 export function mountJuniorLab(container, preset, onGoalReached = () => {}) {

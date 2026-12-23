@@ -4,7 +4,7 @@
  */
 
 import { getCatalog, getJuniorLessons, loadAllGrades, loadGradeData } from '../data-loader.js';
-import { escapeHtml } from '../math-render.js';
+import { escapeHtml, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { icon } from '../components/icons.js';
 import { sfx } from '../components/sfx.js';
@@ -98,7 +98,7 @@ export async function renderTodayView(container, ctx) {
              <span class="row-ic ic-amber">${icon('sparkles', 18)}</span>
              <div class="row-body">
                <div class="junior-spotlight-kicker">先补地基 · 初中数形微课（${juniorLessonsDone}/${juniorLessons.length}）</div>
-               <div class="row-title">${escapeHtml(nextJuniorLesson.title)}</div>
+               <div class="row-title">${renderRichText(nextJuniorLesson.title)}</div>
              </div>
              <span class="badge badge-junior">2 分钟</span>
            </button>
