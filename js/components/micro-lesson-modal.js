@@ -7,6 +7,7 @@
 import { getHighschoolLessonById, getHighschoolLessons, getJuniorLessonById, getJuniorLessons } from '../data-loader.js';
 import { escapeHtml, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
+import { mountG2Lab } from './g2-labs.js';
 import { mountHighschoolLab } from './highschool-labs.js';
 import { icon } from './icons.js';
 import { mountJuniorLab } from './junior-labs.js';
@@ -36,8 +37,8 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
   if (!root) return;
 
   const isHS = scope === 'highschool';
-  const lessons = isHS ? getHighschoolLessons() : getJuniorLessons();
-  if (!lessons.length) return;
+  const allScopeLessons = isHS ? getHighschoolLessons() : getJuniorLessons();
+  if (!allScopeLessons.length) return;
 
   const state = store.getState();
   const clearedMap = isHS ? (state.highschoolLessonsCleared || {}) : (state.juniorLessonsCleared || {});
@@ -45,13 +46,18 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
 
   const lesson =
     (lessonId && getter(lessonId)) ||
-    lessons.find((l) => !clearedMap[l.id]) ||
-    lessons[0];
+    allScopeLessons.find((l) => !clearedMap[l.id]) ||
+    allScopeLessons[0];
+
+  const lessons = isHS && lesson.grade
+    ? allScopeLessons.filter((l) => l.grade === lesson.grade)
+    : allScopeLessons;
 
   const lessonIdx = lessons.findIndex((l) => l.id === lesson.id);
   const nextLesson = lessonIdx >= 0 && lessonIdx < lessons.length - 1 ? lessons[lessonIdx + 1] : null;
-  const scopeTitle = isHS ? `${lesson.book || '高一'}拦路虎微课` : '初中数形微课';
-  const doneHeadline = isHS ? '这个高一拦路虎彻底拿下啦！' : '这块初中地基拿稳啦！';
+  const gradePrefix = lesson.grade === 'g2' ? '高二' : '高一';
+  const scopeTitle = isHS ? `${lesson.book || gradePrefix}拦路虎微课` : '初中数形微课';
+  const doneHeadline = isHS ? `这个${gradePrefix}拦路虎彻底拿下啦！` : '这块初中地基拿稳啦！';
   const fixesPrefix = isHS ? '直击新高考考点：' : '对应高中痛点：';
 
   const flow = {
@@ -208,8 +214,7 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
     if (!flow.labMounted) {
       flow.labMounted = true;
       const mountBox = root.querySelector('#ml-lab-mount');
-      const mountFn = isHS ? mountHighschoolLab : mountJuniorLab;
-      mountFn(mountBox, lesson.labPreset, () => {
+      const onGoalHit = () => {
         if (flow.labGoalHit) return;
         flow.labGoalHit = true;
         sfx.ko();
@@ -241,7 +246,14 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
         }
         updateProgressBar();
         scrollToEl(aha);
-      });
+      };
+      if (isHS) {
+        if (!mountG2Lab(mountBox, lesson.labPreset, onGoalHit)) {
+          mountHighschoolLab(mountBox, lesson.labPreset, onGoalHit);
+        }
+      } else {
+        mountJuniorLab(mountBox, lesson.labPreset, onGoalHit);
+      }
     }
     scrollToEl(step2El);
   };

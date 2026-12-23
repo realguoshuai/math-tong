@@ -37,6 +37,8 @@ export async function renderTodayView(container, ctx) {
 
   const nextJuniorLesson = juniorLessons.find((l) => !state.juniorLessonsCleared?.[l.id]) || juniorLessons[0];
   const nextHsLesson = hsLessons.find((l) => !state.highschoolLessonsCleared?.[l.id]) || hsLessons[0] || null;
+  const gradeHsCleared = hsLessons.filter((l) => state.highschoolLessonsCleared?.[l.id]).length;
+  const gradeShort = gradeMeta.label.slice(0, 2);
   const nextFormula = formulas.find((f) => state.formulaProgress[f.id]?.status !== 'mastered') || formulas[0];
   const nextLab = topics.find((t) => t.concept?.widget && !state.labCleared?.[t.concept.widget.preset]) || topics.find((t) => t.concept?.widget);
   const nextProblem = problems.find((p) => state.problemRecords[p.id]?.wrongActive || !state.problemRecords[p.id]) || problems[0];
@@ -174,10 +176,10 @@ export async function renderTodayView(container, ctx) {
           ? `<button type="button" class="group-row" data-open-highschool-lesson="${escapeHtml(nextHsLesson.id)}">
                <span class="row-ic ic-blue">${icon('sparkles', 18)}</span>
                <div class="row-body">
-                 <div class="row-title">高一拦路虎微课：${renderRichText(nextHsLesson.title)}</div>
-                 <div class="row-sub">2 分钟动手摸规律 · 已通 ${highschoolLessonsDone}/${hsLessons.length} 节</div>
+                 <div class="row-title">${escapeHtml(gradeShort)}拦路虎微课：${renderRichText(nextHsLesson.title)}</div>
+                 <div class="row-sub">2 分钟动手摸规律 · 已通 ${gradeHsCleared}/${hsLessons.length} 节</div>
                </div>
-               <span class="badge badge-primary">高一微课</span>
+               <span class="badge badge-primary">${escapeHtml(gradeShort)}微课</span>
              </button>`
           : ''}
         ${nextProblem

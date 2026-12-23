@@ -49,6 +49,7 @@ export async function renderFormulasView(container, ctx, params = {}) {
   if (params.gradeId) {
     viewState.gradeOrJunior = params.gradeId;
     viewState.chapterId = 'all';
+    viewState.hsBook = 'all';
     if (params.gradeId !== 'junior') store.setActiveGrade(params.gradeId);
   } else if (!viewState.gradeOrJunior) {
     viewState.gradeOrJunior = state.activeGrade || 'g1';
@@ -352,6 +353,7 @@ export async function renderFormulasView(container, ctx, params = {}) {
       const target = btn.dataset.drawerGrade;
       viewState.gradeOrJunior = target;
       viewState.chapterId = 'all';
+      viewState.hsBook = 'all';
       if (target !== 'junior') store.setActiveGrade(target);
       else viewState.filterOpen = false;
       renderFormulasView(container, ctx);
