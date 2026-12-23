@@ -8,6 +8,7 @@ import { escapeHtml, renderDisplayMath, renderRichText } from '../math-render.js
 import { icon } from '../components/icons.js';
 import { renderJuniorPills } from '../components/junior-drawer.js';
 import { burstConfetti, sfx } from '../components/sfx.js';
+import { hasVariantForChapter } from '../components/variant-gen.js';
 import { CAUSE_MAP, ERROR_CAUSES, store } from '../store.js';
 
 const viewState = {
@@ -139,7 +140,10 @@ export async function renderProblemsView(container, ctx, params = {}) {
 
     <div class="active-filter-bar">
       <span>${escapeHtml(filterBarText)}</span>
-      <button type="button" style="color:var(--primary);font-weight:600;" id="btn-quick-blitz">60 秒排雷 ›</button>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+        <button type="button" class="inline-action-link" id="btn-open-scratchpad">${icon('pen', 13)} 草稿纸</button>
+        <button type="button" style="color:var(--primary);font-weight:600;" id="btn-quick-blitz">60 秒排雷 ›</button>
+      </div>
     </div>
   `;
 
@@ -266,9 +270,32 @@ function bindChromeEvents(container, ctx, gradeMeta) {
     renderProblemsView(container, ctx);
   });
 
+  container.querySelector('#btn-open-scratchpad')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openScratchpad();
+  });
+
   container.querySelector('#btn-quick-blitz')?.addEventListener('click', () => {
     sfx.tap();
     ctx.openTrapBlitz(gradeMeta.id);
+  });
+
+  container.querySelectorAll('[data-open-variant]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      ctx.openVariant({ chapterId: btn.dataset.openVariant });
+    });
+  });
+
+  container.querySelectorAll('[data-open-variant-ko]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      ctx.openVariant({
+        chapterId: btn.dataset.variantCh,
+        sourceDrillId: btn.dataset.openVariantKo,
+        koMode: true
+      });
+    });
   });
 
   container.querySelector('#p-filter-backdrop')?.addEventListener('click', (e) => {
@@ -857,6 +884,13 @@ function renderDrillWorkspace(q, idx, list, record) {
                ${q.tip ? `<div class="detail-item pitfall"><div class="info-box-title" style="color:var(--err-text);">防错提醒</div>${renderRichText(q.tip)}</div>` : ''}
              </div>
              ${renderJuniorPills(q.juniorRefs)}
+             ${hasVariantForChapter(q.chapterId)
+               ? `<div class="btn-row mt-12">
+                    ${record?.wrongActive && record.consecutiveCorrect === 1
+                      ? `<button type="button" class="btn btn-primary btn-sm" data-open-variant-ko="${escapeHtml(q.id)}" data-variant-ch="${escapeHtml(q.chapterId)}">${icon('refresh', 14)} 做 1 道新数字变式 · 直接 KO</button>`
+                      : `<button type="button" class="btn btn-soft btn-sm" data-open-variant="${escapeHtml(q.chapterId)}">${icon('refresh', 14)} 举一反三：换数字再练 1 题</button>`}
+                  </div>`
+               : ''}
            </div>`
         : ''}
 
@@ -1113,6 +1147,13 @@ function renderRealWorkspace(q, idx, list, record) {
                   </div>`
                : ''}
              ${renderJuniorPills(q.juniorRefs)}
+             ${hasVariantForChapter(q.chapterId)
+               ? `<div class="btn-row mt-12">
+                    ${record?.wrongActive && record.consecutiveCorrect === 1
+                      ? `<button type="button" class="btn btn-primary btn-sm" data-open-variant-ko="${escapeHtml(q.id)}" data-variant-ch="${escapeHtml(q.chapterId)}">${icon('refresh', 14)} 做 1 道新数字变式 · 直接 KO</button>`
+                      : `<button type="button" class="btn btn-soft btn-sm" data-open-variant="${escapeHtml(q.chapterId)}">${icon('refresh', 14)} 举一反三：换数字再练 1 题</button>`}
+                  </div>`
+               : ''}
            </div>`
         : ''}
 

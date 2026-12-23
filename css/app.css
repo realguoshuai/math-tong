@@ -1541,13 +1541,16 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.challenge-stage {
+.challenge-stage,
+.challenge-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-bottom: 16px;
+  padding-bottom: 24px;
 }
 
 .feedback-banner {
@@ -1827,6 +1830,263 @@ button {
   background: var(--primary-soft);
   border-color: var(--primary-border);
   color: var(--primary);
+}
+
+.inline-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ==================== 悬浮透明草稿纸画板 ==================== */
+.scratchpad-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(255, 255, 255, 0.24);
+  touch-action: none;
+  user-select: none;
+}
+
+[data-theme="dark"] .scratchpad-overlay {
+  background: rgba(11, 17, 32, 0.3);
+}
+
+.scratchpad-hint {
+  position: fixed;
+  top: calc(var(--safe-top) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 2;
+  white-space: nowrap;
+}
+
+.scratchpad-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.scratchpad-toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 18px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+  z-index: 3;
+}
+
+.scratchpad-colors {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 4px;
+  border-right: 1px solid var(--border);
+}
+
+.sp-color-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+}
+
+.sp-color-btn.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.sp-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: block;
+}
+
+.sp-tool-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  background: var(--surface-muted);
+}
+
+.sp-tool-btn.active {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.sp-close-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ==================== 15 分钟保分限时冲刺 ==================== */
+.sprint-clock {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sprint-clock.urgent {
+  background: var(--err-bg);
+  color: var(--err-text);
+}
+
+.sprint-sheet {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  padding: 0 16px 10px;
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.sprint-num {
+  height: 32px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.sprint-num.done {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+.sprint-num.current {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+/* ==================== 95 分保分通关技能树 ==================== */
+.skill-tree-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.st-connector {
+  display: flex;
+  justify-content: center;
+  color: var(--primary);
+  opacity: 0.65;
+}
+
+.st-node-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+}
+
+.st-node {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  transition: transform 110ms ease, border-color 140ms ease;
+}
+
+.st-node:active {
+  transform: scale(0.98);
+}
+
+.st-node.st-active {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+.st-node.st-cleared {
+  background: var(--ok-bg);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.st-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.st-node.st-active .st-dot {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.st-node.st-cleared .st-dot {
+  background: var(--ok-text);
+  color: #FFFFFF;
+}
+
+.st-node-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.st-node-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.st-node-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 
 .empty-state {

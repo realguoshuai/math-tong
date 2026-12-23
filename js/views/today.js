@@ -177,6 +177,30 @@ export async function renderTodayView(container, ctx) {
         <button type="button" class="section-hint" style="color:var(--primary);font-weight:600;" id="btn-go-all-problems">全部题库 ›</button>
       </div>
       <div class="group-card">
+        <button type="button" class="group-row" id="row-diagnostic">
+          <span class="row-ic ic-mint">${icon('activity', 18)}</span>
+          <div class="row-body">
+            <div class="row-title">${state.diagnostic ? `基础体检报告：已对 ${state.diagnostic.totalRight}/${state.diagnostic.totalCount} 题` : '3 分钟入学摸底体检'}</div>
+            <div class="row-sub">${state.diagnostic ? `专属补洞清单（${state.diagnostic.weakFixes?.length || 0} 项待补）· 点击查看` : '8 题测出 4 维薄弱断层，自动生成补洞路线'}</div>
+          </div>
+          <span class="badge ${state.diagnostic ? 'badge-ok' : 'badge-primary'}">${state.diagnostic ? '查看报告' : '去体检'}</span>
+        </button>
+        <button type="button" class="group-row" id="row-sprint">
+          <span class="row-ic ic-coral">${icon('timer', 18)}</span>
+          <div class="row-body">
+            <div class="row-title">15 分钟新高考选填保分冲刺（41 分小卷）</div>
+            <div class="row-sub">6 单选 + 1 多选 + 1 填空 · 支持真题卷与无限新数字卷</div>
+          </div>
+          <span class="badge badge-warn num">${state.sprintBest?.count ? `最高 ${state.sprintBest.score}/41` : '限时开考'}</span>
+        </button>
+        <button type="button" class="group-row" id="row-skill-tree">
+          <span class="row-ic ic-blue">${icon('map', 18)}</span>
+          <div class="row-body">
+            <div class="row-title">95 分保分通关技能树</div>
+            <div class="row-sub">初中地基 → 高一筑基 → 高二提档 → 新高考真题 4 阶地图</div>
+          </div>
+          <span class="badge badge-primary">技能树</span>
+        </button>
         ${nextReal
           ? `<button type="button" class="group-row" id="row-next-real">
                <span class="row-ic ic-amber">${icon('trophy', 18)}</span>
@@ -272,6 +296,21 @@ export async function renderTodayView(container, ctx) {
   container.querySelector('#btn-go-all-problems')?.addEventListener('click', () => {
     sfx.tap();
     ctx.navigate('problems', { gradeId: gradeMeta.id, track: topics.length ? 'drills' : 'real' });
+  });
+
+  container.querySelector('#row-diagnostic')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openDiagnostic(Boolean(state.diagnostic));
+  });
+
+  container.querySelector('#row-sprint')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openSprint();
+  });
+
+  container.querySelector('#row-skill-tree')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openSkillTree();
   });
 
   container.querySelector('#row-next-real')?.addEventListener('click', () => {

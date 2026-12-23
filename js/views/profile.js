@@ -170,18 +170,22 @@ export async function renderProfileView(container, ctx) {
                  const ch = getChapterMeta(item.chapterId);
                  const cm = CAUSE_MAP[item.cause] || { label: '待重练', cls: 'badge-muted' };
                  const hp = item.record.consecutiveCorrect === 1 ? 1 : 2;
+                 const isCooling = hp === 1 && item.record.nextReviewAt && Date.now() < item.record.nextReviewAt;
+                 const badgeText = hp === 1 ? (isCooling ? '巩固冷却中' : '到期回炉 1/2') : '满血 2/2';
+                 const badgeCls = hp === 1 ? (isCooling ? 'badge-muted' : 'badge-warn') : 'badge-err';
+                 const subSuffix = isCooling ? ' · 建议明天回炉或用新数字变式秒清' : '';
                  return `
                    <button type="button" class="group-row" data-redo-kind="${item.kind}" data-redo-id="${escapeHtml(item.id)}" data-redo-grade="${escapeHtml(item.grade)}">
                      <span class="row-ic ${hp === 1 ? 'ic-amber' : 'ic-coral'}">${icon('heartFill', 17)}</span>
                      <div class="row-body">
                        <div class="row-title">${renderRichText(item.title)}</div>
-                       <div class="row-sub">${escapeHtml(ch?.name || '')} · ${escapeHtml(cm.label)}</div>
+                       <div class="row-sub">${escapeHtml(ch?.name || '')} · ${escapeHtml(cm.label)}${subSuffix}</div>
                        <div class="hp-bar">
                          <span class="hp-seg"></span>
                          <span class="hp-seg ${hp < 2 ? 'lost' : ''}"></span>
                        </div>
                      </div>
-                     <span class="badge ${hp === 1 ? 'badge-warn' : 'badge-err'}">${hp === 1 ? '残血 1/2' : '满血 2/2'}</span>
+                     <span class="badge ${badgeCls}">${badgeText}</span>
                    </button>`;
                })
                .join('')}
@@ -192,7 +196,10 @@ export async function renderProfileView(container, ctx) {
     <section class="card">
       <div class="section-head">
         <h2 class="section-title" style="display:flex;align-items:center;gap:6px;">${icon('chartLine', 18)} 学习数据看板</h2>
-        <span class="badge badge-primary num">保底 ${score}/${target} 分</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="inline-action-link" id="btn-prof-skill-tree">${icon('map', 13)} 技能树 ›</button>
+          <span class="badge badge-primary num">保底 ${score}/${target} 分</span>
+        </div>
       </div>
       <div class="stats-grid mt-8">
         <div class="stat-box">
@@ -338,6 +345,11 @@ export async function renderProfileView(container, ctx) {
       else if (redoKind === 'drill') ctx.navigate('problems', { gradeId: redoGrade, track: 'drills', drillId: redoId });
       else ctx.navigate('problems', { gradeId: redoGrade, track: 'scaffold', problemId: redoId });
     });
+  });
+
+  container.querySelector('#btn-prof-skill-tree')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openSkillTree();
   });
 
   container.querySelector('#btn-toggle-guide')?.addEventListener('click', () => {

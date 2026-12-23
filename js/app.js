@@ -3,11 +3,16 @@
  */
 
 import { openDailyChallenge, openTrapBlitz } from './components/challenge-modal.js';
+import { openDiagnosticModal } from './components/diagnostic-modal.js';
 import { icon } from './components/icons.js';
 import { closeJuniorDrawer, initJuniorDrawer, openJuniorDrawer } from './components/junior-drawer.js';
 import { openHighschoolLesson, openJuniorLesson } from './components/micro-lesson-modal.js';
 import { renderPwaGuide } from './components/pwa-guide.js';
+import { openScratchpad } from './components/scratchpad.js';
 import { sfx } from './components/sfx.js';
+import { openSkillTreeModal } from './components/skill-tree.js';
+import { openSprintModal } from './components/sprint-modal.js';
+import { openVariantModal } from './components/variant-gen.js';
 import { initCoreData } from './data-loader.js';
 import { store } from './store.js';
 import { renderFormulasView } from './views/formulas.js';
@@ -95,6 +100,34 @@ const appContext = {
   openTrapBlitz(gradeId) {
     openTrapBlitz({
       gradeId: gradeId || store.getState().activeGrade || 'g1',
+      onFinish: () => renderCurrent()
+    });
+  },
+  openScratchpad(clearOld = false) {
+    openScratchpad(clearOld);
+  },
+  openDiagnostic(viewReportOnly = false) {
+    openDiagnosticModal({
+      ctx: appContext,
+      viewReportOnly,
+      onFinish: () => renderCurrent()
+    });
+  },
+  openSprint() {
+    openSprintModal({
+      ctx: appContext,
+      onFinish: () => renderCurrent()
+    });
+  },
+  openSkillTree() {
+    openSkillTreeModal({
+      ctx: appContext,
+      onFinish: () => renderCurrent()
+    });
+  },
+  openVariant(opts = {}) {
+    openVariantModal({
+      ...opts,
       onFinish: () => renderCurrent()
     });
   },

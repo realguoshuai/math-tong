@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'math-tong-';
-const CACHE_NAME = 'math-tong-v1.9.0';
+const CACHE_NAME = 'math-tong-v1.10.0';
 
 const CORE_ASSETS = [
   './',
@@ -28,6 +28,11 @@ const CORE_ASSETS = [
   './js/components/pwa-guide.js',
   './js/components/plots.js',
   './js/components/challenge-modal.js',
+  './js/components/scratchpad.js',
+  './js/components/variant-gen.js',
+  './js/components/diagnostic-modal.js',
+  './js/components/sprint-modal.js',
+  './js/components/skill-tree.js',
   './js/views/today.js',
   './js/views/formulas.js',
   './js/views/problems.js',

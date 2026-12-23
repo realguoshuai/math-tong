@@ -48,6 +48,8 @@ function createDefaultProgress() {
     juniorLessonsCleared: {},
     highschoolLessonsCleared: {},
     blitzBest: { score: 0, maxCombo: 0 },
+    sprintBest: { score: 0, count: 0, bestSec: 0 },
+    diagnostic: null,
     problemRecords: {},
     drillRecords: {}
   };
@@ -102,6 +104,8 @@ function normalizeProgress(raw) {
     juniorLessonsCleared: src.juniorLessonsCleared && typeof src.juniorLessonsCleared === 'object' ? src.juniorLessonsCleared : {},
     highschoolLessonsCleared: src.highschoolLessonsCleared && typeof src.highschoolLessonsCleared === 'object' ? src.highschoolLessonsCleared : {},
     blitzBest: { ...base.blitzBest, ...(src.blitzBest || {}) },
+    sprintBest: { ...base.sprintBest, ...(src.sprintBest || {}) },
+    diagnostic: src.diagnostic && typeof src.diagnostic === 'object' ? src.diagnostic : null,
     problemRecords: src.problemRecords && typeof src.problemRecords === 'object' ? src.problemRecords : {},
     drillRecords: src.drillRecords && typeof src.drillRecords === 'object' ? src.drillRecords : {}
   };
@@ -343,6 +347,24 @@ export const store = {
     persistAll();
   },
 
+  saveDiagnostic(report) {
+    progress.diagnostic = report;
+    touchActivity('challenge');
+    persistAll();
+  },
+
+  recordSprint(score, usedSec) {
+    const prev = progress.sprintBest || { score: 0, count: 0, bestSec: 0 };
+    const isHigher = score > prev.score || (score === prev.score && (!prev.bestSec || usedSec < prev.bestSec));
+    progress.sprintBest = {
+      score: Math.max(prev.score || 0, score),
+      count: (prev.count || 0) + 1,
+      bestSec: isHigher ? usedSec : prev.bestSec
+    };
+    touchActivity('challenge');
+    persistAll();
+  },
+
   /* ---- 三步破题记录（5 类错因 + 2格血条连对消除） ---- */
   recordProblem(problemId, result, unlockedSteps) {
     const prev = progress.problemRecords[problemId];
@@ -409,17 +431,39 @@ export const store = {
       consecutiveCorrect = 0;
     }
 
+    const now = Date.now();
+    const nextReviewAt = wrongActive
+      ? (consecutiveCorrect === 1 ? now + 24 * 60 * 60 * 1000 : now)
+      : null;
+
     progress.drillRecords[drillId] = {
       right: isRight,
       cause: isRight ? (prev?.cause || null) : (cause || prev?.cause || 'no_idea'),
       attempts: (prev?.attempts || 0) + 1,
       wrongActive,
       consecutiveCorrect,
+      nextReviewAt,
+      updatedAt: now
+    };
+    touchActivity('problem');
+    persistAll();
+    return { wrongActive, consecutiveCorrect, cleared, wasWrong, nextReviewAt };
+  },
+
+  forceKoDrillByVariant(drillId) {
+    const prev = progress.drillRecords[drillId] || {};
+    progress.drillRecords[drillId] = {
+      ...prev,
+      right: true,
+      wrongActive: false,
+      consecutiveCorrect: 2,
+      nextReviewAt: null,
+      clearedByVariant: true,
+      attempts: (prev.attempts || 0) + 1,
       updatedAt: Date.now()
     };
     touchActivity('problem');
     persistAll();
-    return { wrongActive, consecutiveCorrect, cleared, wasWrong };
   },
 
   updateDrillCause(drillId, cause) {
