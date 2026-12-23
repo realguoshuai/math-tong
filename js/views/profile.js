@@ -192,6 +192,11 @@ export async function renderProfileView(container, ctx) {
            </div>`}
     </section>
 
+    <!-- 15 分钟冲刺 · 真提分走势图 -->
+    <section class="card">
+      ${renderSprintTrendCard(state.sprintHistory || [])}
+    </section>
+
     <!-- 学习数据看板 -->
     <section class="card">
       <div class="section-head">
@@ -347,6 +352,11 @@ export async function renderProfileView(container, ctx) {
     });
   });
 
+  container.querySelector('#btn-prof-start-sprint')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openSprint();
+  });
+
   container.querySelector('#btn-prof-skill-tree')?.addEventListener('click', () => {
     sfx.tap();
     ctx.openSkillTree();
@@ -408,6 +418,77 @@ export async function renderProfileView(container, ctx) {
     ctx.toast('AI 配置已保存');
     renderProfileView(container, ctx);
   });
+}
+
+function renderSprintTrendCard(history) {
+  if (!history.length) {
+    return `
+      <div class="section-head">
+        <h2 class="section-title" style="display:flex;align-items:center;gap:6px;">${icon('timer', 18)} 15 分钟冲刺 · 真提分走势</h2>
+        <span class="badge badge-muted">未建立基准</span>
+      </div>
+      <p class="section-hint" style="margin-top:0;">用 41 分限时小卷的真实客观成绩画一条提分曲线，告别“以为自己会了”。</p>
+      <button type="button" class="btn btn-soft btn-block btn-sm mt-8" id="btn-prof-start-sprint">${icon('play', 14)} 做第 1 次 15 分钟摸底小卷（建立基准分）</button>
+    `;
+  }
+
+  const ptsData = history.slice(-10);
+  const firstScore = ptsData[0].score || 0;
+  const lastScore = ptsData[ptsData.length - 1].score || 0;
+  const delta = lastScore - firstScore;
+  const deltaBadge = ptsData.length === 1
+    ? `<span class="badge badge-primary num">首测基准 ${firstScore}/41</span>`
+    : `<span class="badge ${delta > 0 ? 'badge-ok' : delta < 0 ? 'badge-err' : 'badge-muted'} num">较首测 ${delta > 0 ? `+${delta}` : delta} 分</span>`;
+
+  const W = 320;
+  const H = 128;
+  const padL = 26;
+  const padR = 16;
+  const padT = 18;
+  const padB = 22;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const toY = (sc) => padT + plotH * (1 - Math.max(0, Math.min(41, sc)) / 41);
+  const toX = (i) => (ptsData.length === 1 ? padL + plotW / 2 : padL + (plotW * i) / (ptsData.length - 1));
+
+  const targetY = toY(32).toFixed(1);
+  const coords = ptsData.map((d, i) => ({ x: toX(i), y: toY(d.score || 0), score: d.score || 0, sec: d.usedSec || 0 }));
+  const polyPoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const areaPoints = coords.length > 1
+    ? `${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} ${polyPoints} ${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)}`
+    : '';
+
+  const svgHtml = `
+    <svg class="sprint-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="15分钟保分冲刺历史成绩走势图">
+      <line x1="${padL}" y1="${targetY}" x2="${W - padR}" y2="${targetY}" stroke="var(--ok-text)" stroke-width="1" stroke-dasharray="4 3" opacity="0.65"/>
+      <text x="${padL + 2}" y="${(Number(targetY) - 4).toFixed(1)}" text-anchor="start" font-size="9.5" fill="var(--ok-text)" font-weight="600">保分线 32</text>
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border-strong)" stroke-width="1"/>
+      <text x="${padL - 4}" y="${padT + 3}" text-anchor="end" font-size="9" fill="var(--text-muted)">41</text>
+      <text x="${padL - 4}" y="${padT + plotH + 3}" text-anchor="end" font-size="9" fill="var(--text-muted)">0</text>
+      ${areaPoints ? `<polygon points="${areaPoints}" fill="var(--primary)" opacity="0.1"/>` : ''}
+      ${coords.length > 1 ? `<polyline points="${polyPoints}" fill="none" stroke="var(--primary)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      ${coords
+        .map(
+          (c, i) => `
+        <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="var(--surface)" stroke="var(--primary)" stroke-width="2.4"/>
+        <text x="${c.x.toFixed(1)}" y="${Math.max(11, c.y - 7).toFixed(1)}" text-anchor="middle" font-size="10" fill="var(--text)" font-weight="700">${c.score}</text>
+        <text x="${c.x.toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9" fill="var(--text-muted)">第${history.length - ptsData.length + i + 1}场</text>`
+        )
+        .join('')}
+    </svg>
+  `;
+
+  return `
+    <div class="section-head">
+      <h2 class="section-title" style="display:flex;align-items:center;gap:6px;">${icon('timer', 18)} 15 分钟冲刺 · 真提分走势</h2>
+      ${deltaBadge}
+    </div>
+    ${svgHtml}
+    <div class="sprint-chart-meta">
+      <span class="section-hint num">${ptsData.length === 1 ? '再考 1 场即可连成提分折线' : `已累计实考 ${history.length} 场 · 最近 ${lastScore}/41 分`}</span>
+      <button type="button" class="inline-action-link" id="btn-prof-start-sprint">再测一卷 ›</button>
+    </div>
+  `;
 }
 
 function stripRichPreview(text) {

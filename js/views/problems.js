@@ -29,7 +29,8 @@ const viewState = {
   currentRealId: null,
   drillChoice: null,
   drillSubmitted: false,
-  drillRevealSolution: false
+  drillRevealSolution: false,
+  essayCheckedSteps: new Set()
 };
 
 const OPT_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -169,6 +170,7 @@ function resetDrillInput() {
   viewState.drillChoice = null;
   viewState.drillSubmitted = false;
   viewState.drillRevealSolution = false;
+  viewState.essayCheckedSteps = new Set();
 }
 
 function renderFilterSheet(catalog, gradeMeta, topics) {
@@ -791,6 +793,86 @@ function renderDrillsTrack(container, ctx, state, catalog, gradeMeta, topics, al
       renderProblemsView(container, ctx);
     });
   });
+
+  bindEssayStepChecklist(container, ctx, current);
+}
+
+function bindEssayStepChecklist(container, ctx, current) {
+  container.querySelectorAll('[data-toggle-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sfx.tap();
+      const stepIdx = Number(btn.dataset.toggleStep);
+      if (!(viewState.essayCheckedSteps instanceof Set)) viewState.essayCheckedSteps = new Set();
+      if (viewState.essayCheckedSteps.has(stepIdx)) viewState.essayCheckedSteps.delete(stepIdx);
+      else viewState.essayCheckedSteps.add(stepIdx);
+      renderProblemsView(container, ctx);
+    });
+  });
+
+  container.querySelector('#btn-check-all-steps')?.addEventListener('click', () => {
+    sfx.tap();
+    const total = current?.steps?.length || 0;
+    if (!(viewState.essayCheckedSteps instanceof Set)) viewState.essayCheckedSteps = new Set();
+    if (viewState.essayCheckedSteps.size === total) {
+      viewState.essayCheckedSteps.clear();
+    } else {
+      viewState.essayCheckedSteps = new Set(Array.from({ length: total }, (_, i) => i));
+    }
+    renderProblemsView(container, ctx);
+  });
+}
+
+function renderStepsBlock(q, needSelfGrade) {
+  if (!q.steps?.length) return '';
+  if (q.type === 4 && needSelfGrade) {
+    const checked = viewState.essayCheckedSteps instanceof Set ? viewState.essayCheckedSteps : new Set();
+    const total = q.steps.length;
+    const allChecked = checked.size === total;
+    return `
+      <div class="step-check-head">
+        <span class="section-hint">按高考踩点自查（勾选你自己算出的步骤）：<strong class="num">${checked.size}/${total}</strong></span>
+        <button type="button" class="inline-action-link" id="btn-check-all-steps">${allChecked ? '取消全选' : '一键全会'}</button>
+      </div>
+      <div class="step-check-list">
+        ${q.steps
+          .map((s, i) => {
+            const on = checked.has(i);
+            return `
+              <button type="button" class="step-check-item ${on ? 'checked' : ''}" data-toggle-step="${i}">
+                <span class="step-check-box">${on ? icon('check', 13) : ''}</span>
+                <span class="step-check-text">${renderRichText(s)}</span>
+              </button>`;
+          })
+          .join('')}
+      </div>`;
+  }
+  return `<ol class="step-list">${q.steps.map((s) => `<li>${renderRichText(s)}</li>`).join('')}</ol>`;
+}
+
+function renderSelfGradeBlock(q, needSelfGrade) {
+  if (!needSelfGrade) return '';
+  if (q.type === 4 && q.steps?.length) {
+    const checkedCount = viewState.essayCheckedSteps instanceof Set ? viewState.essayCheckedSteps.size : 0;
+    const total = q.steps.length;
+    const allChecked = checkedCount === total;
+    return `
+      <div class="mt-12">
+        <div class="section-hint" style="margin-bottom:8px;">
+          ${allChecked
+            ? '全部步骤已独立踩点完成，可以直接标记拿下！'
+            : `还有 ${total - checkedCount} 步未独立算出，建议记入错题专攻卡壳步`}
+        </div>
+        <div class="judge-grid">
+          <button type="button" class="btn ${allChecked ? 'btn-ok-cta' : 'btn-outline'}" data-self-grade="right">${icon('check', 16)} ${allChecked ? '全部算对 · 拿下' : '标记做对了'}</button>
+          <button type="button" class="btn ${allChecked ? 'btn-outline' : 'btn-danger-cta'}" data-self-grade="wrong">${icon('x', 16)} ${allChecked ? '记入错题' : '记入错题（巩固卡壳步）'}</button>
+        </div>
+      </div>`;
+  }
+  return `
+    <div class="judge-grid">
+      <button type="button" class="btn btn-ok-cta" data-self-grade="right">${icon('check', 16)} 做对了</button>
+      <button type="button" class="btn btn-danger-cta" data-self-grade="wrong">${icon('x', 16)} 记入错题</button>
+    </div>`;
 }
 
 function triggerDrillFeedback(ctx, isRight, res) {
@@ -875,7 +957,7 @@ function renderDrillWorkspace(q, idx, list, record) {
 
       ${showSolution
         ? `<div class="mt-12">
-             ${q.steps?.length ? `<ol class="step-list">${q.steps.map((s) => `<li>${renderRichText(s)}</li>`).join('')}</ol>` : ''}
+             ${renderStepsBlock(q, needSelfGrade)}
              ${q.type === 3 ? `<div class="feedback-banner ok mt-8"><strong>参考答案：</strong>${renderRichText(q.ansDisplay || '')}</div>` : ''}
              ${q.type === 4 ? `<div class="feedback-banner ok mt-8"><strong>参考答案：</strong>${renderRichText(q.ans || '')}</div>` : ''}
              <div class="detail-stack">
@@ -894,12 +976,7 @@ function renderDrillWorkspace(q, idx, list, record) {
            </div>`
         : ''}
 
-      ${needSelfGrade
-        ? `<div class="judge-grid">
-             <button type="button" class="btn btn-ok-cta" data-self-grade="right">${icon('check', 16)} 做对了</button>
-             <button type="button" class="btn btn-danger-cta" data-self-grade="wrong">${icon('x', 16)} 记入错题</button>
-           </div>`
-        : ''}
+      ${renderSelfGradeBlock(q, needSelfGrade)}
 
       ${showCausePicker
         ? `<div class="info-box mt-12">
@@ -1039,6 +1116,8 @@ function renderRealTrack(container, ctx, state, catalog, gradeMeta, topics, allR
       });
     });
   });
+
+  bindEssayStepChecklist(container, ctx, current);
 }
 
 function renderRealWorkspace(q, idx, list, record) {
@@ -1122,7 +1201,7 @@ function renderRealWorkspace(q, idx, list, record) {
 
       ${showSolution
         ? `<div class="mt-12">
-             ${q.steps?.length ? `<ol class="step-list">${q.steps.map((s) => `<li>${renderRichText(s)}</li>`).join('')}</ol>` : ''}
+             ${renderStepsBlock(q, needSelfGrade)}
              ${q.type === 3 ? `<div class="feedback-banner ok mt-8"><strong>官方参考答案：</strong>${renderRichText(q.ansDisplay || '')}</div>` : ''}
              ${q.type === 4 ? `<div class="feedback-banner ok mt-8"><strong>官方参考答案：</strong>${renderRichText(q.ans || '')}</div>` : ''}
              <div class="detail-stack">
@@ -1157,12 +1236,7 @@ function renderRealWorkspace(q, idx, list, record) {
            </div>`
         : ''}
 
-      ${needSelfGrade
-        ? `<div class="judge-grid">
-             <button type="button" class="btn btn-ok-cta" data-self-grade="right">${icon('check', 16)} 做对了</button>
-             <button type="button" class="btn btn-danger-cta" data-self-grade="wrong">${icon('x', 16)} 记入错题</button>
-           </div>`
-        : ''}
+      ${renderSelfGradeBlock(q, needSelfGrade)}
 
       ${showCausePicker
         ? `<div class="info-box mt-12">

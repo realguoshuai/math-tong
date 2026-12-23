@@ -49,6 +49,7 @@ function createDefaultProgress() {
     highschoolLessonsCleared: {},
     blitzBest: { score: 0, maxCombo: 0 },
     sprintBest: { score: 0, count: 0, bestSec: 0 },
+    sprintHistory: [],
     diagnostic: null,
     problemRecords: {},
     drillRecords: {}
@@ -105,6 +106,7 @@ function normalizeProgress(raw) {
     highschoolLessonsCleared: src.highschoolLessonsCleared && typeof src.highschoolLessonsCleared === 'object' ? src.highschoolLessonsCleared : {},
     blitzBest: { ...base.blitzBest, ...(src.blitzBest || {}) },
     sprintBest: { ...base.sprintBest, ...(src.sprintBest || {}) },
+    sprintHistory: Array.isArray(src.sprintHistory) ? src.sprintHistory.slice(-20) : [],
     diagnostic: src.diagnostic && typeof src.diagnostic === 'object' ? src.diagnostic : null,
     problemRecords: src.problemRecords && typeof src.problemRecords === 'object' ? src.problemRecords : {},
     drillRecords: src.drillRecords && typeof src.drillRecords === 'object' ? src.drillRecords : {}
@@ -210,26 +212,39 @@ export const store = {
     persistAll();
   },
 
-  /* ---- 河南新高考基础保底分动态评估（45 ~ 115 分，目标 105 分） ---- */
+  /* ---- 河南新高考基础保底分动态评估（45 ~ 115 分，目标 105 分：理解 32 + 平时刷题 26 + 限时实考 12） ---- */
   computeBaseScore({ allFormulas = [], allTopics = [], allProblems = [], allDrills = [], allGaokaoReal = [] }) {
     const fMastered = allFormulas.filter((f) => progress.formulaProgress[f.id]?.status === 'mastered').length;
     const tLearned = allTopics.filter((t) => progress.conceptLearned?.[t.id]).length;
     const pSolved = allProblems.filter((p) => progress.problemRecords[p.id] && !progress.problemRecords[p.id].wrongActive).length;
     const dSolved = allDrills.filter((d) => progress.drillRecords[d.id]?.right && !progress.drillRecords[d.id]?.wrongActive).length;
     const rSolved = allGaokaoReal.filter((r) => progress.drillRecords[r.id]?.right && !progress.drillRecords[r.id]?.wrongActive).length;
-    const labsDone = Object.values(progress.labCleared || {}).filter(Boolean).length;
-    const juniorLessonsDone = Object.values(progress.juniorLessonsCleared || {}).filter(Boolean).length;
-    const highschoolLessonsDone = Object.values(progress.highschoolLessonsCleared || {}).filter(Boolean).length;
+    const labsDone = Math.min(7, Object.values(progress.labCleared || {}).filter(Boolean).length);
+    const juniorLessonsDone = Math.min(14, Object.values(progress.juniorLessonsCleared || {}).filter(Boolean).length);
+    const highschoolLessonsDone = Math.min(16, Object.values(progress.highschoolLessonsCleared || {}).filter(Boolean).length);
 
-    const fPts = allFormulas.length ? (fMastered / allFormulas.length) * 16 : 0;
-    const tPts = allTopics.length ? (tLearned / allTopics.length) * 9 : 0;
-    const pPts = allProblems.length ? (pSolved / allProblems.length) * 12 : 0;
-    const dPts = allDrills.length ? (dSolved / allDrills.length) * 17 : 0;
-    const rPts = allGaokaoReal.length ? (rSolved / allGaokaoReal.length) * 8 : 0;
-    const lPts = Math.min(7, labsDone) * 1.15;
-    const jPts = Math.min(14, juniorLessonsDone) * 0.45;
-    const hPts = Math.min(16, highschoolLessonsDone) * 0.6;
-    const score = Math.min(115, Math.round(45 + fPts + tPts + pPts + dPts + rPts + lPts + jPts + hPts));
+    // 1) 理解地基（最高 32 分）
+    const fPts = allFormulas.length ? (fMastered / allFormulas.length) * 12 : 0;
+    const tPts = allTopics.length ? (tLearned / allTopics.length) * 6 : 0;
+    const lPts = (labsDone / 7) * 5;
+    const jPts = (juniorLessonsDone / 14) * 3.5;
+    const hPts = (highschoolLessonsDone / 16) * 5.5;
+
+    // 2) 平时刷题与真题（最高 26 分）
+    const pPts = allProblems.length ? (pSolved / allProblems.length) * 8 : 0;
+    const dPts = allDrills.length ? (dSolved / allDrills.length) * 11 : 0;
+    const rPts = allGaokaoReal.length ? (rSolved / allGaokaoReal.length) * 7 : 0;
+
+    // 3) 限时实考检验（最高 12 分：15分钟冲刺 9 分 + 60秒排雷 3 分）
+    const hist = Array.isArray(progress.sprintHistory) ? progress.sprintHistory : [];
+    const bestSprint = Math.max(progress.sprintBest?.score || 0, ...hist.map((x) => x.score || 0));
+    const recent3 = hist.slice(-3);
+    const recentAvg = recent3.length ? recent3.reduce((s, x) => s + (x.score || 0), 0) / recent3.length : bestSprint;
+    const effSprint = hist.length ? bestSprint * 0.4 + recentAvg * 0.6 : bestSprint;
+    const sprintPts = Math.min(1, effSprint / 41) * 9;
+    const blitzPts = Math.min(1, (progress.blitzBest?.score || 0) / 15) * 3;
+
+    const score = Math.min(115, Math.round(45 + fPts + tPts + lPts + jPts + hPts + pPts + dPts + rPts + sprintPts + blitzPts));
     return { score, target: 105, labsDone, juniorLessonsDone, highschoolLessonsDone, realSolved: rSolved };
   },
 
@@ -353,16 +368,44 @@ export const store = {
     persistAll();
   },
 
-  recordSprint(score, usedSec) {
+  recordSprint(score, usedSec, { id = null, mode = 'real' } = {}) {
+    if (!Array.isArray(progress.sprintHistory)) progress.sprintHistory = [];
+    const entryId = id || `sp_${Date.now().toString(36)}`;
+    const existingIdx = progress.sprintHistory.findIndex((x) => x.id === entryId);
+    const isUpdate = existingIdx >= 0;
+
+    if (isUpdate) {
+      progress.sprintHistory[existingIdx] = {
+        ...progress.sprintHistory[existingIdx],
+        score,
+        usedSec
+      };
+    } else {
+      progress.sprintHistory.push({
+        id: entryId,
+        score,
+        max: 41,
+        usedSec,
+        mode,
+        at: Date.now()
+      });
+      if (progress.sprintHistory.length > 20) {
+        progress.sprintHistory = progress.sprintHistory.slice(-20);
+      }
+    }
+
     const prev = progress.sprintBest || { score: 0, count: 0, bestSec: 0 };
-    const isHigher = score > prev.score || (score === prev.score && (!prev.bestSec || usedSec < prev.bestSec));
+    const histMax = progress.sprintHistory.reduce((m, x) => Math.max(m, x.score || 0), 0);
+    const bestScore = Math.max(prev.score || 0, histMax, score);
+    const isHigher = score > (prev.score || 0) || (score === bestScore && (!prev.bestSec || usedSec < prev.bestSec));
     progress.sprintBest = {
-      score: Math.max(prev.score || 0, score),
-      count: (prev.count || 0) + 1,
+      score: bestScore,
+      count: isUpdate ? Math.max(1, prev.count || 1) : (prev.count || 0) + 1,
       bestSec: isHigher ? usedSec : prev.bestSec
     };
-    touchActivity('challenge');
+    if (!isUpdate) touchActivity('challenge');
     persistAll();
+    return entryId;
   },
 
   /* ---- 三步破题记录（5 类错因 + 2格血条连对消除） ---- */

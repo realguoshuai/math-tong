@@ -1846,6 +1846,8 @@ button {
   color: var(--primary);
   font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* ==================== 悬浮透明草稿纸画板 ==================== */
@@ -2096,6 +2098,84 @@ button {
   font-size: 11.5px;
   color: var(--text-muted);
   margin-top: 2px;
+}
+
+/* ==================== 15 分钟冲刺真提分走势图 ==================== */
+.sprint-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-top: 6px;
+}
+
+.sprint-chart-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* ==================== 解答题按步踩点自评 ==================== */
+.step-check-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.step-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step-check-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  text-align: left;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.step-check-item.checked {
+  background: var(--ok-bg);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.step-check-box {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  color: #FFFFFF;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-check-item.checked .step-check-box {
+  background: var(--ok-text);
+  border-color: var(--ok-text);
+}
+
+.step-check-text {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
 }
 
 .empty-state {

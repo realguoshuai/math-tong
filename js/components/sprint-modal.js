@@ -62,6 +62,7 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
   let spentMs = [];
   let fillSelfRight = null;
   let batchAddedWrong = false;
+  let currentRunId = null;
 
   document.body.style.overflow = 'hidden';
   root.classList.remove('hidden');
@@ -97,6 +98,7 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
     spentMs = paper.map(() => 0);
     fillSelfRight = null;
     batchAddedWrong = false;
+    currentRunId = `sp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
     phase = 'running';
     questionStartAt = Date.now();
 
@@ -150,7 +152,7 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
     stopTimer();
     phase = 'report';
     const { totalScore } = gradePaper();
-    store.recordSprint(totalScore, TOTAL_SECONDS - remaining);
+    store.recordSprint(totalScore, TOTAL_SECONDS - remaining, { id: currentRunId, mode });
     sfx.victory();
     if (totalScore >= 30) burstConfetti();
     render();
@@ -314,12 +316,14 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
         sfx.correct();
         fillSelfRight = true;
         const { totalScore: ns } = gradePaper();
-        store.recordSprint(ns, usedSec);
+        store.recordSprint(ns, usedSec, { id: currentRunId, mode });
         render();
       });
       root.querySelector('#sp-fill-wrong')?.addEventListener('click', () => {
         sfx.wrong();
         fillSelfRight = false;
+        const { totalScore: ns } = gradePaper();
+        store.recordSprint(ns, usedSec, { id: currentRunId, mode });
         render();
       });
       root.querySelector('#sp-add-wrongs')?.addEventListener('click', () => {
