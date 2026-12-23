@@ -17,10 +17,17 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=1.8.2">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/icon-180.png?v=1.8.2">
 
-  <!-- 本地化 KaTeX（离线可用） -->
-  <link rel="stylesheet" href="./assets/vendor/katex/katex.min.css">
+  <!-- 首屏关键模块并行预加载 -->
+  <link rel="modulepreload" href="./js/app.js">
+  <link rel="modulepreload" href="./js/store.js">
+  <link rel="modulepreload" href="./js/data-loader.js">
+  <link rel="modulepreload" href="./js/views/today.js">
+
+  <!-- 样式优先渲染，KaTeX 异步非阻塞加载并自动回填 -->
   <link rel="stylesheet" href="./css/app.css">
-  <script defer src="./assets/vendor/katex/katex.min.js"></script>
+  <link rel="stylesheet" href="./assets/vendor/katex/katex.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="./assets/vendor/katex/katex.min.css"></noscript>
+  <script async src="./assets/vendor/katex/katex.min.js" onload="window.__hydrateMath&&window.__hydrateMath()"></script>
 </head>
 <body>
   <div id="app-shell">
@@ -34,7 +41,7 @@
           </div>
           <div class="brand-text">
             <h1 class="brand-title">数学通</h1>
-            <p class="brand-sub" id="top-subtitle">河南新高考 · v1.11.0</p>
+            <p class="brand-sub" id="top-subtitle">河南新高考 · v1.11.1</p>
           </div>
         </div>
         <div class="top-actions">

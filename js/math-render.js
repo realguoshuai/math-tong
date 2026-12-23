@@ -24,7 +24,26 @@ export function renderTex(tex, displayMode = false) {
       return `<code>${escapeHtml(tex)}</code>`;
     }
   }
-  return `<code>${escapeHtml(tex)}</code>`;
+  return `<code class="katex-pending" data-katex-tex="${escapeHtml(tex)}" data-katex-display="${displayMode ? '1' : '0'}">${escapeHtml(tex)}</code>`;
+}
+
+export function hydratePendingMath(root = document) {
+  if (!window.katex) return;
+  root.querySelectorAll('code.katex-pending[data-katex-tex]').forEach((el) => {
+    const tex = el.getAttribute('data-katex-tex');
+    const displayMode = el.getAttribute('data-katex-display') === '1';
+    try {
+      const span = document.createElement('span');
+      span.innerHTML = window.katex.renderToString(tex, {
+        displayMode,
+        throwOnError: false,
+        strict: false
+      });
+      el.replaceWith(span.firstElementChild || span);
+    } catch {
+      el.classList.remove('katex-pending');
+    }
+  });
 }
 
 export function renderDisplayMath(tex) {

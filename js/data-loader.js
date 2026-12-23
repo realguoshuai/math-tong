@@ -80,27 +80,39 @@ export async function initCoreData() {
   };
 }
 
-export async function loadGradeData(gradeId) {
+export async function loadGradeLight(gradeId) {
   await initCoreData();
   const grade = cache.catalog.grades.find((g) => g.id === gradeId);
-  if (!grade) return { formulas: [], problems: [], topics: [] };
+  if (!grade) return { formulas: [], problems: [] };
 
   if (!cache.formulasByGrade.has(gradeId)) {
-    const [formulaChunks, problemChunks, topicChunks] = await Promise.all([
+    const [formulaChunks, problemChunks] = await Promise.all([
       Promise.all((grade.formulaFiles || []).map(fetchJson)),
-      Promise.all((grade.problemFiles || []).map(fetchJson)),
-      Promise.all((grade.topicFiles || []).map(fetchJson))
+      Promise.all((grade.problemFiles || []).map(fetchJson))
     ]);
     const formulas = formulaChunks.flat();
     const problems = problemChunks.flat();
-    const topics = topicChunks.flat();
-
     cache.formulasByGrade.set(gradeId, formulas);
     cache.problemsByGrade.set(gradeId, problems);
-    cache.topicsByGrade.set(gradeId, topics);
-
     formulas.forEach((f) => cache.formulaMap.set(f.id, f));
     problems.forEach((p) => cache.problemMap.set(p.id, p));
+  }
+
+  return {
+    formulas: cache.formulasByGrade.get(gradeId) || [],
+    problems: cache.problemsByGrade.get(gradeId) || []
+  };
+}
+
+export async function loadGradeData(gradeId) {
+  const { formulas, problems } = await loadGradeLight(gradeId);
+  const grade = cache.catalog.grades.find((g) => g.id === gradeId);
+  if (!grade) return { formulas: [], problems: [], topics: [] };
+
+  if (!cache.topicsByGrade.has(gradeId)) {
+    const topicChunks = await Promise.all((grade.topicFiles || []).map(fetchJson));
+    const topics = topicChunks.flat();
+    cache.topicsByGrade.set(gradeId, topics);
     topics.forEach((t) => {
       cache.topicMap.set(t.id, t);
       cache.topicByChapterMap.set(t.chapterId, t);
@@ -115,8 +127,8 @@ export async function loadGradeData(gradeId) {
   }
 
   return {
-    formulas: cache.formulasByGrade.get(gradeId) || [],
-    problems: cache.problemsByGrade.get(gradeId) || [],
+    formulas,
+    problems,
     topics: cache.topicsByGrade.get(gradeId) || []
   };
 }

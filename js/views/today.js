@@ -3,11 +3,26 @@
  * 环形提分战力卡 + 唯一立体主 CTA + 2×2 趣味训练宫格 + 初中微课与续学列表
  */
 
-import { getCatalog, getGaokaoReal, getHighschoolLessons, getJuniorLessons, loadAllGrades, loadGradeData } from '../data-loader.js';
+import { getCatalog, getGaokaoReal, getHighschoolLessons, getJuniorLessons, loadGradeLight } from '../data-loader.js';
 import { escapeHtml, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { icon } from '../components/icons.js';
 import { sfx } from '../components/sfx.js';
+
+const LAB_PREVIEW_BY_GRADE = {
+  g1: [
+    { topicId: 't2', preset: 'quadratic', title: '二次函数图象动态实验室', book: '必修一' },
+    { topicId: 't3', preset: 'hook', title: '对勾函数动态实验室', book: '必修一' },
+    { topicId: 't4', preset: 'exp_log', title: '指数与对数函数互反实验室', book: '必修一' },
+    { topicId: 't5', preset: 'unitcircle', title: '单位圆三角函数实验室', book: '必修一' }
+  ],
+  g2: [
+    { topicId: 't12', preset: 'circle', title: '圆的标准方程实验室', book: '选择性必修一' },
+    { topicId: 't13', preset: 'conic', title: '圆锥曲线离心率实验室', book: '选择性必修一' },
+    { topicId: 't15', preset: 'derivative', title: '原函数与导函数联动实验室', book: '选择性必修二' }
+  ],
+  g3: []
+};
 
 export async function renderTodayView(container, ctx) {
   const state = store.getState();
@@ -15,12 +30,11 @@ export async function renderTodayView(container, ctx) {
   const activeGrade = state.activeGrade || 'g1';
   const gradeMeta = catalog.grades.find((g) => g.id === activeGrade) || catalog.grades[0];
 
-  const [allData, gradeData] = await Promise.all([loadAllGrades(), loadGradeData(gradeMeta.id)]);
-  const { formulas, problems, topics } = gradeData;
+  const { formulas, problems } = await loadGradeLight(gradeMeta.id);
   const juniorLessons = getJuniorLessons();
   const hsLessons = getHighschoolLessons(gradeMeta.id);
 
-  const { score, target, labsDone, juniorLessonsDone, highschoolLessonsDone } = store.computeBaseScore(allData);
+  const { score, target, labsDone, juniorLessonsDone } = store.computeBaseScore();
   const ringCircumference = 245;
   const scoreRatio = Math.max(0.08, Math.min(1, score / target));
   const dashOffset = Math.round(ringCircumference * (1 - scoreRatio));
@@ -36,16 +50,16 @@ export async function renderTodayView(container, ctx) {
   const nextReal = realList.find((r) => state.drillRecords[r.id]?.wrongActive || !state.drillRecords[r.id]) || realList[0];
 
   const wrongCount =
-    allData.allProblems.filter((p) => state.problemRecords[p.id]?.wrongActive).length +
-    allData.allDrills.filter((d) => state.drillRecords[d.id]?.wrongActive).length +
-    realList.filter((r) => state.drillRecords[r.id]?.wrongActive).length;
+    Object.values(state.problemRecords || {}).filter((r) => r?.wrongActive).length +
+    Object.values(state.drillRecords || {}).filter((r) => r?.wrongActive).length;
 
   const nextJuniorLesson = juniorLessons.find((l) => !state.juniorLessonsCleared?.[l.id]) || juniorLessons[0];
   const nextHsLesson = hsLessons.find((l) => !state.highschoolLessonsCleared?.[l.id]) || hsLessons[0] || null;
   const gradeHsCleared = hsLessons.filter((l) => state.highschoolLessonsCleared?.[l.id]).length;
   const gradeShort = gradeMeta.label.slice(0, 2);
   const nextFormula = formulas.find((f) => state.formulaProgress[f.id]?.status !== 'mastered') || formulas[0];
-  const nextLab = topics.find((t) => t.concept?.widget && !state.labCleared?.[t.concept.widget.preset]) || topics.find((t) => t.concept?.widget);
+  const gradeLabs = LAB_PREVIEW_BY_GRADE[gradeMeta.id] || [];
+  const nextLab = gradeLabs.find((l) => !state.labCleared?.[l.preset]) || gradeLabs[0] || null;
   const nextProblem = problems.find((p) => state.problemRecords[p.id]?.wrongActive || !state.problemRecords[p.id]) || problems[0];
 
   const todayDone = (state.dailyLog.formulasDone || 0) + (state.dailyLog.problemsDone || 0) + (state.dailyLog.challengeRounds || 0) * 5;
@@ -245,7 +259,7 @@ export async function renderTodayView(container, ctx) {
           ? `<button type="button" class="group-row" id="row-next-lab">
                <span class="row-ic ic-mint">${icon('target', 18)}</span>
                <div class="row-body">
-                 <div class="row-title">${escapeHtml(nextLab.concept.widget.title)}</div>
+                 <div class="row-title">${escapeHtml(nextLab.title)}</div>
                  <div class="row-sub">动手调参小挑战 · ${escapeHtml(nextLab.book)}</div>
                </div>
                <span style="color:var(--primary);display:inline-flex;align-items:center;">${icon('chevronRight', 18)}</span>
@@ -305,7 +319,7 @@ export async function renderTodayView(container, ctx) {
 
   container.querySelector('#btn-go-all-problems')?.addEventListener('click', () => {
     sfx.tap();
-    ctx.navigate('problems', { gradeId: gradeMeta.id, track: topics.length ? 'drills' : 'real' });
+    ctx.navigate('problems', { gradeId: gradeMeta.id, track: gradeMeta.topicFiles?.length ? 'drills' : 'real' });
   });
 
   container.querySelector('#row-diagnostic')?.addEventListener('click', () => {
@@ -335,7 +349,7 @@ export async function renderTodayView(container, ctx) {
 
   container.querySelector('#row-next-lab')?.addEventListener('click', () => {
     sfx.tap();
-    ctx.navigate('formulas', { gradeId: gradeMeta.id, topicId: nextLab.id, mode: 'concept' });
+    ctx.navigate('formulas', { gradeId: gradeMeta.id, topicId: nextLab.topicId, mode: 'concept' });
   });
 
   container.querySelector('#row-next-formula')?.addEventListener('click', () => {

@@ -60,7 +60,7 @@ function createDefaultMeta(firstLearner) {
   return {
     schemaVersion: 3,
     theme: 'light',
-    soundEnabled: true,
+    soundEnabled: false,
     pwaGuideDismissed: false,
     aiConfig: {
       enabled: false,
@@ -139,7 +139,7 @@ function initStore() {
     }
     safeSetJson(META_KEY, meta);
   }
-  if (meta.soundEnabled === undefined) meta.soundEnabled = true;
+  if (meta.soundEnabled === undefined) meta.soundEnabled = false;
   if (!meta.learners.some((u) => u.id === meta.activeLearnerId)) {
     meta.activeLearnerId = meta.learners[0].id;
   }
@@ -178,7 +178,7 @@ export const store = {
     return {
       schemaVersion: 3,
       theme: meta.theme,
-      soundEnabled: meta.soundEnabled !== false,
+      soundEnabled: meta.soundEnabled === true,
       pwaGuideDismissed: meta.pwaGuideDismissed,
       aiConfig: meta.aiConfig,
       learners: meta.learners,
@@ -213,27 +213,43 @@ export const store = {
   },
 
   /* ---- 河南新高考基础保底分动态评估（45 ~ 115 分，目标 105 分：理解 32 + 平时刷题 26 + 限时实考 12） ---- */
-  computeBaseScore({ allFormulas = [], allTopics = [], allProblems = [], allDrills = [], allGaokaoReal = [] }) {
-    const fMastered = allFormulas.filter((f) => progress.formulaProgress[f.id]?.status === 'mastered').length;
-    const tLearned = allTopics.filter((t) => progress.conceptLearned?.[t.id]).length;
-    const pSolved = allProblems.filter((p) => progress.problemRecords[p.id] && !progress.problemRecords[p.id].wrongActive).length;
-    const dSolved = allDrills.filter((d) => progress.drillRecords[d.id]?.right && !progress.drillRecords[d.id]?.wrongActive).length;
-    const rSolved = allGaokaoReal.filter((r) => progress.drillRecords[r.id]?.right && !progress.drillRecords[r.id]?.wrongActive).length;
+  computeBaseScore({ allFormulas = [], allTopics = [], allProblems = [], allDrills = [], allGaokaoReal = [] } = {}) {
+    const fTotal = allFormulas.length || 25;
+    const tTotal = allTopics.length || 18;
+    const pTotal = allProblems.length || 18;
+    const dTotal = allDrills.length || 270;
+    const rTotal = allGaokaoReal.length || 30;
+
+    const fMastered = allFormulas.length
+      ? allFormulas.filter((f) => progress.formulaProgress[f.id]?.status === 'mastered').length
+      : Object.values(progress.formulaProgress || {}).filter((p) => p?.status === 'mastered').length;
+    const tLearned = allTopics.length
+      ? allTopics.filter((t) => progress.conceptLearned?.[t.id]).length
+      : Object.values(progress.conceptLearned || {}).filter(Boolean).length;
+    const pSolved = allProblems.length
+      ? allProblems.filter((p) => progress.problemRecords[p.id] && !progress.problemRecords[p.id].wrongActive).length
+      : Object.values(progress.problemRecords || {}).filter((r) => r && !r.wrongActive).length;
+    const dSolved = allDrills.length
+      ? allDrills.filter((d) => progress.drillRecords[d.id]?.right && !progress.drillRecords[d.id]?.wrongActive).length
+      : Object.entries(progress.drillRecords || {}).filter(([id, r]) => !id.startsWith('gk') && r?.right && !r?.wrongActive).length;
+    const rSolved = allGaokaoReal.length
+      ? allGaokaoReal.filter((r) => progress.drillRecords[r.id]?.right && !progress.drillRecords[r.id]?.wrongActive).length
+      : Object.entries(progress.drillRecords || {}).filter(([id, r]) => id.startsWith('gk') && r?.right && !r?.wrongActive).length;
     const labsDone = Math.min(7, Object.values(progress.labCleared || {}).filter(Boolean).length);
     const juniorLessonsDone = Math.min(14, Object.values(progress.juniorLessonsCleared || {}).filter(Boolean).length);
     const highschoolLessonsDone = Math.min(16, Object.values(progress.highschoolLessonsCleared || {}).filter(Boolean).length);
 
     // 1) 理解地基（最高 32 分）
-    const fPts = allFormulas.length ? (fMastered / allFormulas.length) * 12 : 0;
-    const tPts = allTopics.length ? (tLearned / allTopics.length) * 6 : 0;
+    const fPts = Math.min(1, fMastered / fTotal) * 12;
+    const tPts = Math.min(1, tLearned / tTotal) * 6;
     const lPts = (labsDone / 7) * 5;
     const jPts = (juniorLessonsDone / 14) * 3.5;
     const hPts = (highschoolLessonsDone / 16) * 5.5;
 
     // 2) 平时刷题与真题（最高 26 分）
-    const pPts = allProblems.length ? (pSolved / allProblems.length) * 8 : 0;
-    const dPts = allDrills.length ? (dSolved / allDrills.length) * 11 : 0;
-    const rPts = allGaokaoReal.length ? (rSolved / allGaokaoReal.length) * 7 : 0;
+    const pPts = Math.min(1, pSolved / pTotal) * 8;
+    const dPts = Math.min(1, dSolved / dTotal) * 11;
+    const rPts = Math.min(1, rSolved / rTotal) * 7;
 
     // 3) 限时实考检验（最高 12 分：15分钟冲刺 9 分 + 60秒排雷 3 分）
     const hist = Array.isArray(progress.sprintHistory) ? progress.sprintHistory : [];
@@ -556,7 +572,7 @@ export const store = {
       meta = {
         ...meta,
         theme: parsed.meta.theme === 'dark' ? 'dark' : 'light',
-        soundEnabled: parsed.meta.soundEnabled !== false,
+        soundEnabled: parsed.meta.soundEnabled === true,
         pwaGuideDismissed: Boolean(parsed.meta.pwaGuideDismissed),
         learners: parsed.meta.learners,
         activeLearnerId: parsed.meta.activeLearnerId || parsed.meta.learners[0].id

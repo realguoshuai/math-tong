@@ -1,23 +1,13 @@
 /**
- * 数学通 v1.3.0 PWA 应用入口：路由调度、主题/音效切换、初中急救、初中数形互动微课与全屏趣味挑战调度
+ * 数学通 v1.11.1 PWA 应用入口：极简首屏壳 + 全视图/弹窗按需动态加载 + 默认静音 + KaTeX 异步回填
  */
 
-import { openDailyChallenge, openTrapBlitz } from './components/challenge-modal.js';
-import { openDiagnosticModal } from './components/diagnostic-modal.js';
 import { icon } from './components/icons.js';
-import { closeJuniorDrawer, initJuniorDrawer, openJuniorDrawer } from './components/junior-drawer.js';
-import { openHighschoolLesson, openJuniorLesson } from './components/micro-lesson-modal.js';
 import { renderPwaGuide } from './components/pwa-guide.js';
-import { openScratchpad } from './components/scratchpad.js';
 import { sfx } from './components/sfx.js';
-import { openSkillTreeModal } from './components/skill-tree.js';
-import { openSprintModal } from './components/sprint-modal.js';
-import { openVariantModal } from './components/variant-gen.js';
 import { initCoreData } from './data-loader.js';
+import { hydratePendingMath } from './math-render.js';
 import { store } from './store.js';
-import { renderFormulasView } from './views/formulas.js';
-import { renderProblemsView } from './views/problems.js';
-import { renderProfileView } from './views/profile.js';
 import { renderTodayView } from './views/today.js';
 
 const viewRoot = document.getElementById('view-root');
@@ -32,6 +22,9 @@ const juniorQuickBtn = document.getElementById('btn-junior-quick');
 
 let currentTab = 'today';
 let toastTimer = null;
+let juniorDrawerReady = null;
+
+window.__hydrateMath = () => hydratePendingMath(document);
 
 function showToast(msg) {
   toastRoot.textContent = msg;
@@ -54,16 +47,26 @@ function applySoundIcon(enabled) {
   soundBtn.style.color = enabled ? 'var(--primary)' : 'var(--text-muted)';
 }
 
-const VIEWS = {
-  today: renderTodayView,
-  formulas: renderFormulasView,
-  problems: renderProblemsView,
-  profile: renderProfileView
+async function ensureJuniorDrawer() {
+  if (!juniorDrawerReady) {
+    juniorDrawerReady = import('./components/junior-drawer.js').then((mod) => {
+      mod.initJuniorDrawer();
+      return mod;
+    });
+  }
+  return juniorDrawerReady;
+}
+
+const VIEW_LOADERS = {
+  today: async () => renderTodayView,
+  formulas: async () => (await import('./views/formulas.js')).renderFormulasView,
+  problems: async () => (await import('./views/problems.js')).renderProblemsView,
+  profile: async () => (await import('./views/profile.js')).renderProfileView
 };
 
 const appContext = {
   navigate(tab, params = {}) {
-    if (!VIEWS[tab]) return;
+    if (!VIEW_LOADERS[tab]) return;
     currentTab = tab;
     navItems.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
@@ -74,58 +77,68 @@ const appContext = {
   refresh() {
     renderCurrent();
   },
-  openJunior(juniorId = null) {
-    openJuniorDrawer(juniorId);
+  async openJunior(juniorId = null) {
+    const mod = await ensureJuniorDrawer();
+    mod.openJuniorDrawer(juniorId);
   },
-  openJuniorLesson(lessonId = null) {
-    closeJuniorDrawer();
+  async openJuniorLesson(lessonId = null) {
+    if (juniorDrawerReady) (await juniorDrawerReady).closeJuniorDrawer();
+    const { openJuniorLesson } = await import('./components/micro-lesson-modal.js');
     openJuniorLesson({
       lessonId,
       onFinish: () => renderCurrent()
     });
   },
-  openHighschoolLesson(lessonId = null) {
-    closeJuniorDrawer();
+  async openHighschoolLesson(lessonId = null) {
+    if (juniorDrawerReady) (await juniorDrawerReady).closeJuniorDrawer();
+    const { openHighschoolLesson } = await import('./components/micro-lesson-modal.js');
     openHighschoolLesson({
       lessonId,
       onFinish: () => renderCurrent()
     });
   },
-  openDailyChallenge(gradeId) {
+  async openDailyChallenge(gradeId) {
+    const { openDailyChallenge } = await import('./components/challenge-modal.js');
     openDailyChallenge({
       gradeId: gradeId || store.getState().activeGrade || 'g1',
       onFinish: () => renderCurrent()
     });
   },
-  openTrapBlitz(gradeId) {
+  async openTrapBlitz(gradeId) {
+    const { openTrapBlitz } = await import('./components/challenge-modal.js');
     openTrapBlitz({
       gradeId: gradeId || store.getState().activeGrade || 'g1',
       onFinish: () => renderCurrent()
     });
   },
-  openScratchpad(clearOld = false) {
+  async openScratchpad(clearOld = false) {
+    const { openScratchpad } = await import('./components/scratchpad.js');
     openScratchpad(clearOld);
   },
-  openDiagnostic(viewReportOnly = false) {
+  async openDiagnostic(viewReportOnly = false) {
+    const { openDiagnosticModal } = await import('./components/diagnostic-modal.js');
     openDiagnosticModal({
       ctx: appContext,
       viewReportOnly,
       onFinish: () => renderCurrent()
     });
   },
-  openSprint() {
+  async openSprint() {
+    const { openSprintModal } = await import('./components/sprint-modal.js');
     openSprintModal({
       ctx: appContext,
       onFinish: () => renderCurrent()
     });
   },
-  openSkillTree() {
+  async openSkillTree() {
+    const { openSkillTreeModal } = await import('./components/skill-tree.js');
     openSkillTreeModal({
       ctx: appContext,
       onFinish: () => renderCurrent()
     });
   },
-  openVariant(opts = {}) {
+  async openVariant(opts = {}) {
+    const { openVariantModal } = await import('./components/variant-gen.js');
     openVariantModal({
       ...opts,
       onFinish: () => renderCurrent()
@@ -135,9 +148,11 @@ const appContext = {
 };
 
 async function renderCurrent(params = {}) {
-  const renderer = VIEWS[currentTab] || renderTodayView;
+  const loader = VIEW_LOADERS[currentTab] || VIEW_LOADERS.today;
   try {
+    const renderer = await loader();
     await renderer(viewRoot, appContext, params);
+    hydratePendingMath(viewRoot);
   } catch (err) {
     viewRoot.innerHTML = `
       <div class="card empty-state">
@@ -175,7 +190,6 @@ async function bootstrap() {
   const initialState = store.getState();
   applyTheme(initialState.theme);
   applySoundIcon(initialState.soundEnabled);
-  initJuniorDrawer();
   renderPwaGuide();
   registerServiceWorker();
 
@@ -196,7 +210,7 @@ async function bootstrap() {
 
   juniorQuickBtn.addEventListener('click', () => {
     sfx.tap();
-    openJuniorDrawer(null);
+    appContext.openJunior(null);
   });
 
   navItems.forEach((btn) => {
@@ -222,7 +236,7 @@ async function bootstrap() {
     const pill = e.target.closest('[data-junior-id]');
     if (pill) {
       sfx.tap();
-      openJuniorDrawer(pill.dataset.juniorId);
+      appContext.openJunior(pill.dataset.juniorId);
     }
   });
 

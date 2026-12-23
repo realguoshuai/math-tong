@@ -1,69 +1,25 @@
 const CACHE_PREFIX = 'math-tong-';
-const CACHE_NAME = 'math-tong-v1.11.0';
+const CACHE_NAME = 'math-tong-v1.11.1';
 
-const CORE_ASSETS = [
+/* 仅预缓存极简首屏壳（~10 文件），避免首次访问 55 并发安装风暴抢占首屏带宽；其余模块与题库访问时自动按需离线缓存 */
+const CORE_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest?v=1.8.2',
   './css/app.css',
-  './assets/icons/icon.svg?v=1.8.2',
-  './assets/icons/icon-180.png?v=1.8.2',
-  './assets/icons/icon-192.png?v=1.8.2',
-  './assets/icons/icon-512.png?v=1.8.2',
-  './assets/vendor/katex/katex.min.css',
-  './assets/vendor/katex/katex.min.js',
   './js/app.js',
   './js/store.js',
   './js/data-loader.js',
   './js/math-render.js',
-  './js/ai-coach.js',
-  './js/components/icons.js',
-  './js/components/sfx.js',
-  './js/components/junior-drawer.js',
-  './js/components/junior-labs.js',
-  './js/components/highschool-labs.js',
-  './js/components/g2-labs.js',
-  './js/components/g3-labs.js',
-  './js/components/micro-lesson-modal.js',
-  './js/components/pwa-guide.js',
-  './js/components/plots.js',
-  './js/components/challenge-modal.js',
-  './js/components/scratchpad.js',
-  './js/components/variant-gen.js',
-  './js/components/diagnostic-modal.js',
-  './js/components/sprint-modal.js',
-  './js/components/skill-tree.js',
   './js/views/today.js',
-  './js/views/formulas.js',
-  './js/views/problems.js',
-  './js/views/profile.js',
-  './data/catalog.json',
-  './data/junior-bridge.json',
-  './data/junior-lessons.json',
-  './data/highschool-lessons.json',
-  './data/gaokao-real.json',
-  './data/learn-guide.json',
-  './data/traps.json',
-  './data/formulas/g1-b1.json',
-  './data/formulas/g1-b2.json',
-  './data/formulas/g2-core.json',
-  './data/formulas/g3-core.json',
-  './data/problems/g1-b1.json',
-  './data/problems/g1-b2.json',
-  './data/problems/g2-core.json',
-  './data/problems/g3-core.json',
-  './data/topics/g1-b1.json',
-  './data/topics/g1-b2.json',
-  './data/topics/g2-sb1.json',
-  './data/topics/g2-sb2.json',
-  './data/topics/g2-sb3.json'
+  './data/catalog.json'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.all(
-        CORE_ASSETS.map((url) =>
+        CORE_SHELL.map((url) =>
           fetch(new Request(url, { cache: 'no-cache' }))
             .then((res) => (res.ok ? cache.put(url, res) : null))
             .catch(() => null)
@@ -93,6 +49,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // 1) 静态字体/图标/KaTeX：缓存优先（秒出）
   if (url.pathname.includes('/assets/')) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
@@ -109,16 +66,35 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const netReq = new Request(event.request.url, { cache: 'no-cache' });
+  // 2) HTML 导航：网络优先保证发版及时，离线兜底缓存
+  const isNav = event.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+  if (isNav) {
+    event.respondWith(
+      fetch(new Request(event.request.url, { cache: 'no-cache' }))
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // 3) JS / CSS / JSON：Stale-While-Revalidate（有缓存毫秒级秒开 + 后台静默更新）
   event.respondWith(
-    fetch(netReq)
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return res;
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(event.request).then((cached) => {
+        const netPromise = fetch(event.request)
+          .then((res) => {
+            if (res.ok) cache.put(event.request, res.clone());
+            return res;
+          })
+          .catch(() => cached);
+        return cached || netPromise;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+    )
   );
 });
