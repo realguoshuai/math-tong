@@ -8,6 +8,7 @@ import { getHighschoolLessonById, getHighschoolLessons, getJuniorLessonById, get
 import { escapeHtml, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { mountG2Lab } from './g2-labs.js';
+import { mountG3Lab } from './g3-labs.js';
 import { mountHighschoolLab } from './highschool-labs.js';
 import { icon } from './icons.js';
 import { mountJuniorLab } from './junior-labs.js';
@@ -55,9 +56,9 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
 
   const lessonIdx = lessons.findIndex((l) => l.id === lesson.id);
   const nextLesson = lessonIdx >= 0 && lessonIdx < lessons.length - 1 ? lessons[lessonIdx + 1] : null;
-  const gradePrefix = lesson.grade === 'g2' ? '高二' : '高一';
-  const scopeTitle = isHS ? `${lesson.book || gradePrefix}拦路虎微课` : '初中数形微课';
-  const doneHeadline = isHS ? `这个${gradePrefix}拦路虎彻底拿下啦！` : '这块初中地基拿稳啦！';
+  const gradePrefix = lesson.grade === 'g3' ? '高三' : lesson.grade === 'g2' ? '高二' : '高一';
+  const scopeTitle = isHS ? `${lesson.book || gradePrefix}微课` : '初中数形微课';
+  const doneHeadline = isHS ? `这个${gradePrefix}核心考点彻底拿下啦！` : '这块初中地基拿稳啦！';
   const fixesPrefix = isHS ? '直击新高考考点：' : '对应高中痛点：';
 
   const flow = {
@@ -116,7 +117,7 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
           <p class="ml-lead">${renderRichText(lesson.step1_intuition.lead)}</p>
           <p class="ml-analogy">${renderRichText(lesson.step1_intuition.analogy)}</p>
           <div class="ml-fixes-tag">
-            ${icon('bolt', 13)} ${fixesPrefix}${escapeHtml(lesson.fixesHighSchool)}
+            ${icon('bolt', 13)} ${fixesPrefix}${renderRichText(lesson.fixesHighSchool)}
           </div>
           <button type="button" class="btn btn-cta mt-12" id="ml-unlock-2">
             ${icon('play', 16)} ${escapeHtml(lesson.step1_intuition.cta)}
@@ -248,7 +249,7 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
         scrollToEl(aha);
       };
       if (isHS) {
-        if (!mountG2Lab(mountBox, lesson.labPreset, onGoalHit)) {
+        if (!mountG3Lab(mountBox, lesson.labPreset, onGoalHit) && !mountG2Lab(mountBox, lesson.labPreset, onGoalHit)) {
           mountHighschoolLab(mountBox, lesson.labPreset, onGoalHit);
         }
       } else {

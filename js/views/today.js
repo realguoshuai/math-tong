@@ -241,8 +241,7 @@ export async function renderTodayView(container, ctx) {
 
   container.querySelector('#tile-labs')?.addEventListener('click', () => {
     sfx.tap();
-    const labGrade = topics.length > 0 ? gradeMeta.id : 'g1';
-    ctx.navigate('formulas', { gradeId: labGrade, mode: 'concept' });
+    ctx.navigate('formulas', { gradeId: gradeMeta.id, mode: 'concept' });
   });
 
   container.querySelector('#tile-boss')?.addEventListener('click', () => {

@@ -85,7 +85,8 @@ export async function renderFormulasView(container, ctx, params = {}) {
     }
   }
 
-  const hasTopics = !isJunior && topics.length > 0;
+  const gradeHsLessons = isJunior ? [] : getHighschoolLessons(gradeMeta.id);
+  const hasTopics = !isJunior && (topics.length > 0 || gradeHsLessons.length > 0);
   if (!hasTopics && viewState.mode === 'concept') viewState.mode = 'study';
 
   const currentChapter = viewState.chapterId === 'all' ? null : getChapterMeta(viewState.chapterId);
@@ -221,7 +222,7 @@ export async function renderFormulasView(container, ctx, params = {}) {
                    <span class="badge ${cleared ? 'badge-ok' : 'badge-primary'}">${cleared ? '已通关' : escapeHtml(l.tag)}</span>
                  </div>
                  <div class="ml-fixes-tag mt-8">
-                   ${icon('bolt', 13)} 直击考点：${escapeHtml(l.fixesHighSchool)}
+                   ${icon('bolt', 13)} 直击考点：${renderRichText(l.fixesHighSchool)}
                  </div>
                  <button type="button" class="btn ${cleared ? 'btn-soft' : 'btn-primary'} btn-sm btn-block mt-12" data-open-highschool-lesson="${escapeHtml(l.id)}">
                    ${icon(cleared ? 'checkCircle' : 'play', 15)}

@@ -478,5 +478,165 @@
       "explain": "山峰关于 $\\mu = 100$ 左右对称，右尾 $P(X>110)=0.2$ 则左尾 $P(X<90)=0.2$，中间夹的面积就是 $1 - 0.2 - 0.2 = \\mathbf{0.6}$！",
       "takeaway": "$\\mu$ 定对称轴，$\\sigma$ 越小越瘦高；总面积 $= 1$，左右半边各 $0.5$，$1\\sigma/2\\sigma/3\\sigma$ 记住 $68.3\\% / 95.4\\% / 99.7\\%$"
     }
+  },
+  {
+    "id": "hl-ellipse-rope",
+    "order": 1,
+    "grade": "g3",
+    "book": "一轮保分",
+    "chapterId": "g3-ch1",
+    "labPreset": "hs_ellipse_rope",
+    "formulaRefs": ["f-g3-conic-e"],
+    "juniorRefs": ["jr-pythagoras-trig"],
+    "title": "椭圆焦点三角形与定长绳",
+    "subtitle": "两颗钉子一根绳，秒杀椭圆定义与周长保分题",
+    "duration": "2 分钟",
+    "tag": "选填必拿 5 分",
+    "fixesHighSchool": "椭圆定义求距离、焦点三角形周长 $2a+2c$、$a^2=b^2+c^2$ 防混",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "画椭圆最经典的方法，是在木板上钉两颗钉子 $F_1, F_2$，套一根**总长度固定为 $2a$ 的红绳**拉紧转一圈！",
+      "analogy": "所以椭圆上任何一点 $P$，到两焦点的距离之和永远等于绳长 **$|PF_1| + |PF_2| = 2a$**；再加上两钉子间距 $2c$，焦点三角形周长永远是 **$2a + 2c$**！",
+      "cta": "明白了，去拉着红绳转一圈"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指拖图摸规律",
+      "prompt": "拖动角度 $\\theta$ 让点 $P$ 沿椭圆奔跑，观察两条彩色焦半径此消彼长、总和却死死等于 $2a = 8.0$：",
+      "goalText": "动手目标：把动点 $P$ 拖到**短轴正上方顶点（$\\theta = 90^\\circ$）**，亲眼看见 $|PF_1|=|PF_2|=a$ 构成勾股直角三角形",
+      "aha": "看清短轴顶点那个直角三角形了吗？斜边永远是 **$a$**，两条直角边是 $b$ 和 $c$，所以椭圆里永远是 **$a$ 最大：$a^2 = b^2 + c^2$**！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "椭圆 $\\frac{x^2}{25} + \\frac{y^2}{16} = 1$ 上一点 $P$ 到左焦点 $F_1$ 的距离为 $3$，则 $P$ 到右焦点 $F_2$ 的距离以及焦点 $\\triangle PF_1 F_2$ 的周长分别是？",
+      "options": [
+        "$|PF_2| = 7$，周长 $16$",
+        "$|PF_2| = 7$，周长 $13$",
+        "$|PF_2| = 2$，周长 $10$",
+        "$|PF_2| = 22$，周长 $31$"
+      ],
+      "answer": 0,
+      "explain": "由 $a^2=25 \\Rightarrow a=5$，$c=\\sqrt{25-16}=3$；绳长 $2a=10$，故 $|PF_2|=10-3=7$，周长 $2a+2c=10+6=\\mathbf{16}$！",
+      "takeaway": "椭圆谁大谁是 $a^2$（$a$ 最大）；$|PF_1|+|PF_2|=2a$，焦点三角形周长 $= 2a+2c$（别把 $c$ 当焦距 $2c$）"
+    }
+  },
+  {
+    "id": "hl-hyperbola-asym",
+    "order": 2,
+    "grade": "g3",
+    "book": "一轮保分",
+    "chapterId": "g3-ch1",
+    "labPreset": "hs_hyperbola_asym",
+    "formulaRefs": ["f-g3-conic-e"],
+    "juniorRefs": ["jr-pythagoras-trig"],
+    "title": "双曲线渐近线开口与离心率",
+    "subtitle": "把方程右边的 $1$ 改成 $0$ 秒写渐近线，一图看穿离心率",
+    "duration": "2 分钟",
+    "tag": "选填高频送分",
+    "fixesHighSchool": "双曲线渐近线方程、离心率 $e=\\sqrt{1+(b/a)^2}$、等轴双曲线",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "双曲线的两条**渐近线**就像两条大喇叭边界——双曲线跑得越远，就越死死贴着这两条直线张开！",
+      "analogy": "渐近线越陡（斜率 $\\frac{b}{a}$ 越大），开口就越阔，特征直角三角形的斜边 $c=\\sqrt{a^2+b^2}$ 也越长，离心率 $e=\\frac{c}{a}$ 就越大！",
+      "cta": "去拖大虚半轴 b 拉开大喇叭"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指拖图摸规律",
+      "prompt": "固定 $a = 2.0$，拖动 $b$ 改变红色渐近线陡缓，盯住绿色特征直角三角形与离心率 $e$：",
+      "goalText": "动手目标：调节 **$b = 2.0$（使 $a = b$ 成为等轴双曲线）**，亲眼看见渐近线恰好呈 $45^\\circ$ 且 $e = \\sqrt{2} \\approx 1.41$",
+      "aha": "记住双曲线两个秒杀口诀：① **谁正谁是 $a^2$（$c$ 最大：$c^2 = a^2 + b^2$）**；② 求渐近线直接把标准方程右边的 **$1$ 改成 $0$** 解出 $y$！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "双曲线 $\\frac{x^2}{4} - \\frac{y^2}{5} = 1$ 的离心率 $e$ 与渐近线方程分别是？",
+      "options": [
+        "$e = \\frac{3}{2}$，渐近线 $y = \\pm \\frac{\\sqrt{5}}{2}x$",
+        "$e = \\frac{\\sqrt{5}}{2}$，渐近线 $y = \\pm \\frac{2}{\\sqrt{5}}x$",
+        "$e = \\frac{3}{4}$，渐近线 $y = \\pm \\frac{5}{4}x$",
+        "$e = \\frac{\\sqrt{5}}{3}$，渐近线 $y = \\pm \\frac{3}{2}x$"
+      ],
+      "answer": 0,
+      "explain": "$a=2, b=\\sqrt{5} \\Rightarrow c=\\sqrt{4+5}=3$，故 $e=\\frac{c}{a}=\\mathbf{\\frac{3}{2}}$；令右边为 $0$ 得 $y = \\pm\\mathbf{\\frac{\\sqrt{5}}{2}x}$！",
+      "takeaway": "双曲线 $c$ 最大（$c^2=a^2+b^2$），$e = \\frac{c}{a} = \\sqrt{1 + (\\frac{b}{a})^2} > 1$；渐近线直接令右边 $1 \\to 0$"
+    }
+  },
+  {
+    "id": "hl-expect-seesaw",
+    "order": 3,
+    "grade": "g3",
+    "book": "一轮保分",
+    "chapterId": "g3-ch1",
+    "labPreset": "hs_expect_seesaw",
+    "formulaRefs": ["f-g3-stat-expect"],
+    "juniorRefs": ["jr-power-rules"],
+    "title": "数学期望重心跷跷板",
+    "subtitle": "期望 $E(X)$ 不是玄学，它就是概率柱的物理平衡重心",
+    "duration": "2 分钟",
+    "tag": "概率大题拿满分",
+    "fixesHighSchool": "分布列概率总和验算、数学期望 $E(X)$ 计算、二项分布 $np$",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "把随机变量的每个取值 $1, 2, 3, 4$ 刻在木板上，把对应的概率 $p_i$ 当成**砝码重量**放上去！",
+      "analogy": "能让整根木板刚好保持水平不倒的**那个支点位置**，就是数学期望 $E(X) = \\sum x_i p_i$——哪边概率重，重心支点就往哪边偏！",
+      "cta": "去移动概率砝码找平衡重心"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指拖图摸规律",
+      "prompt": "拖动权重滑杆 $w$ 把概率砝码从左侧挪到右侧（总和恒为 $1.00$），盯住下方琥珀色重心支点：",
+      "goalText": "动手目标：向右加大高分端概率权重，把重心支点推到 **$E(X) \\ge 3.00$**",
+      "aha": "考场写完分布列，**第一秒把所有概率加一遍检查是不是严格等于 $1$**（天然验算器！），再把每列「上面数 × 下面概率」全加起来就是期望 $E(X)$！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "某次投篮得分 $X$ 取 $0$ 分的概率为 $0.4$，取 $2$ 分的概率为 $0.6$（总和 $1.0$），则数学期望 $E(X)$ 等于？",
+      "options": [
+        "$1.0$",
+        "$1.2$",
+        "$1.4$",
+        "$2.0$"
+      ],
+      "answer": 1,
+      "explain": "期望 $= 0 \\times 0.4 + 2 \\times 0.6 = \\mathbf{1.2}$（因为 $2$ 分那边权重 $0.6$ 更重，重心偏向 $2$ 一侧）！",
+      "takeaway": "列分布列必验 $\\sum p_i = 1$；$E(X) = \\sum x_i p_i$；若服从二项分布 $X \\sim B(n,p)$ 直接秒写 $E(X) = np$"
+    }
+  },
+  {
+    "id": "hl-tri-sine-cos",
+    "order": 4,
+    "grade": "g3",
+    "book": "一轮保分",
+    "chapterId": "g3-ch2",
+    "labPreset": "hs_tri_sine_cos",
+    "formulaRefs": ["f-g3-big3-pattern"],
+    "juniorRefs": ["jr-pythagoras-trig"],
+    "title": "解三角形余弦变脸与面积",
+    "subtitle": "一拖看透余弦定理就是「带修正项的勾股定理」",
+    "duration": "2 分钟",
+    "tag": "大题第 1 题保满分",
+    "fixesHighSchool": "河南新高考解答题第 1 题解三角形：正余弦边角互化与面积公式",
+    "step1_intuition": {
+      "badge": "第 1 步 · 先用人话看懂",
+      "lead": "余弦定理 $c^2 = a^2 + b^2 - 2ab\\cos C$ 看着长，其实它就是**勾股定理的升级版**！",
+      "analogy": "夹角 $C = 90^\\circ$ 时 $\\cos 90^\\circ = 0$，尾巴消失变回 $c^2=a^2+b^2$；角变锐时减正数（对边变短）；角变钝时减负数等于加正数（对边拉长）！",
+      "cta": "去把夹角从锐角拉成钝角"
+    },
+    "step2_lab": {
+      "badge": "第 2 步 · 手指拖图摸规律",
+      "prompt": "拖动夹角 $C$ 从 $30^\\circ$ 一路滑过 $90^\\circ$ 到 $150^\\circ$，观察对边 $c$ 与面积 $S = \\frac{1}{2}ab\\sin C$ 的联动：",
+      "goalText": "动手目标：把夹角 $C$ 拖过直角进入**钝角区（$C \\ge 120^\\circ$）**，亲眼看见 $\\cos C < 0$ 使 $c^2 > a^2 + b^2$",
+      "aha": "解三角形大题 90% 只有两把钥匙：① **看到边角混合**就用正弦定理 $\\frac{a}{\\sin A}=\\frac{b}{\\sin B}=\\frac{c}{\\sin C}=2R$ 统一成角或边；② **看到平方和 $a^2+b^2-c^2$ 或面积**立刻上余弦定理与 $S=\\frac{1}{2}ab\\sin C$！"
+    },
+    "step3_quiz": {
+      "badge": "第 3 步 · 10 秒数字验证",
+      "question": "在 $\\triangle ABC$ 中，已知 $a = 4$，$b = 3$，夹角 $C = 120^\\circ$（$\\cos 120^\\circ = -\\frac{1}{2}$），则 $c^2$ 等于多少？",
+      "options": [
+        "$13$",
+        "$25$",
+        "$37$",
+        "$49$"
+      ],
+      "answer": 2,
+      "explain": "钝角余弦为负，$c^2 = 4^2 + 3^2 - 2\\times 4\\times 3\\times(-\\frac{1}{2}) = 16 + 9 + 12 = \\mathbf{37}$！",
+      "takeaway": "$c^2 = a^2 + b^2 - 2ab\\cos C$（直角退化为勾股）；面积 $S = \\frac{1}{2}ab\\sin C$；大题先看边角互化"
+    }
   }
 ]
