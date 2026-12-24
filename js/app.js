@@ -154,6 +154,7 @@ const appContext = {
   async openSmartScore(opts = {}) {
     const { openSmartScoreModal } = await import('./components/smartscore-modal.js');
     openSmartScoreModal({
+      ctx: appContext,
       ...opts,
       onFinish: () => renderCurrent()
     });
@@ -254,7 +255,11 @@ async function bootstrap() {
     }
   });
 
-  await initCoreData();
+  const core = await initCoreData();
+  const topSub = document.getElementById('top-subtitle');
+  if (topSub && core?.catalog?.version) {
+    topSub.textContent = `河南新高考 · v${core.catalog.version}`;
+  }
   appContext.navigate('today');
 }
 

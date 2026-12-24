@@ -383,11 +383,27 @@ export function openMarbleslidesModal({ levelId = null, onFinish } = {}) {
         ctx2d.beginPath(); ctx2d.moveTo(0, py); ctx2d.lineTo(cssW, py); ctx2d.stroke();
       }
 
-      // 坐标轴
+      // 坐标轴与刻度数字（一眼对齐截距与顶点）
+      const ox = toPxX(0);
+      const oy = toPxY(0);
       ctx2d.strokeStyle = C.axis;
       ctx2d.lineWidth = 1.4;
-      ctx2d.beginPath(); ctx2d.moveTo(0, toPxY(0)); ctx2d.lineTo(cssW, toPxY(0)); ctx2d.stroke();
-      ctx2d.beginPath(); ctx2d.moveTo(toPxX(0), 0); ctx2d.lineTo(toPxX(0), cssH); ctx2d.stroke();
+      ctx2d.beginPath(); ctx2d.moveTo(0, oy); ctx2d.lineTo(cssW, oy); ctx2d.stroke();
+      ctx2d.beginPath(); ctx2d.moveTo(ox, 0); ctx2d.lineTo(ox, cssH); ctx2d.stroke();
+
+      ctx2d.fillStyle = C.axis;
+      ctx2d.font = '600 10px system-ui, -apple-system, sans-serif';
+      ctx2d.textAlign = 'center';
+      ctx2d.textBaseline = 'top';
+      for (const tx of [-4, -2, 2, 4]) {
+        ctx2d.fillText(String(tx), toPxX(tx), oy + 4);
+      }
+      ctx2d.textAlign = 'right';
+      ctx2d.textBaseline = 'middle';
+      for (const ty of [-4, -2, 2, 4]) {
+        ctx2d.fillText(String(ty), ox - 5, toPxY(ty));
+      }
+      ctx2d.fillText('0', ox - 4, oy + 9);
 
       // 函数曲线
       ctx2d.strokeStyle = C.curve;

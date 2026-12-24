@@ -50,9 +50,14 @@ export async function openDailyChallenge({ gradeId = 'g1', onFinish } = {}) {
   const [{ allFormulas, allDrills }, traps] = await Promise.all([loadAllGrades(), loadTraps()]);
   const state = store.getState();
 
-  // 1) 挑 1 道排雷题（优先当前学段）
+  // 1) 挑 1 道排雷题（优先当前学段；新手前几局优先基础前置章节，避免一上来被跨进度三角平移拍懵）
   const gradeTraps = traps.filter((t) => t.grade === gradeId);
-  const pickedTrap = shuffle(gradeTraps.length ? gradeTraps : traps)[0];
+  const trapPool = gradeTraps.length ? gradeTraps : traps;
+  const isBeginner = !state.diagnostic && Object.keys(state.drillRecords || {}).length < 5;
+  const earlyTraps = isBeginner
+    ? trapPool.filter((t) => /集合|不等式|函数/.test(t.tag || '') && !/三角|对数|指/.test(t.tag || ''))
+    : [];
+  const pickedTrap = shuffle(earlyTraps.length ? earlyTraps : trapPool)[0];
 
   // 2) 挑 1 张待复习公式做拼积木
   const gradeFormulas = allFormulas.filter((f) => f.grade === gradeId && f.puzzle);

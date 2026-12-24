@@ -3,10 +3,11 @@
  * 0→100 实时熟练度仪表盘：三档自适应出题（热身/爬坡/挑战）+ 答错强制「我的选择 vs 正确思路」对照卡 + 自动联动错题血条
  */
 
-import { getChapterMeta, loadAllGrades } from '../data-loader.js';
+import { getChapterMeta, getHighschoolLessonById, getHighschoolLessons, loadAllGrades } from '../data-loader.js';
 import { escapeHtml, hydratePendingMath, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { icon } from './icons.js';
+import { renderJuniorPills } from './junior-drawer.js';
 import { burstConfetti, sfx } from './sfx.js';
 import { VARIANT_TEMPLATES } from './variant-gen.js';
 
@@ -53,7 +54,7 @@ function shuffle(arr) {
   return copy;
 }
 
-export async function openSmartScoreModal({ gradeId = null, onFinish } = {}) {
+export async function openSmartScoreModal({ gradeId = null, ctx = null, onFinish } = {}) {
   const root = document.getElementById('challenge-modal-root');
   if (!root) return;
 
@@ -68,7 +69,7 @@ export async function openSmartScoreModal({ gradeId = null, onFinish } = {}) {
     <div class="challenge-shell">
       <div class="challenge-top">
         <button type="button" class="close-btn" id="ss-loading-close" aria-label="关闭">${icon('x', 18)}</button>
-        <span style="font-size:15px;font-weight:700;">SmartScore 动态熟练度冲分</span>
+        <span style="font-size:15px;font-weight:700;">阶梯熟练度冲分</span>
         <span class="badge badge-muted">加载题库…</span>
       </div>
       <div class="card empty-state">正在装填分层题库与变式引擎…</div>
@@ -216,14 +217,20 @@ export async function openSmartScoreModal({ gradeId = null, onFinish } = {}) {
     );
     const isWrong = session.submitted && session.picked !== q.ans;
     const isRight = session.submitted && session.picked === q.ans;
+    const matchedLesson = isWrong
+      ? ((q.lessonRef && getHighschoolLessonById(q.lessonRef)) ||
+         getHighschoolLessons().find((l) => l.chapterId === q.chapterId) ||
+         null)
+      : null;
+    const wrongDeltaLabel = session.lastDelta < 0 ? `${session.lastDelta} 分` : '0 分起底不扣分';
 
     root.innerHTML = `
       <div class="challenge-shell">
         <div class="challenge-top">
           <button type="button" class="close-btn" id="ss-close" aria-label="关闭">${icon('x', 18)}</button>
           <div style="flex:1;min-width:0;">
-            <div style="font-size:15px;font-weight:700;line-height:1.2;">SmartScore 熟练度冲分</div>
-            <div class="section-hint num">本区历史最高 ${bestSaved} 分 · 80 分过关</div>
+            <div style="font-size:15px;font-weight:700;line-height:1.2;">阶梯熟练度冲分</div>
+            <div class="section-hint num">本区最高 ${bestSaved} 分 · 冲 80 过关</div>
           </div>
           <button type="button" class="top-pill-btn" id="ss-scratchpad" style="height:32px;padding:0 10px;">
             ${icon('pen', 13)} 草稿纸
@@ -241,7 +248,7 @@ export async function openSmartScoreModal({ gradeId = null, onFinish } = {}) {
         <div class="ss-meter">
           <div>
             <div class="ss-score-num ${zone.numCls} num">${session.score}</div>
-            <div style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:2px;">SmartScore</div>
+            <div style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:2px;">当前熟练度</div>
           </div>
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
@@ -291,7 +298,7 @@ export async function openSmartScoreModal({ gradeId = null, onFinish } = {}) {
                        ? '满分 100 达成！你是本区大师！'
                        : session.score >= 80 && session.score - session.lastDelta < 80
                          ? `突破 80 分过关线！（+${session.lastDelta} 分）`
-                         : `答对了！SmartScore +${session.lastDelta} 分${session.streak >= 3 ? ` · ${session.streak} 连击` : ''}`}
+                         : `答对了！熟练度 +${session.lastDelta} 分${session.streak >= 3 ? ` · ${session.streak} 连击` : ''}`}
                    </div>
                    <div>${renderRichText(q.exp || '')}</div>
                  </div>
@@ -304,7 +311,7 @@ export async function openSmartScoreModal({ gradeId = null, onFinish } = {}) {
 
             ${isWrong
               ? `<div class="feedback-banner err reveal mt-12">
-                   <div style="font-weight:700;">答偏了（${session.lastDelta} 分）· 先对照错因再继续，同题已记入错题血条</div>
+                   <div style="font-weight:700;">答偏了（${wrongDeltaLabel}）· 先对照错因再继续，同题已记入错题血条</div>
                  </div>
                  <div class="ss-compare-grid">
                    <div class="ss-compare-box mine">
@@ -328,6 +335,16 @@ export async function openSmartScoreModal({ gradeId = null, onFinish } = {}) {
                         </div>`
                      : ''}
                  </div>
+                 ${renderJuniorPills(q.juniorRefs)}
+                 ${matchedLesson
+                   ? `<button type="button" class="real-lesson-cta" id="ss-open-lesson" data-ss-lesson="${escapeHtml(matchedLesson.id)}">
+                        <span class="real-lesson-cta-main">
+                          ${icon('sparkles', 16)}
+                          <span>没看懂？2 分钟微课补这招：${renderRichText(matchedLesson.title)}</span>
+                        </span>
+                        ${icon('chevronRight', 16)}
+                      </button>`
+                   : ''}
                  <div class="btn-row mt-12">
                    <button type="button" class="btn btn-primary btn-block" id="ss-next">
                      ${icon('checkCircle', 16)} 看懂错因了，继续冲分 →
@@ -340,6 +357,20 @@ export async function openSmartScoreModal({ gradeId = null, onFinish } = {}) {
     `;
 
     hydratePendingMath(root);
+
+    if (session.submitted) {
+      requestAnimationFrame(() => {
+        root.querySelector('#ss-next')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+
+    root.querySelector('#ss-open-lesson')?.addEventListener('click', () => {
+      const targetId = matchedLesson?.id;
+      if (!targetId) return;
+      sfx.tap();
+      close();
+      if (ctx?.openHighschoolLesson) ctx.openHighschoolLesson(targetId);
+    });
 
     root.querySelector('#ss-close')?.addEventListener('click', () => { sfx.tap(); close(); });
     root.querySelector('#ss-scratchpad')?.addEventListener('click', () => {

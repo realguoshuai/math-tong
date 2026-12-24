@@ -17,6 +17,21 @@ import { generateVariantForLesson } from './variant-gen.js';
 
 const OPT_KEYS = ['A', 'B', 'C', 'D'];
 
+function extractNumSig(text) {
+  return (String(text || '').match(/\d+(?:\.\d+)?/g) || []).join(',');
+}
+
+function pickFreshVariant(lessonId, baseQuestion, prevQuestion = '') {
+  const forbidden = new Set([extractNumSig(baseQuestion), extractNumSig(prevQuestion)].filter(Boolean));
+  let chosen = generateVariantForLesson(lessonId);
+  for (let i = 0; i < 10; i++) {
+    const sig = extractNumSig(chosen?.q);
+    if (!sig || !forbidden.has(sig)) return chosen;
+    chosen = generateVariantForLesson(lessonId);
+  }
+  return chosen;
+}
+
 let modalRoot = null;
 
 function getRoot() {
@@ -310,8 +325,9 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
   };
 
   const renderQuizStage2 = () => {
+    const prevQ = flow.variant?.q || '';
     flow.quizStage = 2;
-    flow.variant = generateVariantForLesson(lesson.id);
+    flow.variant = pickFreshVariant(lesson.id, lesson.step3_quiz.question, prevQ);
     flow.variantSubmitted = false;
     updateMasteryLights();
     updateProgressBar();

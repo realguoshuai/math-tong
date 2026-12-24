@@ -143,7 +143,7 @@ export async function renderProblemsView(container, ctx, params = {}) {
       <span>${escapeHtml(filterBarText)}</span>
       <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
         <button type="button" class="inline-action-link" id="btn-open-scratchpad">${icon('pen', 13)} 草稿纸</button>
-        <button type="button" class="inline-action-link" id="btn-quick-smartscore">${icon('flame', 13)} 冲分</button>
+        <button type="button" class="inline-action-link" id="btn-quick-smartscore">${icon('flame', 13)} 熟练度</button>
         <button type="button" style="color:var(--primary);font-weight:600;" id="btn-quick-blitz">60 秒排雷 ›</button>
       </div>
     </div>
@@ -592,19 +592,21 @@ function renderScaffoldWorkspace(prob, idx, list, record) {
       </div>
     </article>
 
-    <section class="card card-compact">
-      <div class="section-head">
-        <h3 class="section-title" style="font-size:14.5px;">AI 思路追问</h3>
-        <span class="badge ${isAiReady() ? 'badge-ok' : 'badge-muted'}">${isAiReady() ? '已连接' : '二期预留'}</span>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <input id="ai-question-input" class="field-input" type="text" placeholder="哪一步看不懂？例如：为什么这里要变号？">
-        <button type="button" class="btn btn-soft btn-sm" id="btn-ask-ai" style="flex-shrink:0;" ${viewState.aiLoading ? 'disabled' : ''}>
-          ${viewState.aiLoading ? '思考中…' : '问助教'}
-        </button>
-      </div>
-      ${viewState.aiReply ? `<div class="info-box mt-8">${renderRichText(viewState.aiReply)}</div>` : ''}
-    </section>
+    ${isAiReady()
+      ? `<section class="card card-compact">
+           <div class="section-head">
+             <h3 class="section-title" style="font-size:14.5px;">AI 思路追问</h3>
+             <span class="badge badge-ok">已连接</span>
+           </div>
+           <div style="display:flex;gap:8px;">
+             <input id="ai-question-input" class="field-input" type="text" placeholder="哪一步看不懂？例如：为什么这里要变号？">
+             <button type="button" class="btn btn-soft btn-sm" id="btn-ask-ai" style="flex-shrink:0;" ${viewState.aiLoading ? 'disabled' : ''}>
+               ${viewState.aiLoading ? '思考中…' : '问助教'}
+             </button>
+           </div>
+           ${viewState.aiReply ? `<div class="info-box mt-8">${renderRichText(viewState.aiReply)}</div>` : ''}
+         </section>`
+      : ''}
   `;
 }
 

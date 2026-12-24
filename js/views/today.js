@@ -63,6 +63,7 @@ export async function renderTodayView(container, ctx) {
   const nextProblem = problems.find((p) => state.problemRecords[p.id]?.wrongActive || !state.problemRecords[p.id]) || problems[0];
 
   const todayDone = (state.dailyLog.formulasDone || 0) + (state.dailyLog.problemsDone || 0) + (state.dailyLog.challengeRounds || 0) * 5;
+  const isFreshStarter = !state.diagnostic && todayDone === 0 && score <= 50;
 
   container.innerHTML = `
     <section class="home-hero-head">
@@ -99,8 +100,8 @@ export async function renderTodayView(container, ctx) {
           </div>
         </div>
         <div class="hero-meta">
-          <span class="badge badge-primary">河南新高考 · 3 分钟微闯关</span>
-          <h3 class="hero-headline">${score >= 95 ? '基础盘已稳，继续冲刺中档高分' : `先把 ${escapeHtml(gradeMeta.label)} 拿稳，向 ${target} 分迈进`}</h3>
+          <span class="badge badge-primary">${isFreshStarter ? '新手第 1 步 · 先找短板' : '河南新高考 · 3 分钟微闯关'}</span>
+          <h3 class="hero-headline">${isFreshStarter ? '不确定从哪补起？3 分钟测出你的 4 块薄弱点' : score >= 95 ? '基础盘已稳，继续冲刺中档高分' : `先把 ${escapeHtml(gradeMeta.label)} 拿稳，向 ${target} 分迈进`}</h3>
           <div class="hero-kpis num">
             <span>连学 <strong>${state.streak.count}</strong> 天</span>
             <span>今日已练 <strong>${todayDone}</strong> 项</span>
@@ -108,10 +109,18 @@ export async function renderTodayView(container, ctx) {
         </div>
       </div>
 
-      <button type="button" class="btn btn-cta mt-12" id="btn-start-daily">
-        ${icon('play', 18)}
-        开始今日 5 关挑战
-      </button>
+      ${isFreshStarter
+        ? `<button type="button" class="btn btn-cta mt-12" id="btn-start-first-diag">
+             ${icon('activity', 18)}
+             开始 3 分钟摸底体检（推荐第 1 步）
+           </button>
+           <button type="button" class="btn btn-soft btn-block btn-sm mt-8" id="btn-start-daily">
+             ${icon('play', 15)} 直接玩今日 5 关基础挑战
+           </button>`
+        : `<button type="button" class="btn btn-cta mt-12" id="btn-start-daily">
+             ${icon('play', 18)}
+             开始今日 5 关挑战
+           </button>`}
     </section>
 
     <!-- 首屏黄金位：先补地基 · 初中数形微课（无需下滑一眼直达） -->
@@ -226,8 +235,8 @@ export async function renderTodayView(container, ctx) {
         <button type="button" class="group-row" id="row-smartscore">
           <span class="row-ic ic-amber">${icon('flame', 18)}</span>
           <div class="row-body">
-            <div class="row-title">SmartScore 动态熟练度冲分</div>
-            <div class="row-sub">0→100 实时计分 · 答错强制双栏错因对照</div>
+            <div class="row-title">阶梯熟练度冲分（0→100）</div>
+            <div class="row-sub">三档自适应出题 · 答错双栏对照 + 微课急救</div>
           </div>
           <span class="badge ${bestSmartScore >= 80 ? 'badge-ok' : 'badge-warn'} num">${bestSmartScore > 0 ? `最高 ${bestSmartScore}` : '冲 80 过关'}</span>
         </button>
@@ -301,6 +310,11 @@ export async function renderTodayView(container, ctx) {
       store.setActiveGrade(btn.dataset.pickGrade);
       renderTodayView(container, ctx);
     });
+  });
+
+  container.querySelector('#btn-start-first-diag')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openDiagnostic(false);
   });
 
   container.querySelector('#btn-start-daily')?.addEventListener('click', () => {

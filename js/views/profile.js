@@ -45,7 +45,7 @@ export async function renderProfileView(container, ctx) {
       id: d.id,
       grade: d.grade,
       chapterId: d.chapterId,
-      title: stripRichPreview(d.q),
+      title: truncateRichPreview(d.q, 34),
       cause: state.drillRecords[d.id]?.cause || 'no_idea',
       record: state.drillRecords[d.id]
     }))
@@ -491,15 +491,30 @@ function renderSprintTrendCard(history) {
   `;
 }
 
-function stripRichPreview(text) {
-  const clean = String(text || '')
-    .replace(/\$([^$]+)\$/g, '$1')
-    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2')
-    .replace(/\\[a-zA-Z]+/g, ' ')
-    .replace(/\*\*/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return clean.length > 32 ? `${clean.slice(0, 32)}…` : clean;
+function truncateRichPreview(text, maxChars = 34) {
+  const clean = String(text || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const tokens = clean.match(/\$[^$]+\$|[^$]+/g) || [];
+  let out = '';
+  let visLen = 0;
+  for (const tok of tokens) {
+    if (tok.startsWith('$') && tok.endsWith('$')) {
+      const innerLen = Math.max(2, tok.slice(1, -1).replace(/\\[a-zA-Z]+/g, 'x').replace(/[{}]/g, '').length);
+      if (visLen > 0 && visLen + innerLen > maxChars) {
+        return `${out}…`;
+      }
+      out += tok;
+      visLen += innerLen;
+    } else {
+      const remain = maxChars - visLen;
+      if (tok.length > remain) {
+        out += tok.slice(0, Math.max(0, remain));
+        return `${out}…`;
+      }
+      out += tok;
+      visLen += tok.length;
+    }
+  }
+  return out;
 }
 
 function renderGuideSection(sec) {
