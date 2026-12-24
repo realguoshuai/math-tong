@@ -86,6 +86,46 @@ function replaceLatexSqrt(str) {
   return s;
 }
 
+const SUP_MAP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+
+function replaceAbsBars(str) {
+  if (!str.includes('|')) return str;
+  const openParensDepth = [];
+  let parenDepth = 0;
+  let out = '';
+  let prevKind = 'start';
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '(') {
+      parenDepth += 1;
+      out += ch;
+      prevKind = 'open';
+    } else if (ch === ')') {
+      if (openParensDepth.length && openParensDepth[openParensDepth.length - 1] === parenDepth) {
+        return str;
+      }
+      parenDepth = Math.max(0, parenDepth - 1);
+      out += ch;
+      prevKind = 'val';
+    } else if (ch === '|') {
+      const canClose = openParensDepth.length > 0 && openParensDepth[openParensDepth.length - 1] === parenDepth && prevKind === 'val';
+      if (canClose) {
+        openParensDepth.pop();
+        out += ')';
+        prevKind = 'val';
+      } else {
+        openParensDepth.push(parenDepth);
+        out += 'abs(';
+        prevKind = 'open';
+      }
+    } else {
+      out += ch;
+      prevKind = /[0-9a-zA-Z.]/.test(ch) ? 'val' : 'op';
+    }
+  }
+  return openParensDepth.length === 0 ? out : str;
+}
+
 export function normalizeMathStr(raw) {
   let s = String(raw || '').trim();
   // 全角转半角 + 常见中文符号统一
@@ -93,6 +133,7 @@ export function normalizeMathStr(raw) {
   s = s
     .replace(/\$/g, '')
     .replace(/\\left|\\right/g, '')
+    .replace(/\\(?:lvert|rvert|vert)\b/g, '|')
     .replace(/\\mathrm\{([^}]*)\}/g, '$1')
     .replace(/\\text\{([^}]*)\}/g, '$1')
     .replace(/\\\{/g, '{')
@@ -102,7 +143,11 @@ export function normalizeMathStr(raw) {
     .replace(/[−–—]/g, '-')
     .replace(/，/g, ',')
     .replace(/°|\^\\circ|\^\{\\circ\}/g, '')
-    .replace(/π|\\pi/g, 'pi');
+    .replace(/π|\\pi/g, 'pi')
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (seq) => {
+      const digits = Array.from(seq).map((c) => SUP_MAP[c]).join('');
+      return digits.length > 1 ? `^(${digits})` : `^${digits}`;
+    });
 
   s = replaceLatexFrac(s);
   s = replaceLatexSqrt(s);
@@ -114,6 +159,8 @@ export function normalizeMathStr(raw) {
     .replace(/\b(ln|lg|log|sin|cos|tan|sqrt)\s+([0-9]+(?:\.[0-9]+)?|[a-zA-Z])\b/g, '$1($2)')
     .replace(/\b(ln|lg|log|sin|cos|tan|sqrt)([0-9]+(?:\.[0-9]+)?)\b/g, '$1($2)')
     .replace(/\s+/g, '');
+
+  s = replaceAbsBars(s);
 
   return s;
 }

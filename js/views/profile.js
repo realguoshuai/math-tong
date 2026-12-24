@@ -151,11 +151,11 @@ export async function renderProfileView(container, ctx, params = {}) {
       </div>
       <p class="section-hint" style="margin-top:0;">每只错题有 2 格血条，重做对 1 次打成残血，连对 2 次直接 KO 移出！</p>
 
-      <div class="btn-row mt-8" style="margin-bottom:10px;">
-        <button type="button" class="btn btn-soft btn-sm" id="btn-prof-add-photo-wrong">${icon('camera', 14)} + 拍校内错题</button>
+      <div class="btn-row mt-8" style="margin-bottom:10px;gap:6px;flex-wrap:nowrap;">
+        <button type="button" class="btn btn-soft btn-sm" id="btn-prof-add-photo-wrong" style="min-width:0;padding:0 8px;white-space:nowrap;">${icon('camera', 14)} 拍错题</button>
         ${wrongItems.length > 0
-          ? `<button type="button" class="btn btn-primary btn-sm" id="btn-prof-boss-rush">${icon('flame', 14)} Boss 连战</button>
-             <button type="button" class="btn btn-outline btn-sm" id="btn-prof-print-wrongs">${icon('printer', 14)} A4 打印卷</button>`
+          ? `<button type="button" class="btn btn-primary btn-sm" id="btn-prof-boss-rush" style="min-width:0;padding:0 8px;white-space:nowrap;">${icon('flame', 14)} Boss 连战</button>
+             <button type="button" class="btn btn-outline btn-sm" id="btn-prof-print-wrongs" style="min-width:0;padding:0 8px;white-space:nowrap;">${icon('printer', 14)} A4 打印</button>`
           : ''}
       </div>
 
@@ -224,13 +224,13 @@ export async function renderProfileView(container, ctx, params = {}) {
 
     <!-- 学习数据看板 -->
     <section class="card">
-      <div class="section-head">
+      <div class="section-head" style="flex-wrap:wrap;row-gap:6px;">
         <h2 class="section-title" style="display:flex;align-items:center;gap:6px;">${icon('chartLine', 18)} 学习数据看板</h2>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="inline-action-link" id="btn-prof-weekly-card">${icon('share', 13)} 战报图</button>
-          <button type="button" class="inline-action-link" id="btn-prof-skill-tree">${icon('map', 13)} 技能树 ›</button>
-          <span class="badge badge-primary num">保底 ${score}/${target} 分</span>
-        </div>
+        <span class="badge badge-primary num">保底 ${score}/${target} 分</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:-2px;margin-bottom:6px;">
+        <button type="button" class="inline-action-link" id="btn-prof-weekly-card">${icon('share', 13)} 生成战报图</button>
+        <button type="button" class="inline-action-link" id="btn-prof-skill-tree">${icon('map', 13)} 95 分技能树 ›</button>
       </div>
       <div class="stats-grid mt-8">
         <div class="stat-box">
@@ -438,7 +438,7 @@ export async function renderProfileView(container, ctx, params = {}) {
     try {
       await navigator.clipboard.writeText(code);
       sfx.correct();
-      ctx.toast('进度口令已复制！可直接微信发给另一台手机粘贴恢复');
+      ctx.toast('进度口令已复制，可发微信跨机恢复');
     } catch {
       window.prompt('长按全选复制你的进度口令（MT1:...）：', code);
     }

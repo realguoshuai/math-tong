@@ -280,7 +280,7 @@ export async function openPhotoWrongModal({ ctx = null, viewId = null, onFinish 
           hasImage: Boolean(pendingPhotoUrl)
         });
         sfx.correct();
-        ctx?.toast?.('已存入本机错题 Boss 本（支持 A4 打印与遗忘曲线回炉）');
+        ctx?.toast?.('已存入本机错题 Boss 本');
         close();
       } catch (e) {
         saving = false;

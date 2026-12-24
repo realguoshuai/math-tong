@@ -1,9 +1,9 @@
 /**
- * 迷你自由函数画图器（Mini Desmos · v1.15.0）
+ * 迷你自由函数画图器（Mini Desmos · v1.15.1）
  * 复用零 eval 的 math-eval.js 表达式引擎：自由输入任意 f(x) 与 g(x)，支持单指平移/缩放，自动标出零点、极值点与两曲线交点
  */
 
-import { bindMathKeypad, compileRealFn, renderMathKeypadHtml } from '../math-eval.js';
+import { compileRealFn } from '../math-eval.js';
 import { escapeHtml } from '../math-render.js';
 import { icon } from './icons.js';
 import { sfx } from './sfx.js';
@@ -14,6 +14,19 @@ const PRESETS = [
   { label: '对数零点', f: 'ln(x) + x - 2', g: '' },
   { label: '对勾函数', f: 'x + 4/x', g: '' },
   { label: '方程求根', f: 'x^2 - 2', g: 'x' }
+];
+
+const GRAPH_KEYPAD_KEYS = [
+  { label: 'x', insert: 'x' },
+  { label: '^', insert: '^' },
+  { label: 'sqrt(', insert: 'sqrt(' },
+  { label: 'ln(', insert: 'ln(' },
+  { label: 'e^', insert: 'e^' },
+  { label: 'sin(', insert: 'sin(' },
+  { label: 'cos(', insert: 'cos(' },
+  { label: 'abs(', insert: 'abs(' },
+  { label: '(', insert: '(' },
+  { label: ')', insert: ')' }
 ];
 
 function bisectRoot(diffFn, a, b, iters = 24) {
@@ -131,6 +144,7 @@ export function openGraphPlotterModal({ initialExpr = 'x^3 - 3x', initialG = '',
 
   let exprF = initialExpr;
   let exprG = initialG;
+  let activeInputId = 'gp-input-f';
   let centerX = 0;
   let centerY = 0;
   let spanX = 12; // [-6, 6]
@@ -149,20 +163,15 @@ export function openGraphPlotterModal({ initialExpr = 'x^3 - 3x', initialG = '',
   };
 
   const render = () => {
-    const fn1 = compileRealFn(exprF);
-    const fn2 = exprG.trim() ? compileRealFn(exprG) : null;
-    const fErr = exprF.trim() && !fn1;
-    const gErr = exprG.trim() && !fn2;
-
     root.innerHTML = `
       <div class="challenge-shell">
         <div class="challenge-top">
           <button type="button" class="close-btn" id="gp-close" aria-label="关闭">${icon('x', 18)}</button>
           <div style="flex:1;min-width:0;">
-            <div style="font-size:15px;font-weight:700;line-height:1.2;">自由函数画图器（迷你 Desmos）</div>
-            <div class="section-hint">输入任意 f(x) · 自动标零点、极值与交点</div>
+            <div id="gp-title" style="font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">自由函数画图器</div>
+            <div class="section-hint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">迷你 Desmos · 自动标零点、极值与交点</div>
           </div>
-          <div style="display:flex;gap:4px;">
+          <div style="display:flex;gap:4px;flex-shrink:0;">
             <button type="button" class="icon-btn" id="gp-zoom-in" style="width:32px;height:32px;font-weight:800;" aria-label="放大">+</button>
             <button type="button" class="icon-btn" id="gp-zoom-out" style="width:32px;height:32px;font-weight:800;" aria-label="缩小">−</button>
           </div>
@@ -182,17 +191,20 @@ export function openGraphPlotterModal({ initialExpr = 'x^3 - 3x', initialG = '',
             <div class="list-stack mt-8">
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="badge badge-primary" style="flex-shrink:0;">f(x) =</span>
-                <input id="gp-input-f" class="field-input" type="text" value="${escapeHtml(exprF)}" placeholder="如 x^3 - 3x、ln(x)+x-2、sin(2x)">
+                <input id="gp-input-f" class="field-input" type="text" value="${escapeHtml(exprF)}" placeholder="如 x^3 - 3x、|x|-1、ln(x)+x-2">
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="badge badge-ok" style="flex-shrink:0;">g(x) =</span>
                 <input id="gp-input-g" class="field-input" type="text" value="${escapeHtml(exprG)}" placeholder="选填第二条函数（自动找交点）">
               </div>
-              ${renderMathKeypadHtml('gp-input-f')}
+              <div class="math-keypad" id="gp-keypad">
+                ${GRAPH_KEYPAD_KEYS.map(
+                  (k) => `<button type="button" class="math-key-btn" data-gp-key="${escapeHtml(k.insert)}">${escapeHtml(k.label)}</button>`
+                ).join('')}
+              </div>
             </div>
 
-            ${fErr ? '<div class="feedback-banner err mt-8">f(x) 表达式语法有误，支持 + - * / ^、sqrt、ln、sin、cos、abs、e、pi 与变量 x。</div>' : ''}
-            ${gErr ? '<div class="feedback-banner err mt-8">g(x) 表达式语法有误，请检查括号与符号。</div>' : ''}
+            <div id="gp-err-box" class="feedback-banner err mt-8 hidden"></div>
 
             <div class="info-box mt-8" id="gp-features-box" style="font-size:12.5px;"></div>
           </div>
@@ -256,7 +268,9 @@ export function openGraphPlotterModal({ initialExpr = 'x^3 - 3x', initialG = '',
         ctx2d.textBaseline = 'top';
         for (let gx = Math.ceil(xMin / gridStep) * gridStep; gx <= xMax; gx += gridStep) {
           if (Math.abs(gx) < gridStep * 0.1) continue;
-          ctx2d.fillText(fmtTick(gx), toX(gx), oy + 3);
+          const px = toX(gx);
+          if (px < 14 || px > cssW - 14) continue;
+          ctx2d.fillText(fmtTick(gx), px, oy + 3);
         }
       }
       if (ox >= 18 && ox <= cssW) {
@@ -264,7 +278,9 @@ export function openGraphPlotterModal({ initialExpr = 'x^3 - 3x', initialG = '',
         ctx2d.textBaseline = 'middle';
         for (let gy = Math.ceil(yMin / gridStep) * gridStep; gy <= yMax; gy += gridStep) {
           if (Math.abs(gy) < gridStep * 0.1) continue;
-          ctx2d.fillText(fmtTick(gy), ox - 4, toY(gy));
+          const py = toY(gy);
+          if (py < 10 || py > cssH - 10) continue;
+          ctx2d.fillText(fmtTick(gy), ox - 4, py);
         }
       }
 
@@ -316,6 +332,24 @@ export function openGraphPlotterModal({ initialExpr = 'x^3 - 3x', initialG = '',
       feats.extrema.forEach((pt) => drawDot(pt, '#F59E0B'));
       feats.intersections.forEach((pt) => drawDot(pt, '#7C3AED'));
 
+      const errBox = root.querySelector('#gp-err-box');
+      if (errBox) {
+        const errs = [];
+        if (exprF.trim() && !curF) {
+          errs.push('f(x) 语法有误，支持 + - * / ^、|x|、x²、sqrt、ln、sin、cos、abs、e、pi 与变量 x。');
+        }
+        if (exprG.trim() && !curG) {
+          errs.push('g(x) 语法有误，请检查括号与运算符。');
+        }
+        if (errs.length) {
+          errBox.textContent = errs.join(' ');
+          errBox.classList.remove('hidden');
+        } else {
+          errBox.textContent = '';
+          errBox.classList.add('hidden');
+        }
+      }
+
       const box = root.querySelector('#gp-features-box');
       if (box) {
         const fmtPts = (arr) => (arr.length ? arr.map((p) => `${p.kind === 'max' ? '极大' : p.kind === 'min' ? '极小' : ''}(${p.x}, ${p.y})`).join('、') : '当前视野内无');
@@ -328,7 +362,27 @@ export function openGraphPlotterModal({ initialExpr = 'x^3 - 3x', initialG = '',
     };
 
     draw();
-    bindMathKeypad(root);
+
+    const inpF = root.querySelector('#gp-input-f');
+    const inpG = root.querySelector('#gp-input-g');
+    inpF?.addEventListener('focus', () => { activeInputId = 'gp-input-f'; });
+    inpG?.addEventListener('focus', () => { activeInputId = 'gp-input-g'; });
+
+    root.querySelectorAll('[data-gp-key]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => {
+        const inp = root.querySelector(`#${activeInputId}`) || inpF;
+        if (!inp || inp.disabled) return;
+        const ins = btn.dataset.gpKey || '';
+        const start = inp.selectionStart ?? inp.value.length;
+        const end = inp.selectionEnd ?? inp.value.length;
+        inp.value = inp.value.slice(0, start) + ins + inp.value.slice(end);
+        const nextPos = start + ins.length;
+        inp.focus();
+        inp.setSelectionRange(nextPos, nextPos);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
 
     canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();

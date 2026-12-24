@@ -1,12 +1,13 @@
 /**
- * 错题 Boss 一键连战模式（v1.14.0）
- * 一次拉起最多 5 只待消错题 Boss 连续攻克：覆盖单选/多选/填空自动判分，连对 2 次当场 KO 放烟花
+ * 错题 Boss 一键连战模式（v1.15.1）
+ * 一次拉起最多 5 只待消错题 Boss 连续攻克：覆盖单选/多选/填空自动判分 + 校内拍照错题原图回炉，连对 2 次当场 KO 放烟花
  */
 
 import { getChapterMeta, loadAllGrades } from '../data-loader.js';
 import { bindMathKeypad, checkMathAnswer, renderMathKeypadHtml } from '../math-eval.js';
 import { escapeHtml, hydratePendingMath, renderRichText } from '../math-render.js';
-import { store } from '../store.js';
+import { getImageDataUrl } from '../media-db.js';
+import { CAUSE_MAP, store } from '../store.js';
 import { icon } from './icons.js';
 import { openScratchpad } from './scratchpad.js';
 import { burstConfetti, sfx } from './sfx.js';
@@ -45,15 +46,37 @@ export async function openBossRushModal({ ctx, onFinish } = {}) {
   if (closedEarly) return;
 
   const state0 = store.getState();
-  const pool = [...allGaokaoReal, ...allDrills]
+  const customPool = (state0.customWrongs || [])
+    .filter((c) => c?.wrongActive)
+    .map((c) => ({
+      ...c,
+      isCustom: true,
+      _hp: c.consecutiveCorrect === 1 ? 1 : 2
+    }));
+
+  const drillPool = [...allGaokaoReal, ...allDrills]
     .filter((q) => (q.type === 1 || q.type === 2 || q.type === 3) && state0.drillRecords[q.id]?.wrongActive)
-    .sort((a, b) => {
-      // 残血（还差 1 击 KO）优先出场，爽感拉满
-      const hpA = state0.drillRecords[a.id]?.consecutiveCorrect === 1 ? 1 : 2;
-      const hpB = state0.drillRecords[b.id]?.consecutiveCorrect === 1 ? 1 : 2;
-      return hpA - hpB;
-    })
+    .map((q) => ({
+      ...q,
+      isCustom: false,
+      _hp: state0.drillRecords[q.id]?.consecutiveCorrect === 1 ? 1 : 2
+    }));
+
+  // 残血（还差 1 击 KO）优先出场，爽感拉满
+  const pool = [...customPool, ...drillPool]
+    .sort((a, b) => a._hp - b._hp)
     .slice(0, 5);
+
+  const photoMap = new Map();
+  await Promise.all(
+    pool
+      .filter((item) => item.isCustom && item.hasImage)
+      .map(async (item) => {
+        const url = await getImageDataUrl(item.id);
+        if (url) photoMap.set(item.id, url);
+      })
+  );
+  if (closedEarly) return;
 
   const run = {
     queue: pool,
@@ -65,7 +88,8 @@ export async function openBossRushModal({ ctx, onFinish } = {}) {
     lastKo: false,
     pickedSingle: null,
     pickedMulti: new Set(),
-    fillText: ''
+    fillText: '',
+    customReveal: false
   };
 
   const render = () => {
@@ -82,8 +106,8 @@ export async function openBossRushModal({ ctx, onFinish } = {}) {
               <div style="width:54px;height:54px;border-radius:16px;margin:0 auto 12px;background:var(--ok-bg);color:var(--ok-text);display:flex;align-items:center;justify-content:center;">
                 ${icon('trophy', 28)}
               </div>
-              <h3 class="section-title">目前没有可连战的选填错题 Boss！</h3>
-              <p class="section-hint mt-8">去「阶梯熟练度冲分」或「15 分钟保分冲刺」练一轮，算错的题会自动集结到这里等你 KO。</p>
+              <h3 class="section-title">目前没有可连战的错题 Boss！</h3>
+              <p class="section-hint mt-8">去「阶梯熟练度冲分」「15 分钟保分冲刺」或拍一道校内错题，算错的题会自动集结到这里等你 KO。</p>
               <button type="button" class="btn btn-cta mt-12" id="br-close-btn">返回</button>
             </div>
           </div>
@@ -135,52 +159,94 @@ export async function openBossRushModal({ ctx, onFinish } = {}) {
     }
 
     const q = run.queue[run.idx];
-    const rec = store.getState().drillRecords[q.id];
+    const latestState = store.getState();
+    const rec = q.isCustom
+      ? (latestState.customWrongs || []).find((x) => x.id === q.id)
+      : latestState.drillRecords[q.id];
     const hp = !rec?.wrongActive ? 0 : (rec.consecutiveCorrect === 1 ? 1 : 2);
     const ch = getChapterMeta(q.chapterId);
     const pct = Math.max(12, Math.round(((run.idx + (run.submitted ? 1 : 0)) / run.queue.length) * 100));
 
+    let bodyHtml = '';
     let interactiveHtml = '';
-    if (q.type === 1) {
-      interactiveHtml = `
-        <div class="opt-list">
-          ${(q.opts || []).map((opt, i) => {
-            let cls = '';
-            if (run.submitted) {
-              if (i === q.ans) cls = 'correct';
-              else if (i === run.pickedSingle) cls = 'wrong';
-            }
-            return `<button type="button" class="opt-btn ${cls}" data-br-single="${i}" ${run.submitted ? 'disabled' : ''}>
-              <span class="opt-key">${OPT_KEYS[i]}</span>
-              <span>${renderRichText(opt)}</span>
-            </button>`;
-          }).join('')}
-        </div>`;
-    } else if (q.type === 2) {
-      const ansSet = new Set(q.ans || []);
-      interactiveHtml = `
-        <div class="section-hint mt-8">多选题：全对才算命中打血</div>
-        <div class="opt-list">
-          ${(q.opts || []).map((opt, i) => {
-            let cls = run.pickedMulti.has(i) ? 'selected' : '';
-            if (run.submitted) {
-              if (ansSet.has(i)) cls = 'correct';
-              else if (run.pickedMulti.has(i)) cls = 'wrong';
-            }
-            return `<button type="button" class="opt-btn ${cls}" data-br-multi="${i}" ${run.submitted ? 'disabled' : ''}>
-              <span class="opt-key">${OPT_KEYS[i]}</span>
-              <span>${renderRichText(opt)}</span>
-            </button>`;
-          }).join('')}
+    if (q.isCustom) {
+      const photoUrl = photoMap.get(q.id) || null;
+      const cm = CAUSE_MAP[q.cause] || { label: '校内错题' };
+      bodyHtml = `
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <span class="badge badge-warn">校内错题</span>
+          <span class="badge badge-muted">${escapeHtml(cm.label)}</span>
         </div>
-        ${!run.submitted ? '<button type="button" class="btn btn-cta mt-12" id="br-submit-multi">发动攻击（提交多选）</button>' : ''}`;
-    } else {
+        <h3 class="section-title mt-8" style="font-size:16px;line-height:1.5;">${renderRichText(q.title)}</h3>
+        ${photoUrl
+          ? `<img src="${photoUrl}" alt="校内错题照片" style="width:100%;max-height:260px;object-fit:contain;border-radius:12px;border:1px solid var(--border);margin-top:8px;display:block;background:var(--surface-muted);">`
+          : q.hasImage
+            ? '<div class="info-box mt-8">未在本机找到原图（可能已换机或被浏览器清理），请对照笔记重做</div>'
+            : ''}
+      `;
+      const hasNotes = Boolean(q.answer || q.note);
+      const notesHtml = hasNotes
+        ? `<div class="mt-12">
+             ${!run.customReveal && !run.submitted
+               ? '<button type="button" class="btn btn-soft btn-block btn-sm" id="br-custom-reveal">先自己重做，再展开我的笔记/答案 ›</button>'
+               : `<div class="detail-stack">
+                    ${q.answer ? `<div class="detail-item"><div class="info-box-title">记录答案</div>${renderRichText(q.answer)}</div>` : ''}
+                    ${q.note ? `<div class="detail-item"><div class="info-box-title">思路笔记 / 易错点</div>${renderRichText(q.note)}</div>` : ''}
+                  </div>`}
+           </div>`
+        : '';
       interactiveHtml = `
-        <div class="mt-12">
-          <input id="br-fill-input" class="field-input" type="text" placeholder="输入填空答案自动判分" value="${escapeHtml(run.fillText)}" ${run.submitted ? 'disabled' : ''}>
-          ${!run.submitted ? renderMathKeypadHtml('br-fill-input') : ''}
-          ${!run.submitted ? '<button type="button" class="btn btn-cta mt-12" id="br-submit-fill">发动攻击（自动判分）</button>' : ''}
-        </div>`;
+        ${notesHtml}
+        ${!run.submitted
+          ? `<div class="judge-grid mt-12">
+               <button type="button" class="btn btn-ok-cta" id="br-custom-right">${icon('check', 16)} 独立做对了</button>
+               <button type="button" class="btn btn-danger-cta" id="br-custom-wrong">${icon('x', 16)} 还是卡壳</button>
+             </div>`
+          : ''}
+      `;
+    } else {
+      bodyHtml = `<div style="font-size:15.5px;line-height:1.75;margin-top:6px;">${renderRichText(q.q)}</div>`;
+      if (q.type === 1) {
+        interactiveHtml = `
+          <div class="opt-list">
+            ${(q.opts || []).map((opt, i) => {
+              let cls = '';
+              if (run.submitted) {
+                if (i === q.ans) cls = 'correct';
+                else if (i === run.pickedSingle) cls = 'wrong';
+              }
+              return `<button type="button" class="opt-btn ${cls}" data-br-single="${i}" ${run.submitted ? 'disabled' : ''}>
+                <span class="opt-key">${OPT_KEYS[i]}</span>
+                <span>${renderRichText(opt)}</span>
+              </button>`;
+            }).join('')}
+          </div>`;
+      } else if (q.type === 2) {
+        const ansSet = new Set(q.ans || []);
+        interactiveHtml = `
+          <div class="section-hint mt-8">多选题：全对才算命中打血</div>
+          <div class="opt-list">
+            ${(q.opts || []).map((opt, i) => {
+              let cls = run.pickedMulti.has(i) ? 'selected' : '';
+              if (run.submitted) {
+                if (ansSet.has(i)) cls = 'correct';
+                else if (run.pickedMulti.has(i)) cls = 'wrong';
+              }
+              return `<button type="button" class="opt-btn ${cls}" data-br-multi="${i}" ${run.submitted ? 'disabled' : ''}>
+                <span class="opt-key">${OPT_KEYS[i]}</span>
+                <span>${renderRichText(opt)}</span>
+              </button>`;
+            }).join('')}
+          </div>
+          ${!run.submitted ? '<button type="button" class="btn btn-cta mt-12" id="br-submit-multi">发动攻击（提交多选）</button>' : ''}`;
+      } else {
+        interactiveHtml = `
+          <div class="mt-12">
+            <input id="br-fill-input" class="field-input" type="text" placeholder="输入填空答案自动判分" value="${escapeHtml(run.fillText)}" ${run.submitted ? 'disabled' : ''}>
+            ${!run.submitted ? renderMathKeypadHtml('br-fill-input') : ''}
+            ${!run.submitted ? '<button type="button" class="btn btn-cta mt-12" id="br-submit-fill">发动攻击（自动判分）</button>' : ''}
+          </div>`;
+      }
     }
 
     root.innerHTML = `
@@ -202,7 +268,7 @@ export async function openBossRushModal({ ctx, onFinish } = {}) {
               </span>
             </div>
 
-            <div style="font-size:15.5px;line-height:1.75;margin-top:6px;">${renderRichText(q.q)}</div>
+            ${bodyHtml}
             ${interactiveHtml}
 
             ${run.submitted
@@ -212,10 +278,10 @@ export async function openBossRushModal({ ctx, onFinish } = {}) {
                        ? 'KO 击杀！连续 2 次答对，已彻底移出错题本！'
                        : run.lastRight
                          ? '漂亮！打掉 Boss 1 格血，再对 1 次即可彻底 KO！'
-                         : 'Boss 回满 2 格血了，先看懂下面思路下次再战！'}
+                         : 'Boss 回满 2 格血了，先看懂思路下次再战！'}
                    </div>
-                   ${q.type === 3 ? `<div><strong>标准答案：</strong>${renderRichText(q.ansDisplay || '')}</div>` : ''}
-                   <div>${renderRichText(q.exp || '')}</div>
+                   ${!q.isCustom && q.type === 3 ? `<div><strong>标准答案：</strong>${renderRichText(q.ansDisplay || '')}</div>` : ''}
+                   ${!q.isCustom ? `<div>${renderRichText(q.exp || '')}</div>` : ''}
                  </div>
                  <div class="btn-row mt-12">
                    <button type="button" class="btn btn-soft btn-sm" id="br-ask-ai" style="flex:0 0 auto;">${icon('sparkles', 14)} 问 AI</button>
@@ -235,7 +301,9 @@ export async function openBossRushModal({ ctx, onFinish } = {}) {
     const applyJudge = (isRight) => {
       run.submitted = true;
       run.lastRight = isRight;
-      const res = store.recordDrill(q.id, isRight, isRight ? null : 'no_idea');
+      const res = q.isCustom
+        ? (store.recordCustomWrongAttempt(q.id, isRight) || { cleared: false })
+        : store.recordDrill(q.id, isRight, isRight ? null : 'no_idea');
       run.lastKo = Boolean(res.cleared);
       if (isRight) {
         run.hitCount += 1;
@@ -256,7 +324,29 @@ export async function openBossRushModal({ ctx, onFinish } = {}) {
     root.querySelector('#br-scratch')?.addEventListener('click', () => { sfx.tap(); openScratchpad(); });
     root.querySelector('#br-ask-ai')?.addEventListener('click', () => {
       sfx.tap();
-      ctx?.openAiDrawer?.({ topic: q.topic || ch?.name || '', q: q.q, opts: q.opts, ansDisplay: q.ansDisplay || '', exp: q.exp || '' });
+      if (q.isCustom) {
+        const photoUrl = photoMap.get(q.id) || null;
+        ctx?.openAiDrawer?.({
+          initialImage: photoUrl,
+          initialPrompt: `这是我拍的校内错题「${q.title}」，请用大白话分步告诉我第一步思路和防错点。`
+        });
+      } else {
+        ctx?.openAiDrawer?.({ topic: q.topic || ch?.name || '', q: q.q, opts: q.opts, ansDisplay: q.ansDisplay || '', exp: q.exp || '' });
+      }
+    });
+
+    root.querySelector('#br-custom-reveal')?.addEventListener('click', () => {
+      sfx.tap();
+      run.customReveal = true;
+      render();
+    });
+    root.querySelector('#br-custom-right')?.addEventListener('click', () => {
+      if (run.submitted) return;
+      applyJudge(true);
+    });
+    root.querySelector('#br-custom-wrong')?.addEventListener('click', () => {
+      if (run.submitted) return;
+      applyJudge(false);
     });
 
     root.querySelectorAll('[data-br-single]').forEach((btn) => {
@@ -301,6 +391,7 @@ export async function openBossRushModal({ ctx, onFinish } = {}) {
       run.pickedSingle = null;
       run.pickedMulti = new Set();
       run.fillText = '';
+      run.customReveal = false;
       render();
     });
   };
