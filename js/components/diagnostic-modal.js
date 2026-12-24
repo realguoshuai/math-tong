@@ -2,7 +2,7 @@
  * 3 分钟入学摸底体检（v1.10.0）：8 道阶梯诊断题横跨 4 大维度，生成专属补洞微课清单
  */
 
-import { escapeHtml, renderRichText } from '../math-render.js';
+import { escapeHtml, hydratePendingMath, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { icon } from './icons.js';
 import { openScratchpad } from './scratchpad.js';
@@ -236,6 +236,8 @@ export function openDiagnosticModal({ ctx, viewReportOnly = false, onFinish } = 
         </div>
       `;
 
+      hydratePendingMath(root);
+
       root.querySelector('#diag-close')?.addEventListener('click', () => { sfx.tap(); close(); });
       root.querySelector('#diag-retest')?.addEventListener('click', () => {
         sfx.tap();
@@ -262,7 +264,12 @@ export function openDiagnosticModal({ ctx, viewReportOnly = false, onFinish } = 
     }
 
     const item = DIAGNOSTIC_ITEMS[idx];
-    const pct = Math.round(((idx + 1) / DIAGNOSTIC_ITEMS.length) * 100);
+    const picked = answers[item.id];
+    const answeredCount = DIAGNOSTIC_ITEMS.filter((it) => answers[it.id] !== undefined && answers[it.id] >= 0).length;
+    const pct = Math.max(12, Math.round((answeredCount / DIAGNOSTIC_ITEMS.length) * 100));
+    const isLast = idx === DIAGNOSTIC_ITEMS.length - 1;
+    const hasPicked = picked !== undefined && picked >= 0;
+
     root.innerHTML = `
       <div class="challenge-shell">
         <div class="challenge-top">
@@ -271,55 +278,111 @@ export function openDiagnosticModal({ ctx, viewReportOnly = false, onFinish } = 
           <span class="section-hint num">${idx + 1}/${DIAGNOSTIC_ITEMS.length}</span>
           <button type="button" class="top-pill-btn" id="diag-scratch" style="height:32px;padding:0 10px;">${icon('pen', 13)} 草稿纸</button>
         </div>
+
+        <div class="sprint-sheet" aria-label="体检题号导航">
+          ${DIAGNOSTIC_ITEMS.map((it, i) => {
+            const done = answers[it.id] !== undefined && answers[it.id] >= 0;
+            return `<button type="button" class="sprint-num ${i === idx ? 'current' : ''} ${done ? 'done' : ''}" data-diag-jump="${i}">${i + 1}</button>`;
+          }).join('')}
+        </div>
+
         <div class="challenge-body">
           <div class="card">
             <div class="section-head">
               <span class="badge badge-primary">${icon('activity', 13)} 3 分钟基础摸底体检</span>
               <span class="badge badge-muted">${escapeHtml(item.tag)}</span>
             </div>
-            <p class="section-hint" style="margin-top:0;">不会就直觉选或跳过，如实作答才能生成最准的补洞路线。</p>
+            <p class="section-hint" style="margin-top:0;">选好后可随时点上方题号或「上一题」修改，不会就点跳过，如实作答报告最准。</p>
             <div style="font-size:15.5px;line-height:1.75;margin-top:10px;">${renderRichText(item.q)}</div>
             <div class="opt-list">
               ${item.opts
-                .map((opt, i) => `<button type="button" class="opt-btn" data-diag-pick="${i}"><span class="opt-key">${OPT_KEYS[i]}</span><span>${renderRichText(opt)}</span></button>`)
+                .map((opt, i) => `<button type="button" class="opt-btn ${picked === i ? 'selected' : ''}" data-diag-pick="${i}"><span class="opt-key">${OPT_KEYS[i]}</span><span>${renderRichText(opt)}</span></button>`)
                 .join('')}
             </div>
+
+            ${picked === -1 ? '<div class="section-hint mt-8">本题当前标记为「跳过」，仍可重新点选上方选项。</div>' : ''}
+
             <div class="btn-row mt-12">
-              <button type="button" class="btn btn-outline btn-sm" id="diag-skip">这题不会，直接跳过 →</button>
+              <button type="button" class="btn btn-outline btn-sm" id="diag-prev" ${idx <= 0 ? 'disabled style="opacity:.45;"' : ''}>← 上一题</button>
+              <button type="button" class="btn btn-outline btn-sm" id="diag-skip">不会，跳过</button>
+              ${isLast
+                ? `<button type="button" class="btn btn-primary btn-sm" id="diag-submit" style="flex:1.4;">提交并生成报告</button>`
+                : `<button type="button" class="btn ${hasPicked ? 'btn-primary' : 'btn-soft'} btn-sm" id="diag-next" style="flex:1.2;">下一题 →</button>`}
             </div>
           </div>
         </div>
       </div>
     `;
 
+    hydratePendingMath(root);
+
     root.querySelector('#diag-close')?.addEventListener('click', () => { sfx.tap(); close(); });
     root.querySelector('#diag-scratch')?.addEventListener('click', () => { sfx.tap(); openScratchpad(); });
 
-    const advance = (choice) => {
-      answers[item.id] = choice;
-      if (idx < DIAGNOSTIC_ITEMS.length - 1) {
-        idx += 1;
-        render();
-      } else {
-        report = evaluateDiagnostic(answers);
-        store.saveDiagnostic(report);
-        sfx.victory();
-        if (report.totalRight >= 6) burstConfetti();
-        step = 'report';
-        render();
+    const submitReport = () => {
+      const untouched = DIAGNOSTIC_ITEMS.filter((it) => answers[it.id] === undefined).length;
+      if (untouched > 0 && !window.confirm(`还有 ${untouched} 题尚未作答（将按不会跳过计入诊断），确定现在生成体检报告吗？`)) {
+        return;
       }
+      report = evaluateDiagnostic(answers);
+      store.saveDiagnostic(report);
+      sfx.victory();
+      if (report.totalRight >= 6) burstConfetti();
+      step = 'report';
+      render();
     };
 
     root.querySelectorAll('[data-diag-pick]').forEach((btn) => {
       btn.addEventListener('click', () => {
         sfx.tap();
-        advance(Number(btn.dataset.diagPick));
+        answers[item.id] = Number(btn.dataset.diagPick);
+        render();
       });
+    });
+
+    root.querySelectorAll('[data-diag-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.dataset.diagJump);
+        if (target === idx) return;
+        sfx.tap();
+        idx = target;
+        render();
+      });
+    });
+
+    root.querySelector('#diag-prev')?.addEventListener('click', () => {
+      if (idx > 0) {
+        sfx.tap();
+        idx -= 1;
+        render();
+      }
+    });
+
+    root.querySelector('#diag-next')?.addEventListener('click', () => {
+      if (answers[item.id] === undefined) {
+        sfx.tap();
+        ctx?.toast?.('请先点选一个选项，或点「不会，跳过」');
+        return;
+      }
+      sfx.tap();
+      idx = Math.min(DIAGNOSTIC_ITEMS.length - 1, idx + 1);
+      render();
     });
 
     root.querySelector('#diag-skip')?.addEventListener('click', () => {
       sfx.tap();
-      advance(-1);
+      answers[item.id] = -1;
+      if (idx < DIAGNOSTIC_ITEMS.length - 1) {
+        idx += 1;
+        render();
+      } else {
+        submitReport();
+      }
+    });
+
+    root.querySelector('#diag-submit')?.addEventListener('click', () => {
+      sfx.tap();
+      submitReport();
     });
   };
 
