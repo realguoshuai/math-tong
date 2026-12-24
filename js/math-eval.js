@@ -426,6 +426,24 @@ export function checkMathAnswer(userRaw, expectedRaw) {
   return { status: 'manual', normalizedUser: u, normalizedExpected: e };
 }
 
+/**
+ * 编译单变量实函数 f(x)（供迷你 Desmos 自由函数画图器安全求值，零 eval）
+ */
+export function compileRealFn(exprRaw) {
+  let clean = normalizeMathStr(exprRaw);
+  if (!clean) return null;
+  // 允许用户输入 "y = x^2 - 2x" 或 "f(x) = x^2 - 2x"
+  clean = clean.replace(/^(?:y|f\(x\)|g\(x\))=/i, '');
+  const parsed = parseExpression(clean);
+  if (!parsed) return null;
+  if (parsed.vars.some((v) => v !== 'x')) return null;
+  return (x) => {
+    const res = evalAst(parsed.ast, { x: { re: x, im: 0 } });
+    if (!res || Math.abs(res.im) > 1e-7 || !Number.isFinite(res.re)) return NaN;
+    return res.re;
+  };
+}
+
 /* ==================== 手机端 1 行数学符号快捷键盘 ==================== */
 export const MATH_KEYPAD_KEYS = [
   { label: '√', insert: '√' },

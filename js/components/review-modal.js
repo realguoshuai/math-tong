@@ -6,6 +6,7 @@
 import { getDrillById, getFormulaById, getHighschoolLessonById, getJuniorLessonById, loadAllGrades } from '../data-loader.js';
 import { bindMathKeypad, checkMathAnswer, renderMathKeypadHtml } from '../math-eval.js';
 import { checkFormulaPuzzle, escapeHtml, hydratePendingMath, renderDisplayMath, renderRichText } from '../math-render.js';
+import { getImageDataUrl } from '../media-db.js';
 import { SRS_INTERVAL_DAYS, store } from '../store.js';
 import { icon } from './icons.js';
 import { burstConfetti, sfx } from './sfx.js';
@@ -96,6 +97,20 @@ export async function openReviewModal({ ctx, onFinish } = {}) {
           title: d.topic || d.book || '历史错题回炉',
           badge: d.type === 3 ? '错题填空回炉' : '错题单选回炉',
           drill: d
+        });
+      } else if (item.kind === 'custom') {
+        const cw = (store.getState().customWrongs || []).find((x) => x.id === item.id);
+        if (!cw) continue;
+        tasks.push({
+          key: item.key,
+          kind: 'custom',
+          stage: item.stage || 0,
+          title: cw.title || '校内拍照错题',
+          badge: '校内拍图错题回炉',
+          customItem: cw,
+          photoUrl: null,
+          photoLoaded: !cw.hasImage,
+          showHint: false
         });
       }
     }
@@ -268,13 +283,42 @@ export async function openReviewModal({ ctx, onFinish } = {}) {
           ${!state.answered ? '<button type="button" class="btn btn-cta mt-12" id="rev-check-fill">提交并自动判分</button>' : ''}
         </div>
       `;
+    } else if (task.kind === 'custom') {
+      const cw = task.customItem;
+      bodyHtml = `
+        ${cw.hasImage ? `
+          <div id="rev-custom-photo-box" style="margin-top:10px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-sub);min-height:96px;display:flex;align-items:center;justify-content:center;">
+            ${task.photoUrl
+              ? `<img src="${task.photoUrl}" alt="校内错题原图" style="width:100%;max-height:300px;object-fit:contain;display:block;background:#fff;">`
+              : `<span class="section-hint" style="padding:18px;">${task.photoLoaded ? '未在本机找到该题原图（可能由口令跨机导入）' : '正在从本机 IndexedDB 读取原图…'}</span>`}
+          </div>` : ''}
+        ${!state.answered ? `
+          ${(cw.answer || cw.note) ? `
+            <button type="button" class="btn btn-outline btn-sm mt-10" id="rev-custom-toggle">
+              ${task.showHint ? '隐藏参考答案与笔记' : '查看参考答案与笔记'}
+            </button>
+            ${task.showHint ? `
+              <div class="card card-flat mt-8" style="font-size:13.5px;line-height:1.65;">
+                ${cw.answer ? `<div><strong>答案：</strong>${renderRichText(cw.answer)}</div>` : ''}
+                ${cw.note ? `<div class="mt-4"><strong>笔记：</strong>${renderRichText(cw.note)}</div>` : ''}
+              </div>` : ''}
+          ` : ''}
+          <div class="section-hint mt-10">在草稿纸上独立重做一遍后，如实点击自评：</div>
+          <div class="btn-row mt-8" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn btn-primary" id="rev-custom-pass">独立做对了</button>
+            <button type="button" class="btn btn-outline" id="rev-custom-fail" style="color:var(--err-text);border-color:var(--err-border);">还是卡壳</button>
+          </div>
+        ` : ''}
+      `;
     }
 
     const expHtml = task.kind === 'lesson'
       ? renderRichText(task.exp || '')
       : task.kind === 'formula'
         ? renderDisplayMath(task.formula)
-        : renderRichText(task.drill?.exp || '');
+        : task.kind === 'custom'
+          ? `${task.customItem.answer ? `<div><strong>参考答案：</strong>${renderRichText(task.customItem.answer)}</div>` : ''}${task.customItem.note ? `<div class="mt-4"><strong>错因笔记：</strong>${renderRichText(task.customItem.note)}</div>` : (!task.customItem.answer ? '已同步更新该校内错题的回炉排期。' : '')}`
+          : renderRichText(task.drill?.exp || '');
 
     root.innerHTML = `
       <div class="challenge-shell">
@@ -324,10 +368,33 @@ export async function openReviewModal({ ctx, onFinish } = {}) {
       } else {
         sfx.wrong();
       }
+      if (task.kind === 'custom' && task.customItem) {
+        store.recordCustomWrongAttempt(task.customItem.id, passed);
+      }
       const res = store.recordReviewResult(task.key, passed);
       state.nextDays = res?.intervalDays || 1;
       render();
     };
+
+    if (task.kind === 'custom' && task.customItem?.hasImage && !task.photoLoaded) {
+      task.photoLoaded = true;
+      getImageDataUrl(task.customItem.id).then((url) => {
+        task.photoUrl = url || null;
+        if (!closedEarly && state.queue[state.idx] === task) render();
+      }).catch(() => {});
+    }
+
+    root.querySelector('#rev-custom-toggle')?.addEventListener('click', () => {
+      sfx.tap();
+      task.showHint = !task.showHint;
+      render();
+    });
+    root.querySelector('#rev-custom-pass')?.addEventListener('click', () => {
+      if (!state.answered) commitResult(true);
+    });
+    root.querySelector('#rev-custom-fail')?.addEventListener('click', () => {
+      if (!state.answered) commitResult(false);
+    });
 
     root.querySelector('#rev-close')?.addEventListener('click', () => { sfx.tap(); close(); });
     root.querySelectorAll('[data-rev-opt]').forEach((btn) => {

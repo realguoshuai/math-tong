@@ -58,6 +58,7 @@ function createDefaultProgress() {
     diagnostic: null,
     problemRecords: {},
     drillRecords: {},
+    customWrongs: [],
     reviewSchedule: {}
   };
 }
@@ -118,6 +119,7 @@ function normalizeProgress(raw) {
     diagnostic: src.diagnostic && typeof src.diagnostic === 'object' ? src.diagnostic : null,
     problemRecords: src.problemRecords && typeof src.problemRecords === 'object' ? src.problemRecords : {},
     drillRecords: src.drillRecords && typeof src.drillRecords === 'object' ? src.drillRecords : {},
+    customWrongs: Array.isArray(src.customWrongs) ? src.customWrongs.slice(0, 200) : [],
     reviewSchedule: src.reviewSchedule && typeof src.reviewSchedule === 'object' ? src.reviewSchedule : {}
   };
   const now = Date.now();
@@ -612,6 +614,78 @@ export const store = {
     return { wrongActive, consecutiveCorrect, cleared, wasWrong, nextReviewAt };
   },
 
+  /* ---- 校内拍照错题管理（元数据存本机，照片存 IndexedDB） ---- */
+  addCustomWrong({ id, title, chapterId = 'g1-ch1', cause = 'no_idea', note = '', answer = '', hasImage = false } = {}) {
+    if (!Array.isArray(progress.customWrongs)) progress.customWrongs = [];
+    const now = Date.now();
+    const item = {
+      id: id || `cw_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      title: String(title || '校内拍照错题').trim().slice(0, 60),
+      chapterId,
+      cause,
+      note: String(note || '').trim().slice(0, 500),
+      answer: String(answer || '').trim().slice(0, 200),
+      hasImage: Boolean(hasImage),
+      wrongActive: true,
+      consecutiveCorrect: 0,
+      nextReviewAt: now,
+      createdAt: now,
+      updatedAt: now
+    };
+    progress.customWrongs.unshift(item);
+    if (!progress.reviewSchedule) progress.reviewSchedule = {};
+    progress.reviewSchedule[`custom:${item.id}`] = {
+      kind: 'custom',
+      id: item.id,
+      stage: 0,
+      nextDueAt: now + DAY_MS,
+      lastAt: now,
+      reviews: 0
+    };
+    touchActivity('problem');
+    persistAll();
+    return item;
+  },
+
+  recordCustomWrongAttempt(id, isRight) {
+    if (!Array.isArray(progress.customWrongs)) return null;
+    const item = progress.customWrongs.find((x) => x.id === id);
+    if (!item) return null;
+    const now = Date.now();
+    const wasWrong = Boolean(item.wrongActive);
+    let cleared = false;
+    if (isRight) {
+      item.consecutiveCorrect = (item.consecutiveCorrect || 0) + 1;
+      if (item.consecutiveCorrect >= 2) {
+        item.wrongActive = false;
+        cleared = true;
+      } else {
+        item.wrongActive = true;
+        item.nextReviewAt = now + DAY_MS;
+      }
+    } else {
+      item.wrongActive = true;
+      item.consecutiveCorrect = 0;
+      item.nextReviewAt = now;
+    }
+    item.updatedAt = now;
+    if (progress.reviewSchedule?.[`custom:${id}`]) {
+      progress.reviewSchedule[`custom:${id}`].stage = cleared ? 1 : 0;
+      progress.reviewSchedule[`custom:${id}`].nextDueAt = now + (cleared ? 3 * DAY_MS : DAY_MS);
+      progress.reviewSchedule[`custom:${id}`].lastAt = now;
+    }
+    touchActivity('problem');
+    persistAll();
+    return { wrongActive: item.wrongActive, consecutiveCorrect: item.consecutiveCorrect, cleared, wasWrong };
+  },
+
+  deleteCustomWrong(id) {
+    if (!Array.isArray(progress.customWrongs)) return;
+    progress.customWrongs = progress.customWrongs.filter((x) => x.id !== id);
+    if (progress.reviewSchedule) delete progress.reviewSchedule[`custom:${id}`];
+    persistAll();
+  },
+
   /* ---- 遗忘曲线每日回炉（SRS 1/3/7/14/30天） ---- */
   getDueReviews(now = Date.now()) {
     const sched = progress.reviewSchedule || {};
@@ -687,6 +761,27 @@ export const store = {
   updateAiConfig(partial) {
     meta.aiConfig = { ...meta.aiConfig, ...partial };
     persistAll();
+  },
+
+  exportSyncCode() {
+    const json = this.exportJson();
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return `MT1:${btoa(bin)}`;
+  },
+
+  importSyncCode(rawCode) {
+    const clean = String(rawCode || '').trim().replace(/\s+/g, '');
+    if (!clean.startsWith('MT1:')) {
+      throw new Error('口令格式不正确，请粘贴以 MT1: 开头的完整进度口令');
+    }
+    const b64 = clean.slice(4);
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const text = new TextDecoder().decode(bytes);
+    this.importJson(text);
   },
 
   exportJson() {

@@ -1,5 +1,5 @@
 /**
- * 数学通 v1.14.0 PWA 应用入口：极简首屏壳 + 全视图/弹窗按需动态加载 + 默认静音 + KaTeX 异步回填
+ * 数学通 v1.15.0 PWA 应用入口：极简首屏壳 + 全视图/弹窗按需动态加载 + 默认静音 + KaTeX 异步回填
  */
 
 import { icon } from './components/icons.js';
@@ -202,6 +202,21 @@ const appContext = {
   async openWeeklyCard() {
     const { openWeeklyCardModal } = await import('./components/weekly-card.js');
     openWeeklyCardModal({ ctx: appContext });
+  },
+  async openPhotoWrong(opts = {}) {
+    const { openPhotoWrongModal } = await import('./components/photo-wrong-modal.js');
+    openPhotoWrongModal({
+      ctx: appContext,
+      ...opts,
+      onFinish: () => renderCurrent()
+    });
+  },
+  async openGraphPlotter(opts = {}) {
+    const { openGraphPlotterModal } = await import('./components/graph-plotter-modal.js');
+    openGraphPlotterModal({
+      ...opts,
+      onFinish: () => renderCurrent()
+    });
   },
   toast: showToast
 };

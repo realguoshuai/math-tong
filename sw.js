@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'math-tong-';
-const CACHE_NAME = 'math-tong-v1.14.0';
+const CACHE_NAME = 'math-tong-v1.15.0';
 
 /* 仅预缓存极简首屏壳（~10 文件），避免首次访问 55 并发安装风暴抢占首屏带宽；其余模块与题库访问时自动按需离线缓存 */
 const CORE_SHELL = [

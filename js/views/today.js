@@ -51,9 +51,11 @@ export async function renderTodayView(container, ctx) {
   const realDone = realList.filter((r) => state.drillRecords[r.id]?.right && !state.drillRecords[r.id]?.wrongActive).length;
   const nextReal = realList.find((r) => state.drillRecords[r.id]?.wrongActive || !state.drillRecords[r.id]) || realList[0];
 
+  const customWrongCount = (state.customWrongs || []).filter((c) => c?.wrongActive).length;
   const wrongCount =
     Object.values(state.problemRecords || {}).filter((r) => r?.wrongActive).length +
-    Object.values(state.drillRecords || {}).filter((r) => r?.wrongActive).length;
+    Object.values(state.drillRecords || {}).filter((r) => r?.wrongActive).length +
+    customWrongCount;
 
   const nextJuniorLesson = juniorLessons.find((l) => !state.juniorLessonsCleared?.[l.id]) || juniorLessons[0];
   const nextHsLesson = hsLessons.find((l) => !state.highschoolLessonsCleared?.[l.id]) || hsLessons[0] || null;
@@ -267,11 +269,29 @@ export async function renderTodayView(container, ctx) {
 
         <button type="button" class="tool-mini-card" id="row-ai-drawer">
           <div class="tool-mini-top">
-            <span class="row-ic ic-mint" style="width:32px;height:32px;">${icon('camera', 16)}</span>
+            <span class="row-ic ic-mint" style="width:32px;height:32px;">${icon('sparkles', 16)}</span>
             <span class="badge ${aiReady ? 'badge-ok' : 'badge-muted'}">${aiReady ? '已连接' : '可拍图'}</span>
           </div>
           <div class="tool-mini-title">AI 拍照与追问</div>
           <div class="tool-mini-sub">拍卷子/草稿一步批改</div>
+        </button>
+
+        <button type="button" class="tool-mini-card" id="row-photo-wrong">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-coral" style="width:32px;height:32px;">${icon('camera', 16)}</span>
+            <span class="badge ${customWrongCount > 0 ? 'badge-err' : 'badge-muted'} num">${customWrongCount > 0 ? `${customWrongCount} 题` : '存本机'}</span>
+          </div>
+          <div class="tool-mini-title">拍校内错题入本</div>
+          <div class="tool-mini-sub">照片存本机 + A4 打印</div>
+        </button>
+
+        <button type="button" class="tool-mini-card" id="row-graph-plotter">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-amber" style="width:32px;height:32px;">${icon('chartLine', 16)}</span>
+            <span class="badge badge-primary">迷你画板</span>
+          </div>
+          <div class="tool-mini-title">自由函数画图器</div>
+          <div class="tool-mini-sub">输任意 f(x) 标零点交点</div>
         </button>
       </div>
     </section>
@@ -404,6 +424,16 @@ export async function renderTodayView(container, ctx) {
   container.querySelector('#row-ai-drawer')?.addEventListener('click', () => {
     sfx.tap();
     ctx.openAiDrawer(null);
+  });
+
+  container.querySelector('#row-photo-wrong')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openPhotoWrong();
+  });
+
+  container.querySelector('#row-graph-plotter')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openGraphPlotter();
   });
 
   container.querySelector('#row-next-real')?.addEventListener('click', () => {

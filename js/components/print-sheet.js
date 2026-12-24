@@ -5,6 +5,7 @@
 
 import { getChapterMeta } from '../data-loader.js';
 import { escapeHtml, hydratePendingMath, renderRichText } from '../math-render.js';
+import { getImageDataUrl } from '../media-db.js';
 import { CAUSE_MAP } from '../store.js';
 import { icon } from './icons.js';
 import { sfx } from './sfx.js';
@@ -13,6 +14,13 @@ const OPT_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 function buildAnswerSummary(item) {
   const raw = item.raw || {};
+  if (item.kind === 'custom') {
+    return {
+      ans: raw.answer || '（未填答案，请核对笔记）',
+      exp: raw.note || '',
+      tip: ''
+    };
+  }
   if (item.kind === 'scaffold') {
     return {
       ans: raw.step3_solve?.answer || '',
@@ -48,7 +56,7 @@ function buildAnswerSummary(item) {
   };
 }
 
-export function openWrongPrintSheet({ wrongItems = [], learnerName = '同学A' } = {}) {
+export async function openWrongPrintSheet({ wrongItems = [], learnerName = '同学A' } = {}) {
   let root = document.getElementById('print-sheet-root');
   if (!root) {
     root = document.createElement('div');
@@ -60,6 +68,15 @@ export function openWrongPrintSheet({ wrongItems = [], learnerName = '同学A' }
 
   let includeAnswers = true;
   const items = wrongItems.slice(0, 20);
+  const photoMap = new Map();
+  await Promise.all(
+    items
+      .filter((it) => it.kind === 'custom' && it.raw?.hasImage)
+      .map(async (it) => {
+        const url = await getImageDataUrl(it.id);
+        if (url) photoMap.set(it.id, url);
+      })
+  );
   const dateStr = new Date().toISOString().slice(0, 10);
   const prevOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';
@@ -79,15 +96,20 @@ export function openWrongPrintSheet({ wrongItems = [], learnerName = '同学A' }
         const raw = item.raw || {};
         const ch = getChapterMeta(item.chapterId);
         const cm = CAUSE_MAP[item.cause] || { label: '错题巩固' };
-        const qText = item.kind === 'scaffold' ? `${raw.title}：${raw.stem}` : (raw.q || item.title);
+        const qText = item.kind === 'scaffold' ? `${raw.title}：${raw.stem}` : item.kind === 'custom' ? raw.title : (raw.q || item.title);
+        const photoUrl = photoMap.get(item.id);
+        const photoHtml = photoUrl
+          ? `<img src="${photoUrl}" alt="校内错题图" style="max-width:100%;max-height:240px;object-fit:contain;margin-top:6px;border-radius:6px;border:1px solid #CBD5E1;display:block;">`
+          : '';
         const optsHtml = Array.isArray(raw.opts) && raw.opts.length
           ? `<div class="print-opts">${raw.opts.map((o, k) => `<span><strong>${OPT_KEYS[k]}.</strong> ${renderRichText(o)}</span>`).join('')}</div>`
           : '';
-        const spaceHeight = raw.type === 4 || item.kind === 'scaffold' ? 140 : 62;
+        const spaceHeight = raw.type === 4 || item.kind === 'scaffold' || item.kind === 'custom' ? 130 : 62;
         return `
           <div class="print-q-item">
             <div class="print-q-meta">第 ${i + 1} 题 · ${escapeHtml(ch?.name || raw.book || '高中数学')} · 原错因：${escapeHtml(cm.label)}</div>
             <div class="print-q-stem">${renderRichText(qText)}</div>
+            ${photoHtml}
             ${optsHtml}
             <div class="print-work-space" style="min-height:${spaceHeight}px;"></div>
           </div>`;

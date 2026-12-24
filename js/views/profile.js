@@ -67,7 +67,20 @@ export async function renderProfileView(container, ctx, params = {}) {
     }))
     .filter((x) => x.record?.wrongActive);
 
-  const wrongItems = [...wrongScaffold, ...wrongDrills, ...wrongReal].sort((a, b) => (b.record.updatedAt || 0) - (a.record.updatedAt || 0));
+  const wrongCustom = (state.customWrongs || [])
+    .filter((c) => c?.wrongActive)
+    .map((c) => ({
+      kind: 'custom',
+      id: c.id,
+      grade: 'g1',
+      chapterId: c.chapterId,
+      title: `${c.hasImage ? '[拍图] ' : ''}${c.title}`,
+      raw: c,
+      cause: c.cause || 'no_idea',
+      record: c
+    }));
+
+  const wrongItems = [...wrongCustom, ...wrongScaffold, ...wrongDrills, ...wrongReal].sort((a, b) => (b.record.updatedAt || 0) - (a.record.updatedAt || 0));
   const filteredWrong = viewState.wrongFilter === 'all'
     ? wrongItems
     : wrongItems.filter((x) => x.cause === viewState.wrongFilter);
@@ -138,12 +151,13 @@ export async function renderProfileView(container, ctx, params = {}) {
       </div>
       <p class="section-hint" style="margin-top:0;">每只错题有 2 格血条，重做对 1 次打成残血，连对 2 次直接 KO 移出！</p>
 
-      ${wrongItems.length > 0
-        ? `<div class="btn-row mt-8" style="margin-bottom:10px;">
-             <button type="button" class="btn btn-primary btn-sm" id="btn-prof-boss-rush">${icon('flame', 14)} Boss 连战清理</button>
-             <button type="button" class="btn btn-soft btn-sm" id="btn-prof-print-wrongs">${icon('printer', 14)} 导出 A4 打印卷</button>
-           </div>`
-        : ''}
+      <div class="btn-row mt-8" style="margin-bottom:10px;">
+        <button type="button" class="btn btn-soft btn-sm" id="btn-prof-add-photo-wrong">${icon('camera', 14)} + 拍校内错题</button>
+        ${wrongItems.length > 0
+          ? `<button type="button" class="btn btn-primary btn-sm" id="btn-prof-boss-rush">${icon('flame', 14)} Boss 连战</button>
+             <button type="button" class="btn btn-outline btn-sm" id="btn-prof-print-wrongs">${icon('printer', 14)} A4 打印卷</button>`
+          : ''}
+      </div>
 
       ${wrongItems.length > 0
         ? `<div class="list-stack mt-8" style="margin-bottom:12px;">
@@ -270,14 +284,20 @@ export async function renderProfileView(container, ctx, params = {}) {
       ${viewState.guideOpen ? `<div class="list-stack mt-12">${learnGuide.map(renderGuideSection).join('')}</div>` : ''}
     </section>
 
-    <!-- 本地备份与 AI 接口 -->
+    <!-- 本地备份、进度口令换机与 AI 接口 -->
     <section class="card">
       <div class="section-head">
-        <h2 class="section-title">本地进度备份（防 iOS 清理）</h2>
+        <h2 class="section-title">本地进度备份与跨机口令</h2>
+        <span class="badge badge-muted">纯本机隐私</span>
       </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-soft btn-sm" id="btn-export-json">${icon('download', 15)} 导出备份</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btn-import-trigger">${icon('upload', 15)} 导入恢复</button>
+      <p class="section-hint" style="margin-top:0;">iOS 建议点 Safari「分享 → 添加到主屏幕」防 7 天清缓存；换手机可直接复制口令发微信秒恢复（API Key 自动脱敏）。</p>
+      <div class="btn-row mt-8">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-copy-sync-code">${icon('share', 14)} 复制进度口令</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btn-import-sync-code">${icon('upload', 14)} 粘贴口令恢复</button>
+      </div>
+      <div class="btn-row mt-8">
+        <button type="button" class="btn btn-soft btn-sm" id="btn-export-json">${icon('download', 15)} 导出 JSON</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-import-trigger">${icon('upload', 15)} 导入 JSON</button>
         <button type="button" class="btn btn-outline btn-sm" id="btn-reset-progress" style="color:var(--err-text);">清空记录</button>
       </div>
       <input type="file" id="import-json-input" accept="application/json,.json" class="hidden">
@@ -367,10 +387,16 @@ export async function renderProfileView(container, ctx, params = {}) {
     btn.addEventListener('click', () => {
       sfx.tap();
       const { redoKind, redoId, redoGrade } = btn.dataset;
-      if (redoKind === 'real') ctx.navigate('problems', { gradeId: redoGrade, track: 'real', realId: redoId });
+      if (redoKind === 'custom') ctx.openPhotoWrong({ viewId: redoId });
+      else if (redoKind === 'real') ctx.navigate('problems', { gradeId: redoGrade, track: 'real', realId: redoId });
       else if (redoKind === 'drill') ctx.navigate('problems', { gradeId: redoGrade, track: 'drills', drillId: redoId });
       else ctx.navigate('problems', { gradeId: redoGrade, track: 'scaffold', problemId: redoId });
     });
+  });
+
+  container.querySelector('#btn-prof-add-photo-wrong')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openPhotoWrong();
   });
 
   container.querySelector('#btn-prof-boss-rush')?.addEventListener('click', () => {
@@ -405,6 +431,31 @@ export async function renderProfileView(container, ctx, params = {}) {
     sfx.tap();
     viewState.guideOpen = !viewState.guideOpen;
     renderProfileView(container, ctx);
+  });
+
+  container.querySelector('#btn-copy-sync-code')?.addEventListener('click', async () => {
+    const code = store.exportSyncCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      sfx.correct();
+      ctx.toast('进度口令已复制！可直接微信发给另一台手机粘贴恢复');
+    } catch {
+      window.prompt('长按全选复制你的进度口令（MT1:...）：', code);
+    }
+  });
+
+  container.querySelector('#btn-import-sync-code')?.addEventListener('click', () => {
+    const code = window.prompt('粘贴以 MT1: 开头的进度口令以恢复全部学习进度：', '');
+    if (!code || !code.trim()) return;
+    try {
+      store.importSyncCode(code);
+      sfx.correct();
+      ctx.toast('进度口令恢复成功！');
+      renderProfileView(container, ctx);
+    } catch (err) {
+      sfx.wrong();
+      ctx.toast(err.message || '口令格式无效，请检查是否粘贴完整');
+    }
   });
 
   container.querySelector('#btn-export-json')?.addEventListener('click', () => {

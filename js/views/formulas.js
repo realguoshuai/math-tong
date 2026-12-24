@@ -250,6 +250,7 @@ export async function renderFormulasView(container, ctx, params = {}) {
         <div style="display:flex;gap:6px;flex-shrink:0;">
           <button type="button" class="btn btn-primary btn-sm" id="btn-open-marbleslides">弹珠</button>
           <button type="button" class="btn btn-soft btn-sm" id="btn-open-solid-3d">3D</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-open-graph-plotter">画图</button>
         </div>
       </div>
     `;
@@ -365,6 +366,11 @@ export async function renderFormulasView(container, ctx, params = {}) {
   container.querySelector('#btn-open-solid-3d')?.addEventListener('click', () => {
     sfx.tap();
     ctx.openSolid3D();
+  });
+
+  container.querySelector('#btn-open-graph-plotter')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openGraphPlotter();
   });
 
   // 底部筛选抽屉事件
