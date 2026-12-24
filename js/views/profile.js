@@ -35,6 +35,7 @@ export async function renderProfileView(container, ctx, params = {}) {
       grade: p.grade,
       chapterId: p.chapterId,
       title: p.title,
+      raw: p,
       cause: state.problemRecords[p.id]?.cause || state.problemRecords[p.id]?.result || 'no_idea',
       record: state.problemRecords[p.id]
     }))
@@ -47,6 +48,7 @@ export async function renderProfileView(container, ctx, params = {}) {
       grade: d.grade,
       chapterId: d.chapterId,
       title: truncateRichPreview(d.q, 34),
+      raw: d,
       cause: state.drillRecords[d.id]?.cause || 'no_idea',
       record: state.drillRecords[d.id]
     }))
@@ -59,6 +61,7 @@ export async function renderProfileView(container, ctx, params = {}) {
       grade: r.grade,
       chapterId: r.chapterId,
       title: `${r.year} ${r.paper} ${r.number} · ${r.topic}`,
+      raw: r,
       cause: state.drillRecords[r.id]?.cause || 'no_idea',
       record: state.drillRecords[r.id]
     }))
@@ -136,6 +139,13 @@ export async function renderProfileView(container, ctx, params = {}) {
       <p class="section-hint" style="margin-top:0;">每只错题有 2 格血条，重做对 1 次打成残血，连对 2 次直接 KO 移出！</p>
 
       ${wrongItems.length > 0
+        ? `<div class="btn-row mt-8" style="margin-bottom:10px;">
+             <button type="button" class="btn btn-primary btn-sm" id="btn-prof-boss-rush">${icon('flame', 14)} Boss 连战清理</button>
+             <button type="button" class="btn btn-soft btn-sm" id="btn-prof-print-wrongs">${icon('printer', 14)} 导出 A4 打印卷</button>
+           </div>`
+        : ''}
+
+      ${wrongItems.length > 0
         ? `<div class="list-stack mt-8" style="margin-bottom:12px;">
              ${ERROR_CAUSES.filter((c) => causeCounts[c.id] > 0)
                .map((c) => {
@@ -203,6 +213,7 @@ export async function renderProfileView(container, ctx, params = {}) {
       <div class="section-head">
         <h2 class="section-title" style="display:flex;align-items:center;gap:6px;">${icon('chartLine', 18)} 学习数据看板</h2>
         <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="inline-action-link" id="btn-prof-weekly-card">${icon('share', 13)} 战报图</button>
           <button type="button" class="inline-action-link" id="btn-prof-skill-tree">${icon('map', 13)} 技能树 ›</button>
           <span class="badge badge-primary num">保底 ${score}/${target} 分</span>
         </div>
@@ -360,6 +371,24 @@ export async function renderProfileView(container, ctx, params = {}) {
       else if (redoKind === 'drill') ctx.navigate('problems', { gradeId: redoGrade, track: 'drills', drillId: redoId });
       else ctx.navigate('problems', { gradeId: redoGrade, track: 'scaffold', problemId: redoId });
     });
+  });
+
+  container.querySelector('#btn-prof-boss-rush')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openBossRush();
+  });
+
+  container.querySelector('#btn-prof-print-wrongs')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openWrongPrint({
+      wrongItems: filteredWrong.length ? filteredWrong : wrongItems,
+      learnerName: state.activeLearner?.name || '同学A'
+    });
+  });
+
+  container.querySelector('#btn-prof-weekly-card')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openWeeklyCard();
   });
 
   container.querySelector('#btn-prof-start-sprint')?.addEventListener('click', () => {

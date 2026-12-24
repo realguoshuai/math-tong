@@ -2412,3 +2412,207 @@ body.scratchpad-active #ai-drawer-root {
 .ai-quick-pill:active {
   transform: scale(0.97);
 }
+
+
+/* ==================== v1.14.0 草稿白纸模式 + AI 视觉附件 + 首页2列工具网格 + A4 打印样式 ==================== */
+.scratchpad-overlay.paper-mode {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+[data-theme="dark"] .scratchpad-overlay.paper-mode {
+  background: rgba(15, 23, 42, 0.94);
+}
+
+.ai-attach-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+
+.ai-attach-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.ai-msg-img,
+.ai-preview-thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* 首页紧凑 2 列工具磁贴网格（瘦身降噪） */
+.tool-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tool-mini-card {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  transition: transform 110ms ease, border-color 140ms ease;
+}
+
+.tool-mini-card:active {
+  transform: scale(0.98);
+  border-color: var(--primary-border);
+}
+
+.tool-mini-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.tool-mini-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.tool-mini-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* A4 纸质错题打印卷 */
+.print-paper {
+  background: #FFFFFF;
+  color: #0F172A;
+  border-radius: var(--radius-md);
+  padding: 20px 18px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.print-header {
+  border-bottom: 2px solid #0F172A;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.print-header h1 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  text-align: center;
+}
+
+.print-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.print-q-item {
+  padding: 10px 0 8px;
+  border-bottom: 1px dashed #CBD5E1;
+  break-inside: avoid;
+}
+
+.print-q-meta {
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.print-q-stem {
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.print-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: 13.5px;
+}
+
+.print-work-space {
+  width: 100%;
+}
+
+.print-ans-title {
+  font-size: 16px;
+  margin: 16px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid #0F172A;
+}
+
+.print-ans-item {
+  padding: 8px 0;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 13px;
+  line-height: 1.65;
+  break-inside: avoid;
+}
+
+.print-ans-exp {
+  color: #334155;
+  margin-top: 3px;
+}
+
+.print-ans-tip {
+  color: #B91C1C;
+  margin-top: 3px;
+}
+
+.print-page-break {
+  margin-top: 18px;
+  page-break-before: always;
+  break-before: page;
+}
+
+@media print {
+  body.printing-sheet-open #app-shell,
+  body.printing-sheet-open #challenge-modal-root,
+  body.printing-sheet-open #ai-drawer-root,
+  body.printing-sheet-open .no-print {
+    display: none !important;
+  }
+  body.printing-sheet-open #print-sheet-root {
+    position: static !important;
+    display: block !important;
+    background: #FFFFFF !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  body.printing-sheet-open .challenge-shell,
+  body.printing-sheet-open .challenge-body {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  body.printing-sheet-open .print-paper {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

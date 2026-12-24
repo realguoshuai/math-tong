@@ -195,73 +195,88 @@ export async function renderTodayView(container, ctx) {
       </div>
     </section>
 
-    <!-- 提分工具箱（体检 · 15分钟冲刺 · 95分技能树） -->
+    <!-- 保分提分工具箱（瘦身 2 列紧凑网格：零长滚动，8 大利器一屏直达） -->
     <section>
       <div class="section-head">
         <h3 class="section-title">保分提分工具箱</h3>
-        <span class="section-hint">诊断 · 冲刺 · 路线图</span>
+        <span class="section-hint">诊断 · 套卷 · 3D · AI</span>
       </div>
-      <div class="group-card">
-        <button type="button" class="group-row" id="row-diagnostic">
-          <span class="row-ic ic-mint">${icon('activity', 18)}</span>
-          <div class="row-body">
-            <div class="row-title">${state.diagnostic ? `基础体检报告（${state.diagnostic.totalRight}/${state.diagnostic.totalCount} 题）` : '3 分钟入学摸底体检'}</div>
-            <div class="row-sub">${state.diagnostic ? `${state.diagnostic.weakFixes?.length || 0} 项专属补洞待完成` : '8 题测出 4 维薄弱点并生成路线'}</div>
+      <div class="tool-grid-2">
+        <button type="button" class="tool-mini-card" id="row-diagnostic">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-mint" style="width:32px;height:32px;">${icon('activity', 16)}</span>
+            <span class="badge ${state.diagnostic ? 'badge-ok' : 'badge-primary'}">${state.diagnostic ? '看报告' : '3分钟'}</span>
           </div>
-          <span class="badge ${state.diagnostic ? 'badge-ok' : 'badge-primary'}">${state.diagnostic ? '看报告' : '去体检'}</span>
+          <div class="tool-mini-title">${state.diagnostic ? `体检 ${state.diagnostic.totalRight}/${state.diagnostic.totalCount} 题` : '入学摸底体检'}</div>
+          <div class="tool-mini-sub">8 题定位 4 维薄弱点</div>
         </button>
-        <button type="button" class="group-row" id="row-sprint">
-          <span class="row-ic ic-coral">${icon('timer', 18)}</span>
-          <div class="row-body">
-            <div class="row-title">15 分钟选填保分冲刺（41 分）</div>
-            <div class="row-sub">6 单选 + 1 多选 + 1 填空 · 真题/无限变式</div>
+
+        <button type="button" class="tool-mini-card" id="row-sprint">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-coral" style="width:32px;height:32px;">${icon('timer', 16)}</span>
+            <span class="badge badge-warn num">${state.sprintBest?.count ? `${state.sprintBest.score}/41` : '41/90分'}</span>
           </div>
-          <span class="badge badge-warn num">${state.sprintBest?.count ? `最高 ${state.sprintBest.score}/41` : '限时开考'}</span>
+          <div class="tool-mini-title">限时冲刺与套卷</div>
+          <div class="tool-mini-sub">15分选填 / 45分90分卷</div>
         </button>
-        <button type="button" class="group-row" id="row-skill-tree">
-          <span class="row-ic ic-blue">${icon('map', 18)}</span>
-          <div class="row-body">
-            <div class="row-title">95 分保分通关技能树</div>
-            <div class="row-sub">初中 → 高一 → 高二 → 真题 4 阶地图</div>
+
+        <button type="button" class="tool-mini-card" id="row-review">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-blue" style="width:32px;height:32px;">${icon('clock', 16)}</span>
+            <span class="badge ${revSum.dueCount > 0 ? 'badge-err' : 'badge-ok'} num">${revSum.dueCount > 0 ? `${revSum.dueCount}项到期` : '去回炉'}</span>
           </div>
-          <span class="badge badge-primary">技能树</span>
+          <div class="tool-mini-title">遗忘曲线回炉</div>
+          <div class="tool-mini-sub">${revSum.totalScheduled > 0 ? `${revSum.totalScheduled} 项受保护中` : '1/3/7/14天防遗忘'}</div>
         </button>
-        <button type="button" class="group-row" id="row-marbleslides">
-          <span class="row-ic ic-mint">${icon('compass', 18)}</span>
-          <div class="row-body">
-            <div class="row-title">函数弹珠吃星（6 关物理滑道）</div>
-            <div class="row-sub">拖参数改写函数曲线，让弹珠扫过 3 颗星</div>
+
+        <button type="button" class="tool-mini-card" id="row-smartscore">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-amber" style="width:32px;height:32px;">${icon('flame', 16)}</span>
+            <span class="badge ${bestSmartScore >= 80 ? 'badge-ok' : 'badge-warn'} num">${bestSmartScore > 0 ? `最高 ${bestSmartScore}` : '冲 80'}</span>
           </div>
-          <span class="badge ${marblesDone >= 6 ? 'badge-ok' : 'badge-primary'} num">${marblesDone}/6 通关</span>
+          <div class="tool-mini-title">阶梯熟练度冲分</div>
+          <div class="tool-mini-sub">0→100 对照 + 微课急救</div>
         </button>
-        <button type="button" class="group-row" id="row-smartscore">
-          <span class="row-ic ic-amber">${icon('flame', 18)}</span>
-          <div class="row-body">
-            <div class="row-title">阶梯熟练度冲分（0→100）</div>
-            <div class="row-sub">三档自适应出题 · 答错双栏对照 + 微课急救</div>
+
+        <button type="button" class="tool-mini-card" id="row-marbleslides">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-mint" style="width:32px;height:32px;">${icon('compass', 16)}</span>
+            <span class="badge ${marblesDone >= 6 ? 'badge-ok' : 'badge-primary'} num">${marblesDone}/6 关</span>
           </div>
-          <span class="badge ${bestSmartScore >= 80 ? 'badge-ok' : 'badge-warn'} num">${bestSmartScore > 0 ? `最高 ${bestSmartScore}` : '冲 80 过关'}</span>
+          <div class="tool-mini-title">函数弹珠吃星</div>
+          <div class="tool-mini-sub">调参数造曲线滑道</div>
         </button>
-        <button type="button" class="group-row" id="row-review">
-          <span class="row-ic ic-blue">${icon('clock', 18)}</span>
-          <div class="row-body">
-            <div class="row-title">遗忘曲线每日回炉（1/3/7/14天）</div>
-            <div class="row-sub">${revSum.dueCount > 0 ? `${revSum.dueCount} 项已到期，趁忘前 3 分钟巩固` : revSum.totalScheduled > 0 ? `共 ${revSum.totalScheduled} 项受保护 · ${revSum.nextDueDays || 1} 天后到期` : '微课/公式/错题自动按遗忘曲线排期'}</div>
+
+        <button type="button" class="tool-mini-card" id="row-solid-3d">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-blue" style="width:32px;height:32px;">${icon('cube', 16)}</span>
+            <span class="badge badge-primary">15分大题</span>
           </div>
-          <span class="badge ${revSum.dueCount > 0 ? 'badge-err' : 'badge-ok'} num">${revSum.dueCount > 0 ? `${revSum.dueCount} 项到期` : '去回炉'}</span>
+          <div class="tool-mini-title">立体几何 3D 建系</div>
+          <div class="tool-mini-sub">旋转看坐标与法向量</div>
         </button>
-        <button type="button" class="group-row" id="row-ai-drawer">
-          <span class="row-ic ic-mint">${icon('sparkles', 18)}</span>
-          <div class="row-body">
-            <div class="row-title">AI 数学助教 · 随时追问</div>
-            <div class="row-sub">卡壳追问当前题，或直接输入学校作业题</div>
+
+        <button type="button" class="tool-mini-card" id="row-skill-tree">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-blue" style="width:32px;height:32px;">${icon('map', 16)}</span>
+            <span class="badge badge-primary">路线图</span>
           </div>
-          <span class="badge ${aiReady ? 'badge-ok' : 'badge-muted'}">${aiReady ? '已连接' : '1分钟配置'}</span>
+          <div class="tool-mini-title">95 分通关技能树</div>
+          <div class="tool-mini-sub">初中→高一→高二→真题</div>
+        </button>
+
+        <button type="button" class="tool-mini-card" id="row-ai-drawer">
+          <div class="tool-mini-top">
+            <span class="row-ic ic-mint" style="width:32px;height:32px;">${icon('camera', 16)}</span>
+            <span class="badge ${aiReady ? 'badge-ok' : 'badge-muted'}">${aiReady ? '已连接' : '可拍图'}</span>
+          </div>
+          <div class="tool-mini-title">AI 拍照与追问</div>
+          <div class="tool-mini-sub">拍卷子/草稿一步批改</div>
         </button>
       </div>
     </section>
 
-    <!-- 精简苹果风分组续学卡 -->
+    <!-- 精简续学卡（仅展示最紧迫的 3 项，首页更清爽） -->
     <section>
       <div class="section-head">
         <h3 class="section-title">继续上次进度</h3>
@@ -294,26 +309,6 @@ export async function renderTodayView(container, ctx) {
                <div class="row-body">
                  <div class="row-title">${renderRichText(nextProblem.title)}</div>
                  <div class="row-sub">三步破题脚手架 · ${escapeHtml(nextProblem.levelLabel)}</div>
-               </div>
-               <span style="color:var(--primary);display:inline-flex;align-items:center;">${icon('chevronRight', 18)}</span>
-             </button>`
-          : ''}
-        ${nextLab
-          ? `<button type="button" class="group-row" id="row-next-lab">
-               <span class="row-ic ic-mint">${icon('target', 18)}</span>
-               <div class="row-body">
-                 <div class="row-title">${escapeHtml(nextLab.title)}</div>
-                 <div class="row-sub">动手调参小挑战 · ${escapeHtml(nextLab.book)}</div>
-               </div>
-               <span style="color:var(--primary);display:inline-flex;align-items:center;">${icon('chevronRight', 18)}</span>
-             </button>`
-          : ''}
-        ${nextFormula
-          ? `<button type="button" class="group-row" id="row-next-formula">
-               <span class="row-ic ic-blue">${icon('book', 18)}</span>
-               <div class="row-body">
-                 <div class="row-title">${escapeHtml(nextFormula.title)}</div>
-                 <div class="row-sub">核心公式卡 · 支持拼积木快测</div>
                </div>
                <span style="color:var(--primary);display:inline-flex;align-items:center;">${icon('chevronRight', 18)}</span>
              </button>`
@@ -357,7 +352,8 @@ export async function renderTodayView(container, ctx) {
 
   container.querySelector('#tile-boss')?.addEventListener('click', () => {
     sfx.tap();
-    ctx.navigate('profile');
+    if (wrongCount > 0) ctx.openBossRush();
+    else ctx.navigate('profile');
   });
 
   container.querySelector('#btn-go-junior-lessons')?.addEventListener('click', () => {
@@ -388,6 +384,11 @@ export async function renderTodayView(container, ctx) {
   container.querySelector('#row-marbleslides')?.addEventListener('click', () => {
     sfx.tap();
     ctx.openMarbleslides();
+  });
+
+  container.querySelector('#row-solid-3d')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openSolid3D();
   });
 
   container.querySelector('#row-smartscore')?.addEventListener('click', () => {

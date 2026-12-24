@@ -1,5 +1,5 @@
 /**
- * 数学通 v1.13.0 PWA 应用入口：极简首屏壳 + 全视图/弹窗按需动态加载 + 默认静音 + KaTeX 异步回填
+ * 数学通 v1.14.0 PWA 应用入口：极简首屏壳 + 全视图/弹窗按需动态加载 + 默认静音 + KaTeX 异步回填
  */
 
 import { icon } from './components/icons.js';
@@ -25,6 +25,12 @@ let toastTimer = null;
 let juniorDrawerReady = null;
 
 window.__hydrateMath = () => hydratePendingMath(document);
+window.__openAiWithImage = (imgUrl) => {
+  appContext.openAiDrawer({
+    initialImage: imgUrl,
+    initialPrompt: '请帮我检查草稿纸上的演算过程，指出哪一步算错或思路卡壳，用大白话教我怎么改。'
+  });
+};
 
 function showToast(msg) {
   toastRoot.textContent = msg;
@@ -166,12 +172,36 @@ const appContext = {
       onFinish: () => renderCurrent()
     });
   },
-  async openAiDrawer(context = null) {
+  async openAiDrawer(opts = null) {
     const { openAiDrawer } = await import('./components/ai-drawer.js');
+    const normalized = opts && ('initialImage' in opts || 'context' in opts || 'initialPrompt' in opts)
+      ? opts
+      : { context: opts };
     openAiDrawer({
-      context,
+      ...normalized,
       ctx: appContext
     });
+  },
+  async openBossRush() {
+    const { openBossRushModal } = await import('./components/boss-rush-modal.js');
+    openBossRushModal({
+      ctx: appContext,
+      onFinish: () => renderCurrent()
+    });
+  },
+  async openSolid3D() {
+    const { openSolid3DModal } = await import('./components/solid-3d-modal.js');
+    openSolid3DModal({
+      onFinish: () => renderCurrent()
+    });
+  },
+  async openWrongPrint(opts = {}) {
+    const { openWrongPrintSheet } = await import('./components/print-sheet.js');
+    openWrongPrintSheet(opts);
+  },
+  async openWeeklyCard() {
+    const { openWeeklyCardModal } = await import('./components/weekly-card.js');
+    openWeeklyCardModal({ ctx: appContext });
   },
   toast: showToast
 };

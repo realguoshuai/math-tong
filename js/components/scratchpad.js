@@ -13,6 +13,8 @@ let currentStroke = null;
 let drawing = false;
 let tool = 'pen'; // 'pen' | 'eraser'
 let color = '#1D4ED8';
+let paperMode = false;
+let onAiGradeCallback = null;
 
 const COLORS = [
   { id: 'blue', value: '#1D4ED8', label: '蓝笔' },
@@ -28,7 +30,7 @@ function ensureOverlay() {
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-label', '透明草稿纸画板');
   overlay.innerHTML = `
-    <div class="scratchpad-hint">透明草稿纸 · 直接在题面上列算式</div>
+    <div class="scratchpad-hint" id="sp-hint">透明草稿纸 · 直接在题面上列算式</div>
     <canvas id="scratchpad-canvas" class="scratchpad-canvas"></canvas>
     <div class="scratchpad-toolbar">
       <div class="scratchpad-colors">
@@ -36,9 +38,11 @@ function ensureOverlay() {
           (c, i) => `<button type="button" class="sp-color-btn ${i === 0 ? 'active' : ''}" data-sp-color="${c.value}" aria-label="${c.label}" title="${c.label}"><span class="sp-dot" style="background:${c.value};"></span></button>`
         ).join('')}
       </div>
+      <button type="button" class="sp-tool-btn" id="sp-paper" title="切换白纸/透明底" aria-label="切换白纸或透明底">${icon('layers', 16)}</button>
       <button type="button" class="sp-tool-btn" id="sp-eraser" title="橡皮擦" aria-label="橡皮擦">${icon('eraser', 16)}</button>
       <button type="button" class="sp-tool-btn" id="sp-undo" title="撤回一步" aria-label="撤回一步">${icon('undo', 16)}</button>
       <button type="button" class="sp-tool-btn" id="sp-clear" title="清空画板" aria-label="清空画板">${icon('trash', 16)}</button>
+      <button type="button" class="sp-tool-btn" id="sp-ai-grade" title="发给 AI 批改草稿" aria-label="发给 AI 批改草稿" style="color:var(--primary);">${icon('sparkles', 16)}</button>
       <button type="button" class="sp-close-btn" id="sp-close">${icon('x', 15)} 收起</button>
     </div>
   `;
@@ -207,14 +211,47 @@ function bindToolbarEvents() {
     redrawAll();
   });
 
+  overlay.querySelector('#sp-paper').addEventListener('click', () => {
+    sfx.tap();
+    paperMode = !paperMode;
+    overlay.classList.toggle('paper-mode', paperMode);
+    overlay.querySelector('#sp-paper').classList.toggle('active', paperMode);
+    const hint = overlay.querySelector('#sp-hint');
+    if (hint) hint.textContent = paperMode ? '白纸草稿模式 · 专心演算不重影' : '透明草稿纸 · 直接在题面上列算式';
+  });
+
+  overlay.querySelector('#sp-ai-grade').addEventListener('click', () => {
+    sfx.tap();
+    const imgUrl = exportScratchpadPng();
+    closeScratchpad();
+    if (typeof onAiGradeCallback === 'function') {
+      onAiGradeCallback(imgUrl);
+    } else if (typeof window.__openAiWithImage === 'function') {
+      window.__openAiWithImage(imgUrl);
+    }
+  });
+
   overlay.querySelector('#sp-close').addEventListener('click', () => {
     sfx.tap();
     closeScratchpad();
   });
 }
 
-export function openScratchpad(clearOld = false) {
+export function exportScratchpadPng() {
+  if (!canvas) return null;
+  const out = document.createElement('canvas');
+  out.width = canvas.width;
+  out.height = canvas.height;
+  const g = out.getContext('2d');
+  g.fillStyle = '#FFFFFF';
+  g.fillRect(0, 0, out.width, out.height);
+  g.drawImage(canvas, 0, 0);
+  return out.toDataURL('image/jpeg', 0.82);
+}
+
+export function openScratchpad(clearOld = false, { onAiGrade = null } = {}) {
   const el = ensureOverlay();
+  onAiGradeCallback = onAiGrade;
   if (clearOld) strokes = [];
   window.getSelection?.()?.removeAllRanges?.();
   document.body.classList.add('scratchpad-active');
