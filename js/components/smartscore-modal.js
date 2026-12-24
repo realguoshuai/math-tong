@@ -346,7 +346,8 @@ export async function openSmartScoreModal({ gradeId = null, ctx = null, onFinish
                       </button>`
                    : ''}
                  <div class="btn-row mt-12">
-                   <button type="button" class="btn btn-primary btn-block" id="ss-next">
+                   <button type="button" class="btn btn-soft btn-sm" id="ss-ask-ai" style="flex:0 0 auto;">${icon('sparkles', 14)} 问 AI</button>
+                   <button type="button" class="btn btn-primary" id="ss-next" style="flex:1;">
                      ${icon('checkCircle', 16)} 看懂错因了，继续冲分 →
                    </button>
                  </div>`
@@ -370,6 +371,16 @@ export async function openSmartScoreModal({ gradeId = null, ctx = null, onFinish
       sfx.tap();
       close();
       if (ctx?.openHighschoolLesson) ctx.openHighschoolLesson(targetId);
+    });
+
+    root.querySelector('#ss-ask-ai')?.addEventListener('click', () => {
+      sfx.tap();
+      ctx?.openAiDrawer?.({
+        topic: q.topicLabel,
+        q: q.q,
+        opts: q.opts,
+        exp: q.exp
+      });
     });
 
     root.querySelector('#ss-close')?.addEventListener('click', () => { sfx.tap(); close(); });

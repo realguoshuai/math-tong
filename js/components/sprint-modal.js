@@ -5,6 +5,7 @@
  */
 
 import { getGaokaoReal, initCoreData } from '../data-loader.js';
+import { bindMathKeypad, checkMathAnswer, renderMathKeypadHtml } from '../math-eval.js';
 import { escapeHtml, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { icon } from './icons.js';
@@ -150,6 +151,13 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
   const finishExam = () => {
     commitQuestionTime();
     stopTimer();
+    const fillIdx = paper.findIndex((q) => q.type === 3);
+    if (fillIdx >= 0) {
+      const checked = checkMathAnswer(answers[fillIdx] || '', paper[fillIdx].ansDisplay || '');
+      if (checked.status === 'right') fillSelfRight = true;
+      else if (checked.status === 'wrong') fillSelfRight = false;
+      else fillSelfRight = null;
+    }
     phase = 'report';
     const { totalScore } = gradePaper();
     store.recordSprint(totalScore, TOTAL_SECONDS - remaining, { id: currentRunId, mode });
@@ -366,7 +374,8 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
     } else {
       bodyHtml = `
         <div class="mt-12">
-          <input id="sp-fill-input" class="field-input" type="text" placeholder="写下你的填空答案（交卷后对照核分）" value="${escapeHtml(typeof answers[idx] === 'string' ? answers[idx] : '')}">
+          <input id="sp-fill-input" class="field-input" type="text" placeholder="写下你的填空答案（交卷后自动数学等价判分）" value="${escapeHtml(typeof answers[idx] === 'string' ? answers[idx] : '')}">
+          ${renderMathKeypadHtml('sp-fill-input')}
         </div>`;
     }
 
@@ -456,6 +465,7 @@ export async function openSprintModal({ ctx, onFinish } = {}) {
     root.querySelector('#sp-fill-input')?.addEventListener('input', (e) => {
       answers[idx] = e.target.value.trim();
     });
+    bindMathKeypad(root);
   };
 
   render();

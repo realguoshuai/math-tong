@@ -22,6 +22,9 @@ const REVIEW_INTERVAL_MS = {
   mastered: 4 * 24 * 60 * 60 * 1000
 };
 
+export const SRS_INTERVAL_DAYS = [1, 3, 7, 14, 30];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 function getTodayKey() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -54,7 +57,8 @@ function createDefaultProgress() {
     sprintHistory: [],
     diagnostic: null,
     problemRecords: {},
-    drillRecords: {}
+    drillRecords: {},
+    reviewSchedule: {}
   };
 }
 
@@ -113,8 +117,32 @@ function normalizeProgress(raw) {
     sprintHistory: Array.isArray(src.sprintHistory) ? src.sprintHistory.slice(-20) : [],
     diagnostic: src.diagnostic && typeof src.diagnostic === 'object' ? src.diagnostic : null,
     problemRecords: src.problemRecords && typeof src.problemRecords === 'object' ? src.problemRecords : {},
-    drillRecords: src.drillRecords && typeof src.drillRecords === 'object' ? src.drillRecords : {}
+    drillRecords: src.drillRecords && typeof src.drillRecords === 'object' ? src.drillRecords : {},
+    reviewSchedule: src.reviewSchedule && typeof src.reviewSchedule === 'object' ? src.reviewSchedule : {}
   };
+  const now = Date.now();
+  Object.keys(merged.juniorLessonsCleared || {}).forEach((id) => {
+    if (merged.juniorLessonsCleared[id] && !merged.reviewSchedule[`lesson:${id}`]) {
+      merged.reviewSchedule[`lesson:${id}`] = { kind: 'lesson', id, stage: 0, nextDueAt: now + DAY_MS, lastAt: now, reviews: 0 };
+    }
+  });
+  Object.keys(merged.highschoolLessonsCleared || {}).forEach((id) => {
+    if (merged.highschoolLessonsCleared[id] && !merged.reviewSchedule[`lesson:${id}`]) {
+      merged.reviewSchedule[`lesson:${id}`] = { kind: 'lesson', id, stage: 0, nextDueAt: now + DAY_MS, lastAt: now, reviews: 0 };
+    }
+  });
+  Object.entries(merged.formulaProgress || {}).forEach(([id, fp]) => {
+    if (fp && fp.status === 'mastered' && !merged.reviewSchedule[`formula:${id}`]) {
+      merged.reviewSchedule[`formula:${id}`] = {
+        kind: 'formula',
+        id,
+        stage: 1,
+        nextDueAt: fp.nextReviewAt || now + 3 * DAY_MS,
+        lastAt: fp.updatedAt || now,
+        reviews: fp.reviewCount || 1
+      };
+    }
+  });
   for (const rec of Object.values(merged.problemRecords)) {
     if (rec && rec.wrongActive === undefined) {
       rec.wrongActive = rec.result !== 'solved';
@@ -327,6 +355,18 @@ export const store = {
       nextReviewAt: now + interval,
       updatedAt: now
     };
+    if (!progress.reviewSchedule) progress.reviewSchedule = {};
+    const key = `formula:${formulaId}`;
+    const existing = progress.reviewSchedule[key];
+    const stage = status === 'mastered' ? Math.min(SRS_INTERVAL_DAYS.length - 1, (existing?.stage ?? 0) + (existing ? 1 : 0)) : 0;
+    progress.reviewSchedule[key] = {
+      kind: 'formula',
+      id: formulaId,
+      stage,
+      nextDueAt: status === 'mastered' ? now + SRS_INTERVAL_DAYS[stage] * DAY_MS : now + DAY_MS,
+      lastAt: now,
+      reviews: (existing?.reviews || 0) + 1
+    };
     touchActivity('formula');
     persistAll();
   },
@@ -356,6 +396,12 @@ export const store = {
     if (!progress.juniorLessonsCleared) progress.juniorLessonsCleared = {};
     const firstTime = !progress.juniorLessonsCleared[lessonId];
     progress.juniorLessonsCleared[lessonId] = true;
+    if (!progress.reviewSchedule) progress.reviewSchedule = {};
+    const now = Date.now();
+    const key = `lesson:${lessonId}`;
+    if (!progress.reviewSchedule[key]) {
+      progress.reviewSchedule[key] = { kind: 'lesson', id: lessonId, stage: 0, nextDueAt: now + DAY_MS, lastAt: now, reviews: 0 };
+    }
     if (firstTime) touchActivity('formula');
     persistAll();
     return firstTime;
@@ -365,6 +411,12 @@ export const store = {
     if (!progress.highschoolLessonsCleared) progress.highschoolLessonsCleared = {};
     const firstTime = !progress.highschoolLessonsCleared[lessonId];
     progress.highschoolLessonsCleared[lessonId] = true;
+    if (!progress.reviewSchedule) progress.reviewSchedule = {};
+    const now = Date.now();
+    const key = `lesson:${lessonId}`;
+    if (!progress.reviewSchedule[key]) {
+      progress.reviewSchedule[key] = { kind: 'lesson', id: lessonId, stage: 0, nextDueAt: now + DAY_MS, lastAt: now, reviews: 0 };
+    }
     if (firstTime) touchActivity('formula');
     persistAll();
     return firstTime;
@@ -535,9 +587,78 @@ export const store = {
       nextReviewAt,
       updatedAt: now
     };
+    if (!progress.reviewSchedule) progress.reviewSchedule = {};
+    if (cleared) {
+      progress.reviewSchedule[`drill:${drillId}`] = {
+        kind: 'drill',
+        id: drillId,
+        stage: 1,
+        nextDueAt: now + SRS_INTERVAL_DAYS[1] * DAY_MS,
+        lastAt: now,
+        reviews: 1
+      };
+    } else if (!isRight) {
+      progress.reviewSchedule[`drill:${drillId}`] = {
+        kind: 'drill',
+        id: drillId,
+        stage: 0,
+        nextDueAt: now + DAY_MS,
+        lastAt: now,
+        reviews: (progress.reviewSchedule[`drill:${drillId}`]?.reviews || 0)
+      };
+    }
     touchActivity('problem');
     persistAll();
     return { wrongActive, consecutiveCorrect, cleared, wasWrong, nextReviewAt };
+  },
+
+  /* ---- 遗忘曲线每日回炉（SRS 1/3/7/14/30天） ---- */
+  getDueReviews(now = Date.now()) {
+    const sched = progress.reviewSchedule || {};
+    return Object.entries(sched)
+      .map(([key, item]) => ({ key, ...item }))
+      .filter((item) => item && item.id && item.nextDueAt <= now)
+      .sort((a, b) => a.nextDueAt - b.nextDueAt);
+  },
+
+  getReviewSummary(now = Date.now()) {
+    const sched = progress.reviewSchedule || {};
+    const all = Object.entries(sched)
+      .map(([key, item]) => ({ key, ...item }))
+      .filter((item) => item && item.id);
+    const due = all.filter((item) => item.nextDueAt <= now);
+    const upcoming = all
+      .filter((item) => item.nextDueAt > now)
+      .sort((a, b) => a.nextDueAt - b.nextDueAt);
+    const nextDueDays = upcoming.length
+      ? Math.max(1, Math.ceil((upcoming[0].nextDueAt - now) / DAY_MS))
+      : null;
+    return { dueCount: due.length, totalScheduled: all.length, nextDueDays, allSorted: [...due, ...upcoming] };
+  },
+
+  recordReviewResult(key, passed, now = Date.now()) {
+    if (!progress.reviewSchedule) progress.reviewSchedule = {};
+    const cur = progress.reviewSchedule[key];
+    if (!cur) return null;
+    const nextStage = passed
+      ? Math.min(SRS_INTERVAL_DAYS.length - 1, (cur.stage ?? 0) + 1)
+      : 0;
+    const intervalDays = SRS_INTERVAL_DAYS[nextStage];
+    const nextDueAt = now + intervalDays * DAY_MS;
+    progress.reviewSchedule[key] = {
+      ...cur,
+      stage: nextStage,
+      nextDueAt,
+      lastAt: now,
+      reviews: (cur.reviews || 0) + 1
+    };
+    if (cur.kind === 'formula' && progress.formulaProgress[cur.id]) {
+      progress.formulaProgress[cur.id].status = passed ? 'mastered' : 'fuzzy';
+      progress.formulaProgress[cur.id].nextReviewAt = nextDueAt;
+    }
+    touchActivity('challenge');
+    persistAll();
+    return { stage: nextStage, intervalDays, nextDueAt };
   },
 
   forceKoDrillByVariant(drillId) {

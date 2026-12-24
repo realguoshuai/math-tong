@@ -1,5 +1,5 @@
 /**
- * 数学通 v1.12.0 PWA 应用入口：极简首屏壳 + 全视图/弹窗按需动态加载 + 默认静音 + KaTeX 异步回填
+ * 数学通 v1.13.0 PWA 应用入口：极简首屏壳 + 全视图/弹窗按需动态加载 + 默认静音 + KaTeX 异步回填
  */
 
 import { icon } from './components/icons.js';
@@ -157,6 +157,20 @@ const appContext = {
       ctx: appContext,
       ...opts,
       onFinish: () => renderCurrent()
+    });
+  },
+  async openReview() {
+    const { openReviewModal } = await import('./components/review-modal.js');
+    openReviewModal({
+      ctx: appContext,
+      onFinish: () => renderCurrent()
+    });
+  },
+  async openAiDrawer(context = null) {
+    const { openAiDrawer } = await import('./components/ai-drawer.js');
+    openAiDrawer({
+      context,
+      ctx: appContext
     });
   },
   toast: showToast

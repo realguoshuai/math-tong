@@ -434,6 +434,379 @@ export const VARIANT_TEMPLATES = [
         exp: `钟形曲线关于 $\\mu = ${mu}$ 左右对称，右尾 $P(X > ${mu + delta}) = ${tail}$ 则左尾 $P(X < ${mu - delta}) = ${tail}$，中间区间面积为 $1 - 2\\times ${tail} = ${mid}$。`
       };
     }
+  },
+  {
+    key: 'func-domain',
+    chapterId: 'g1-ch3',
+    grade: 'g1',
+    lessonRef: 'hl-parity-fold',
+    topic: '根号与分母型函数定义域',
+    generate() {
+      const a = randInt(1, 5);
+      const b = a + randInt(1, 4);
+      const { opts, ans } = buildOptions(`$[${a}, ${b}) \\cup (${b}, +\\infty)$`, [
+        `$[${a}, +\\infty)$`,
+        `$(${a}, ${b}) \\cup (${b}, +\\infty)$`,
+        `$(-\\infty, ${a}]$`,
+        `$[${a}, ${b}]$`
+      ]);
+      return {
+        q: `函数 $f(x) = \\frac{\\sqrt{x - ${a}}}{x - ${b}}$ 的定义域为（　　）`,
+        opts,
+        ans,
+        exp: `偶次根号内非负：$x - ${a} \\ge 0 \\Rightarrow x \\ge ${a}$；分母不为零：$x - ${b} \\ne 0 \\Rightarrow x \\ne ${b}$。合并即 $[${a}, ${b}) \\cup (${b}, +\\infty)$。`
+      };
+    }
+  },
+  {
+    key: 'func-piecewise',
+    chapterId: 'g1-ch3',
+    grade: 'g1',
+    lessonRef: 'hl-parity-fold',
+    topic: '分段函数嵌套求值',
+    generate() {
+      const k = randInt(2, 4);
+      const c = randInt(1, 5);
+      const x0 = randInt(-3, -1);
+      const v1 = x0 + c + 2; // 保证 v1 > 0
+      const v2 = k * v1 - 1;
+      const { opts, ans } = buildOptions(`$${v2}$`, [
+        `$${v1}$`,
+        `$${k * x0 - 1}$`,
+        `$${v2 + k}$`,
+        `$${v2 - 2}$`
+      ]);
+      return {
+        q: `已知分段函数 $f(x) = \\begin{cases} ${k}x - 1, & x > 0 \\\\ x + ${c + 2}, & x \\le 0 \\end{cases}$，则 $f(f(${x0})) =$（　　）`,
+        opts,
+        ans,
+        exp: `由内向外算：先看 $${x0} \\le 0$，走下支得 $f(${x0}) = ${x0} + ${c + 2} = ${v1}$；再看 $${v1} > 0$，走上支得 $f(${v1}) = ${k}\\times ${v1} - 1 = ${v2}$。`
+      };
+    }
+  },
+  {
+    key: 'exp-log-cmp',
+    chapterId: 'g1-ch4',
+    grade: 'g1',
+    lessonRef: 'hl-exp-log-mirror',
+    topic: '指对数大小比较（0/1搭桥）',
+    generate() {
+      const base = pick([2, 3, 5]);
+      const p = pick(['0.2', '0.3', '0.5']);
+      const frac = pick(['0.2', '0.4', '0.5']);
+      const { opts, ans } = buildOptions('$a > b > c$', [
+        '$b > a > c$',
+        '$a > c > b$',
+        '$c > b > a$'
+      ]);
+      return {
+        q: `设 $a = ${base}^{${p}}$，$b = \\log_{${base}} ${base - 1 + 0.5}$，$c = \\log_{${base}} ${frac}$，则 $a, b, c$ 的大小关系为（　　）`,
+        opts,
+        ans,
+        exp: `用 $0$ 和 $1$ 搭桥：$a = ${base}^{${p}} > ${base}^0 = 1$；$0 < b = \\log_{${base}} ${base - 1 + 0.5} < \\log_{${base}} ${base} = 1$；$c = \\log_{${base}} ${frac} < \\log_{${base}} 1 = 0$。一眼得 $a > b > c$。`
+      };
+    }
+  },
+  {
+    key: 'trig-double',
+    chapterId: 'g1-ch5',
+    grade: 'g1',
+    lessonRef: 'hl-trig-quadrant',
+    topic: '二倍角余弦公式求值',
+    generate() {
+      const pair = pick([
+        { num: 1, den: 3 },
+        { num: 2, den: 3 },
+        { num: 1, den: 4 },
+        { num: 3, den: 4 },
+        { num: 2, den: 5 },
+        { num: 3, den: 5 }
+      ]);
+      const cos2Num = pair.den * pair.den - 2 * pair.num * pair.num;
+      const cos2Den = pair.den * pair.den;
+      const ansTex = fracTex(cos2Num, cos2Den);
+      const { opts, ans } = buildOptions(`$${ansTex}$`, [
+        `$${fracTex(-cos2Num, cos2Den)}$`,
+        `$${fracTex(pair.den * pair.den - pair.num * pair.num, cos2Den)}$`,
+        `$${fracTex(2 * pair.num, pair.den)}$`,
+        `$${fracTex(cos2Num + 2, cos2Den)}$`
+      ]);
+      return {
+        q: `已知 $\\sin\\alpha = \\frac{${pair.num}}{${pair.den}}$，则 $\\cos 2\\alpha =$（　　）`,
+        opts,
+        ans,
+        exp: `直接套二倍角正弦版公式：$\\cos 2\\alpha = 1 - 2\\sin^2\\alpha = 1 - 2\\times \\frac{${pair.num * pair.num}}{${cos2Den}} = ${ansTex}$。`
+      };
+    }
+  },
+  {
+    key: 'triangle-area',
+    chapterId: 'g1-ch8',
+    grade: 'g1',
+    lessonRef: 'hl-tri-sine-cos',
+    topic: '解三角形面积公式',
+    generate() {
+      const a = pick([2, 4, 6]);
+      const b = pick([3, 5, 7]);
+      const ang = pick([
+        { deg: 30, sinTex: '\\frac{1}{2}', val: `${fracTex(a * b, 4)}`, w1: `${fracTex(a * b, 2)}`, w2: `${a * b}`, w3: `${fracTex(a * b, 4)}\\sqrt{3}` },
+        { deg: 60, sinTex: '\\frac{\\sqrt{3}}{2}', val: `${(a * b) / 4 === Math.floor((a * b) / 4) ? (a * b) / 4 : fracTex(a * b, 4)}\\sqrt{3}`, w1: `${fracTex(a * b, 2)}\\sqrt{3}`, w2: `${fracTex(a * b, 2)}`, w3: `${a * b}` },
+        { deg: 150, sinTex: '\\frac{1}{2}', val: `${fracTex(a * b, 4)}`, w1: `${fracTex(a * b, 2)}`, w2: `${a * b}`, w3: `${fracTex(a * b, 4)}\\sqrt{2}` }
+      ]);
+      const { opts, ans } = buildOptions(`$${ang.val}$`, [
+        `$${ang.w1}$`,
+        `$${ang.w2}$`,
+        `$${ang.w3}$`,
+        `$${a + b}$`
+      ]);
+      return {
+        q: `在 $\\triangle ABC$ 中，已知 $a = ${a}$，$b = ${b}$，$C = ${ang.deg}^\\circ$，则 $\\triangle ABC$ 的面积 $S =$（　　）`,
+        opts,
+        ans,
+        exp: `直接套两边夹角面积公式：$S = \\frac{1}{2}ab\\sin C = \\frac{1}{2}\\times ${a}\\times ${b}\\times ${ang.sinTex} = ${ang.val}$。`
+      };
+    }
+  },
+  {
+    key: 'solid-sphere',
+    chapterId: 'g1-ch9',
+    grade: 'g1',
+    lessonRef: 'hl-line-circle',
+    topic: '长方体外接球表面积',
+    generate() {
+      const a = randInt(1, 3);
+      const b = randInt(2, 4);
+      const c = randInt(2, 5);
+      const d2 = a * a + b * b + c * c;
+      const { opts, ans } = buildOptions(`$${d2}\\pi$`, [
+        `$${4 * d2}\\pi$`,
+        `$${d2 + 4}\\pi$`,
+        `$${(a + b + c) * 2}\\pi$`,
+        `$${d2 * 2}\\pi$`
+      ]);
+      return {
+        q: `长、宽、高分别为 $${a}, ${b}, ${c}$ 的长方体，其外接球的表面积为（　　）`,
+        opts,
+        ans,
+        exp: `长方体体对角线等于外接球直径：$(2R)^2 = a^2 + b^2 + c^2 = ${a}^2 + ${b}^2 + ${c}^2 = ${d2}$，故球表面积 $S = 4\\pi R^2 = (2R)^2\\pi = ${d2}\\pi$。`
+      };
+    }
+  },
+  {
+    key: 'stats-linear',
+    chapterId: 'g1-ch10',
+    grade: 'g1',
+    lessonRef: 'hl-expect-seesaw',
+    topic: '数据线性变换后的平均数与方差',
+    generate() {
+      const k = pick([2, 3]);
+      const b = randInt(1, 6);
+      const mean = randInt(4, 10);
+      const v = randInt(2, 5);
+      const newMean = k * mean + b;
+      const newVar = k * k * v;
+      const { opts, ans } = buildOptions(`平均数 $${newMean}$，方差 $${newVar}$`, [
+        `平均数 $${newMean}$，方差 $${k * v}$`,
+        `平均数 $${newMean}$，方差 $${k * k * v + b}$`,
+        `平均数 $${k * mean}$，方差 $${newVar}$`
+      ]);
+      return {
+        q: `一组样本数据的平均数为 $${mean}$，方差为 $${v}$，把每个数据都变为原来的 $${k}$ 倍再加 $${b}$，新数据的平均数和方差分别是（　　）`,
+        opts,
+        ans,
+        exp: `平均数跟着同步变：$k\\bar{x}+b = ${k}\\times ${mean} + ${b} = ${newMean}$；方差只受倍数平方影响、平移不改变离散度：$k^2 s^2 = ${k}^2\\times ${v} = ${newVar}$。`
+      };
+    }
+  },
+  {
+    key: 'prob-classical',
+    chapterId: 'g1-ch11',
+    grade: 'g1',
+    lessonRef: 'hl-expect-seesaw',
+    topic: '古典概型不放回摸球概率',
+    generate() {
+      const red = randInt(2, 4);
+      const white = randInt(2, 4);
+      const tot = red + white;
+      const num = red * white;
+      const den = (tot * (tot - 1)) / 2;
+      const ansTex = fracTex(num, den);
+      const sameRed = (red * (red - 1)) / 2;
+      const { opts, ans } = buildOptions(`$${ansTex}$`, [
+        `$${fracTex(sameRed, den)}$`,
+        `$${fracTex(red, tot)}$`,
+        `$${fracTex(num, tot * tot)}$`,
+        `$${fracTex(den - num, den)}$`
+      ]);
+      return {
+        q: `袋中有 $${red}$ 个红球和 $${white}$ 个白球，从中一次随机摸出 $2$ 个球，恰为 $1$ 红 $1$ 白的概率为（　　）`,
+        opts,
+        ans,
+        exp: `总摸法 $C_{${tot}}^2 = ${den}$ 种；$1$ 红 $1$ 白共 $${red}\\times ${white} = ${num}$ 种，概率为 $\\frac{${num}}{${den}} = ${ansTex}$。`
+      };
+    }
+  },
+  {
+    key: 'space-vec-perp',
+    chapterId: 'g2-ch0',
+    grade: 'g2',
+    lessonRef: 'hl-vector-proj',
+    topic: '空间向量垂直求参数',
+    generate() {
+      const x1 = randInt(1, 3);
+      const y1 = randInt(-3, -1);
+      const z1 = randInt(1, 3);
+      const x2 = randInt(1, 3);
+      const z2 = randInt(1, 3);
+      // x1*x2 + y1*m + z1*z2 = 0 -> 让 -(x1*x2 + z1*z2) 可被 y1 整除
+      const m = randInt(1, 5);
+      const rhs = -y1 * m;
+      const a1 = 1;
+      const b1 = rhs - z1 * z2;
+      const { opts, ans } = buildOptions(`$${m}$`, [
+        `$${-m}$`,
+        `$${m + 1}$`,
+        `$${m - 2}$`,
+        `$${m + 2}$`
+      ]);
+      return {
+        q: `已知空间向量 $\\vec{a} = (${a1}, ${y1}, ${z1})$，$\\vec{b} = (${b1}, m, ${z2})$，若 $\\vec{a} \\perp \\vec{b}$，则实数 $m =$（　　）`,
+        opts,
+        ans,
+        exp: `空间向量垂直等价于数量积为 $0$：$${a1}\\times(${b1}) + (${y1})m + ${z1}\\times ${z2} = 0 \\Rightarrow ${-y1}m = ${rhs} \\Rightarrow m = ${m}$。`
+      };
+    }
+  },
+  {
+    key: 'parabola-focus',
+    chapterId: 'g2-ch4',
+    grade: 'g2',
+    lessonRef: 'hl-ellipse-rope',
+    topic: '抛物线焦半径公式',
+    generate() {
+      const p = pick([2, 4, 6, 8]);
+      const x0 = randInt(2, 7);
+      const dist = x0 + p / 2;
+      const { opts, ans } = buildOptions(`$${dist}$`, [
+        `$${x0 + p}$`,
+        `$${x0 + 2 * p}$`,
+        `$${x0 - p / 2}$`,
+        `$${dist + 1}$`
+      ]);
+      return {
+        q: `已知点 $P(${x0}, y_0)$ 在抛物线 $y^2 = ${2 * p}x$ 上，则点 $P$ 到焦点的距离 $|PF|$ 为（　　）`,
+        opts,
+        ans,
+        exp: `由 $2p = ${2 * p}$ 得 $\\frac{p}{2} = ${p / 2}$，抛物线定义“到焦点距离 = 到准线距离”，故 $|PF| = x_0 + \\frac{p}{2} = ${x0} + ${p / 2} = ${dist}$。`
+      };
+    }
+  },
+  {
+    key: 'deriv-tangent-slope',
+    chapterId: 'g2-ch3',
+    grade: 'g2',
+    lessonRef: 'hl-deriv-tangent',
+    topic: '导数求切线斜率',
+    generate() {
+      const a = randInt(1, 3);
+      const b = randInt(1, 5);
+      const x0 = randInt(1, 3);
+      const slope = 3 * a * x0 * x0 + b;
+      const { opts, ans } = buildOptions(`$${slope}$`, [
+        `$${a * x0 * x0 * x0 + b * x0}$`,
+        `$${2 * a * x0 + b}$`,
+        `$${slope - b}$`,
+        `$${slope + 2}$`
+      ]);
+      return {
+        q: `曲线 $f(x) = ${a === 1 ? '' : a}x^3 + ${b}x$ 在 $x = ${x0}$ 处的切线斜率为（　　）`,
+        opts,
+        ans,
+        exp: `先求导：$f'(x) = ${3 * a}x^2 + ${b}$，再代入切点横坐标 $x = ${x0}$ 得 $k = f'(${x0}) = ${3 * a}\\times ${x0 * x0} + ${b} = ${slope}$。`
+      };
+    }
+  },
+  {
+    key: 'binom-coeff',
+    chapterId: 'g2-ch5',
+    grade: 'g2',
+    lessonRef: 'hl-expect-seesaw',
+    topic: '二项式展开指定项系数',
+    generate() {
+      const cfg = pick([
+        { n: 4, k: 2, comb: 6, a: 2 },
+        { n: 5, k: 2, comb: 10, a: 2 },
+        { n: 5, k: 3, comb: 10, a: 2 },
+        { n: 4, k: 1, comb: 4, a: 3 },
+        { n: 6, k: 2, comb: 15, a: 2 }
+      ]);
+      const powA = Math.pow(cfg.a, cfg.k);
+      const ansVal = cfg.comb * powA;
+      const { opts, ans } = buildOptions(`$${ansVal}$`, [
+        `$${cfg.comb}$`,
+        `$${cfg.comb * cfg.a}$`,
+        `$${ansVal * 2}$`,
+        `$${ansVal + cfg.comb}$`,
+        `$${Math.max(1, ansVal - cfg.comb)}$`
+      ]);
+      return {
+        q: `$(x + ${cfg.a})^{${cfg.n}}$ 的展开式中，$x^{${cfg.n - cfg.k}}$ 项的系数为（　　）`,
+        opts,
+        ans,
+        exp: `通项 $T_{k+1} = C_{${cfg.n}}^k x^{${cfg.n}-k} \\cdot ${cfg.a}^k$，令 $k = ${cfg.k}$ 得系数 $C_{${cfg.n}}^{${cfg.k}}\\cdot ${cfg.a}^{${cfg.k}} = ${cfg.comb}\\times ${powA} = ${ansVal}$。`
+      };
+    }
+  },
+  {
+    key: 'expect-var-linear',
+    chapterId: 'g2-ch6',
+    grade: 'g2',
+    lessonRef: 'hl-expect-seesaw',
+    topic: '随机变量期望与方差线性性质',
+    generate() {
+      const a = pick([2, 3]);
+      const b = randInt(1, 5);
+      const ex = randInt(2, 6);
+      const dx = randInt(1, 4);
+      const ey = a * ex + b;
+      const dy = a * a * dx;
+      const { opts, ans } = buildOptions(`$E(Y)=${ey},\\; D(Y)=${dy}$`, [
+        `$E(Y)=${ey},\\; D(Y)=${a * dx}$`,
+        `$E(Y)=${ey},\\; D(Y)=${dy + b}$`,
+        `$E(Y)=${a * ex},\\; D(Y)=${dy}$`
+      ]);
+      return {
+        q: `已知离散型随机变量 $X$ 满足 $E(X) = ${ex}$，$D(X) = ${dx}$，令 $Y = ${a}X + ${b}$，则（　　）`,
+        opts,
+        ans,
+        exp: `套线性公式：$E(${a}X+${b}) = ${a}E(X)+${b} = ${ey}$；$D(${a}X+${b}) = ${a}^2 D(X) = ${a * a}\\times ${dx} = ${dy}$（常数 $+${b}$ 不影响方差）。`
+      };
+    }
+  },
+  {
+    key: 'regress-center',
+    chapterId: 'g2-ch7',
+    grade: 'g2',
+    lessonRef: 'hl-normal-bell',
+    topic: '回归直线过样本中心求截距',
+    generate() {
+      const xb = randInt(2, 6);
+      const yb = randInt(10, 22);
+      const bHat = randInt(2, 4);
+      const aHat = yb - bHat * xb;
+      const { opts, ans } = buildOptions(`$${aHat}$`, [
+        `$${aHat + bHat}$`,
+        `$${yb + bHat * xb}$`,
+        `$${aHat - 2}$`,
+        `$${-aHat}$`
+      ]);
+      return {
+        q: `已知样本中心点为 $(\\bar{x}, \\bar{y}) = (${xb}, ${yb})$，一元线性回归方程为 $\\hat{y} = ${bHat}x + \\hat{a}$，则 $\\hat{a} =$（　　）`,
+        opts,
+        ans,
+        exp: `回归直线必过样本中心点 $(${xb}, ${yb})$，代入得 $${yb} = ${bHat}\\times ${xb} + \\hat{a} \\Rightarrow \\hat{a} = ${yb} - ${bHat * xb} = ${aHat}$。`
+      };
+    }
   }
 ];
 

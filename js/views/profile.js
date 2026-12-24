@@ -2,6 +2,7 @@
  * 「我的」视图（v1.3.0）：多学习者切换 + 五册看板 + 错题 Boss 2格血条清理站 + 自学指南 + JSON备份 + AI预留
  */
 
+import { AI_PRESETS, testAiConnection } from '../ai-coach.js';
 import { getChapterMeta, getHighschoolLessons, getJuniorLessons, loadAllGrades, loadLearnGuide } from '../data-loader.js';
 import { escapeHtml, renderRichText } from '../math-render.js';
 import { icon } from '../components/icons.js';
@@ -15,7 +16,7 @@ const viewState = {
 
 const BOOKS_ORDER = ['必修一', '必修二', '选择性必修一', '选择性必修二', '选择性必修三'];
 
-export async function renderProfileView(container, ctx) {
+export async function renderProfileView(container, ctx, params = {}) {
   const state = store.getState();
   const [allData, learnGuide] = await Promise.all([loadAllGrades(), loadLearnGuide()]);
   const { allFormulas, allProblems, allTopics, allDrills, allGaokaoReal = [] } = allData;
@@ -271,15 +272,19 @@ export async function renderProfileView(container, ctx) {
       <input type="file" id="import-json-input" accept="application/json,.json" class="hidden">
     </section>
 
-    <section class="card">
+    <section class="card" id="ai-config-card">
       <div class="section-head">
-        <h2 class="section-title">AI 助教预留接口</h2>
-        <span class="badge ${state.aiConfig.enabled ? 'badge-ok' : 'badge-muted'}">${state.aiConfig.enabled ? '已开启' : '未启用'}</span>
+        <h2 class="section-title" style="display:flex;align-items:center;gap:6px;">${icon('sparkles', 17)} AI 数学助教配置</h2>
+        <span class="badge ${state.aiConfig.enabled && state.aiConfig.apiKey ? 'badge-ok' : 'badge-muted'}">${state.aiConfig.enabled && state.aiConfig.apiKey ? '已启用' : '未启用'}</span>
+      </div>
+      <p class="section-hint" style="margin-top:0;">点下方一键填入官方地址，贴入自己的 API Key 即可在全站随时追问（Key 仅存本机，导出备份自动脱敏）。</p>
+      <div class="learner-chip-row mt-8" style="margin-bottom:10px;">
+        ${AI_PRESETS.map((p) => `<button type="button" class="learner-chip" data-ai-preset="${p.id}">${escapeHtml(p.label)}</button>`).join('')}
       </div>
       <div class="list-stack">
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;">
           <input type="checkbox" id="ai-enabled" ${state.aiConfig.enabled ? 'checked' : ''} style="width:18px;height:18px;">
-          启用「刷思路」页 AI 启发式追问
+          开启全站 AI 苏格拉底追问抽屉
         </label>
         <div>
           <label class="field-label" for="ai-endpoint">接口地址（Base URL）</label>
@@ -290,10 +295,15 @@ export async function renderProfileView(container, ctx) {
           <input class="field-input" id="ai-model" type="text" placeholder="deepseek-chat" value="${escapeHtml(state.aiConfig.model)}">
         </div>
         <div>
-          <label class="field-label" for="ai-apikey">API Key（仅存本机，导出自动脱敏）</label>
+          <label class="field-label" for="ai-apikey">API Key（仅存本机）</label>
           <input class="field-input" id="ai-apikey" type="password" placeholder="sk-..." value="${escapeHtml(state.aiConfig.apiKey)}">
         </div>
-        <button type="button" class="btn btn-primary btn-block" id="btn-save-ai">保存 AI 配置</button>
+        <div id="ai-test-feedback" class="hidden"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-save-ai">保存配置</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-test-ai">测试连通性</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-open-ai-now">打开 AI 抽屉</button>
+        </div>
       </div>
     </section>
   `;
@@ -407,6 +417,21 @@ export async function renderProfileView(container, ctx) {
     }
   });
 
+  container.querySelectorAll('[data-ai-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = AI_PRESETS.find((p) => p.id === btn.dataset.aiPreset);
+      if (!preset) return;
+      sfx.tap();
+      const ep = container.querySelector('#ai-endpoint');
+      const md = container.querySelector('#ai-model');
+      const en = container.querySelector('#ai-enabled');
+      if (ep) ep.value = preset.endpoint;
+      if (md) md.value = preset.model;
+      if (en) en.checked = true;
+      ctx.toast(`已填入 ${preset.label} 预设，粘贴 API Key 后点保存即可`);
+    });
+  });
+
   container.querySelector('#btn-save-ai')?.addEventListener('click', () => {
     store.updateAiConfig({
       enabled: Boolean(container.querySelector('#ai-enabled')?.checked),
@@ -415,9 +440,48 @@ export async function renderProfileView(container, ctx) {
       apiKey: container.querySelector('#ai-apikey')?.value?.trim() || ''
     });
     sfx.correct();
-    ctx.toast('AI 配置已保存');
+    ctx.toast('AI 助教配置已保存');
     renderProfileView(container, ctx);
   });
+
+  container.querySelector('#btn-test-ai')?.addEventListener('click', async () => {
+    const fb = container.querySelector('#ai-test-feedback');
+    const cfg = {
+      enabled: true,
+      endpoint: container.querySelector('#ai-endpoint')?.value?.trim() || '',
+      model: container.querySelector('#ai-model')?.value?.trim() || 'deepseek-chat',
+      apiKey: container.querySelector('#ai-apikey')?.value?.trim() || ''
+    };
+    if (fb) {
+      fb.className = 'info-box';
+      fb.textContent = '正在测试接口连通性…';
+    }
+    try {
+      const res = await testAiConnection(cfg);
+      sfx.correct();
+      if (fb) {
+        fb.className = 'feedback-banner ok';
+        fb.textContent = `连通成功！模型回复：${res.reply}`;
+      }
+    } catch (err) {
+      sfx.wrong();
+      if (fb) {
+        fb.className = 'feedback-banner err';
+        fb.textContent = err.message || '连接失败';
+      }
+    }
+  });
+
+  container.querySelector('#btn-open-ai-now')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openAiDrawer(null);
+  });
+
+  if (params.focusAi) {
+    requestAnimationFrame(() => {
+      container.querySelector('#ai-config-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
 }
 
 function renderSprintTrendCard(history) {

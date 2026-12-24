@@ -4,6 +4,7 @@
 
 import { askCoach, isAiReady } from '../ai-coach.js';
 import { getCatalog, getChapterMeta, getFormulaById, getGaokaoReal, getHighschoolLessonById, getJuniorById, loadAllGrades, loadGradeData } from '../data-loader.js';
+import { bindMathKeypad, checkMathAnswer, renderMathKeypadHtml } from '../math-eval.js';
 import { escapeHtml, renderDisplayMath, renderRichText } from '../math-render.js';
 import { icon } from '../components/icons.js';
 import { renderJuniorPills } from '../components/junior-drawer.js';
@@ -30,6 +31,7 @@ const viewState = {
   drillChoice: null,
   drillSubmitted: false,
   drillRevealSolution: false,
+  fillAutoStatus: null, // 'right' | 'wrong' | 'manual' | null
   essayCheckedSteps: new Set()
 };
 
@@ -171,6 +173,7 @@ function resetDrillInput() {
   viewState.drillChoice = null;
   viewState.drillSubmitted = false;
   viewState.drillRevealSolution = false;
+  viewState.fillAutoStatus = null;
   viewState.essayCheckedSteps = new Set();
 }
 
@@ -490,6 +493,15 @@ function renderScaffoldTrack(container, ctx, state, catalog, gradeMeta, topics, 
     });
   });
 
+  container.querySelector('#btn-open-ai-scaffold')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openAiDrawer({
+      topic: current.title,
+      q: current.stem,
+      exp: current.step3_solve?.steps?.join('；') || ''
+    });
+  });
+
   container.querySelector('#btn-ask-ai')?.addEventListener('click', async () => {
     const input = container.querySelector('#ai-question-input');
     const q = input?.value?.trim() || '我卡在这一步了，请用最简单的大白话告诉我第一步怎么想？';
@@ -588,6 +600,7 @@ function renderScaffoldWorkspace(prob, idx, list, record) {
 
       <div class="btn-row mt-12">
         <button type="button" class="btn btn-outline btn-sm" id="btn-prev-prob" ${idx <= 0 ? 'disabled style="opacity:.45;"' : ''}>← 上一题</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btn-open-ai-scaffold">${icon('sparkles', 14)} 问 AI</button>
         <button type="button" class="btn btn-soft btn-sm" id="btn-next-prob" ${idx >= list.length - 1 ? 'disabled style="opacity:.45;"' : ''}>下一题 →</button>
       </div>
     </article>
@@ -776,12 +789,37 @@ function renderDrillsTrack(container, ctx, state, catalog, gradeMeta, topics, al
   });
 
   container.querySelector('#btn-reveal-drill')?.addEventListener('click', () => {
+    const inp = container.querySelector('#drill-fill-input');
+    if (current.type === 3 && inp) {
+      const fillVal = inp.value.trim();
+      viewState.drillChoice = fillVal;
+      if (!fillVal) {
+        sfx.tap();
+        viewState.fillAutoStatus = 'manual';
+        viewState.drillRevealSolution = true;
+        renderProblemsView(container, ctx);
+        return;
+      }
+      const checked = checkMathAnswer(fillVal, current.ansDisplay || '');
+      viewState.fillAutoStatus = checked.status;
+      viewState.drillRevealSolution = true;
+      if (checked.status === 'right' || checked.status === 'wrong') {
+        const isRight = checked.status === 'right';
+        viewState.drillSubmitted = true;
+        const res = store.recordDrill(current.id, isRight, isRight ? null : 'calc_error');
+        triggerDrillFeedback(ctx, isRight, res);
+      } else {
+        sfx.tap();
+      }
+      renderProblemsView(container, ctx);
+      return;
+    }
     sfx.tap();
-    const fillVal = container.querySelector('#drill-fill-input')?.value?.trim();
-    if (fillVal !== undefined) viewState.drillChoice = fillVal;
     viewState.drillRevealSolution = true;
     renderProblemsView(container, ctx);
   });
+
+  bindMathKeypad(container);
 
   container.querySelectorAll('[data-self-grade]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -799,6 +837,17 @@ function renderDrillsTrack(container, ctx, state, catalog, gradeMeta, topics, al
       store.updateDrillCause(current.id, btn.dataset.setDrillCause);
       ctx.toast(`错因已更新为「${CAUSE_MAP[btn.dataset.setDrillCause]?.label || ''}」`);
       renderProblemsView(container, ctx);
+    });
+  });
+
+  container.querySelector('#btn-open-ai-current')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openAiDrawer({
+      topic: current.topic || current.book || '',
+      q: current.q,
+      opts: current.opts,
+      ansDisplay: current.ansDisplay || '',
+      exp: current.exp || ''
     });
   });
 
@@ -932,8 +981,9 @@ function renderDrillWorkspace(q, idx, list, record) {
   } else if (q.type === 3) {
     bodyInteractive = `
       <div class="mt-12">
-        <input id="drill-fill-input" class="field-input" type="text" placeholder="先在草稿纸算出来，或把答案写在这里…" value="${escapeHtml(typeof viewState.drillChoice === 'string' ? viewState.drillChoice : '')}" ${viewState.drillRevealSolution ? 'disabled' : ''}>
-        ${!viewState.drillRevealSolution ? '<button type="button" class="btn btn-cta mt-12" id="btn-reveal-drill">核对参考答案与解析</button>' : ''}
+        <input id="drill-fill-input" class="field-input" type="text" placeholder="输入答案（如 4√2、-1/2、{2,4}、x+y-2=0）" value="${escapeHtml(typeof viewState.drillChoice === 'string' ? viewState.drillChoice : '')}" ${viewState.drillRevealSolution ? 'disabled' : ''}>
+        ${!viewState.drillRevealSolution ? renderMathKeypadHtml('drill-fill-input') : ''}
+        ${!viewState.drillRevealSolution ? '<button type="button" class="btn btn-cta mt-12" id="btn-reveal-drill">提交填空并自动判分</button>' : ''}
       </div>`;
   } else {
     bodyInteractive = !viewState.drillRevealSolution
@@ -966,7 +1016,12 @@ function renderDrillWorkspace(q, idx, list, record) {
       ${showSolution
         ? `<div class="mt-12">
              ${renderStepsBlock(q, needSelfGrade)}
-             ${q.type === 3 ? `<div class="feedback-banner ok mt-8"><strong>参考答案：</strong>${renderRichText(q.ansDisplay || '')}</div>` : ''}
+             ${q.type === 3
+               ? `<div class="feedback-banner ${viewState.fillAutoStatus === 'wrong' ? 'err' : 'ok'} mt-8">
+                    ${viewState.fillAutoStatus === 'right' ? '<strong>自动判分：答对了！</strong>' : viewState.fillAutoStatus === 'wrong' ? `<strong>自动判分：与标准答案不等价</strong>（你的填写：${escapeHtml(String(viewState.drillChoice || ''))}）<br>` : ''}
+                    <strong>参考答案：</strong>${renderRichText(q.ansDisplay || '')}
+                  </div>`
+               : ''}
              ${q.type === 4 ? `<div class="feedback-banner ok mt-8"><strong>参考答案：</strong>${renderRichText(q.ans || '')}</div>` : ''}
              <div class="detail-stack">
                ${q.exp ? `<div class="detail-item"><div class="info-box-title">解析思路</div>${renderRichText(q.exp)}</div>` : ''}
@@ -997,6 +1052,7 @@ function renderDrillWorkspace(q, idx, list, record) {
 
       <div class="btn-row mt-12">
         <button type="button" class="btn btn-outline btn-sm" id="btn-prev-drill" ${idx <= 0 ? 'disabled style="opacity:.45;"' : ''}>← 上一题</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btn-open-ai-current">${icon('sparkles', 14)} 问 AI</button>
         <button type="button" class="btn btn-soft btn-sm" id="btn-next-drill" ${idx >= list.length - 1 ? 'disabled style="opacity:.45;"' : ''}>下一题 →</button>
       </div>
     </article>
@@ -1088,12 +1144,37 @@ function renderRealTrack(container, ctx, state, catalog, gradeMeta, topics, allR
   });
 
   container.querySelector('#btn-reveal-drill')?.addEventListener('click', () => {
+    const inp = container.querySelector('#drill-fill-input');
+    if (current.type === 3 && inp) {
+      const fillVal = inp.value.trim();
+      viewState.drillChoice = fillVal;
+      if (!fillVal) {
+        sfx.tap();
+        viewState.fillAutoStatus = 'manual';
+        viewState.drillRevealSolution = true;
+        renderProblemsView(container, ctx);
+        return;
+      }
+      const checked = checkMathAnswer(fillVal, current.ansDisplay || '');
+      viewState.fillAutoStatus = checked.status;
+      viewState.drillRevealSolution = true;
+      if (checked.status === 'right' || checked.status === 'wrong') {
+        const isRight = checked.status === 'right';
+        viewState.drillSubmitted = true;
+        const res = store.recordDrill(current.id, isRight, isRight ? null : 'calc_error');
+        triggerDrillFeedback(ctx, isRight, res);
+      } else {
+        sfx.tap();
+      }
+      renderProblemsView(container, ctx);
+      return;
+    }
     sfx.tap();
-    const fillVal = container.querySelector('#drill-fill-input')?.value?.trim();
-    if (fillVal !== undefined) viewState.drillChoice = fillVal;
     viewState.drillRevealSolution = true;
     renderProblemsView(container, ctx);
   });
+
+  bindMathKeypad(container);
 
   container.querySelectorAll('[data-self-grade]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1122,6 +1203,17 @@ function renderRealTrack(container, ctx, state, catalog, gradeMeta, topics, allR
         formulaId: btn.dataset.jumpFormula,
         mode: 'study'
       });
+    });
+  });
+
+  container.querySelector('#btn-open-ai-current')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openAiDrawer({
+      topic: current.topic || current.book || '',
+      q: current.q,
+      opts: current.opts,
+      ansDisplay: current.ansDisplay || '',
+      exp: current.exp || ''
     });
   });
 
@@ -1167,8 +1259,9 @@ function renderRealWorkspace(q, idx, list, record) {
   } else if (q.type === 3) {
     bodyInteractive = `
       <div class="mt-12">
-        <input id="drill-fill-input" class="field-input" type="text" placeholder="先在草稿纸算出来，或把答案写在这里…" value="${escapeHtml(typeof viewState.drillChoice === 'string' ? viewState.drillChoice : '')}" ${viewState.drillRevealSolution ? 'disabled' : ''}>
-        ${!viewState.drillRevealSolution ? '<button type="button" class="btn btn-cta mt-12" id="btn-reveal-drill">核对真题答案与解析</button>' : ''}
+        <input id="drill-fill-input" class="field-input" type="text" placeholder="输入真题答案（如 2、ln2、64）" value="${escapeHtml(typeof viewState.drillChoice === 'string' ? viewState.drillChoice : '')}" ${viewState.drillRevealSolution ? 'disabled' : ''}>
+        ${!viewState.drillRevealSolution ? renderMathKeypadHtml('drill-fill-input') : ''}
+        ${!viewState.drillRevealSolution ? '<button type="button" class="btn btn-cta mt-12" id="btn-reveal-drill">提交真题填空并自动判分</button>' : ''}
       </div>`;
   } else {
     bodyInteractive = !viewState.drillRevealSolution
@@ -1210,7 +1303,12 @@ function renderRealWorkspace(q, idx, list, record) {
       ${showSolution
         ? `<div class="mt-12">
              ${renderStepsBlock(q, needSelfGrade)}
-             ${q.type === 3 ? `<div class="feedback-banner ok mt-8"><strong>官方参考答案：</strong>${renderRichText(q.ansDisplay || '')}</div>` : ''}
+             ${q.type === 3
+               ? `<div class="feedback-banner ${viewState.fillAutoStatus === 'wrong' ? 'err' : 'ok'} mt-8">
+                    ${viewState.fillAutoStatus === 'right' ? '<strong>自动判分：答对了！</strong>' : viewState.fillAutoStatus === 'wrong' ? `<strong>自动判分：与官方答案不等价</strong>（你的填写：${escapeHtml(String(viewState.drillChoice || ''))}）<br>` : ''}
+                    <strong>官方参考答案：</strong>${renderRichText(q.ansDisplay || '')}
+                  </div>`
+               : ''}
              ${q.type === 4 ? `<div class="feedback-banner ok mt-8"><strong>官方参考答案：</strong>${renderRichText(q.ans || '')}</div>` : ''}
              <div class="detail-stack">
                ${q.exp ? `<div class="detail-item"><div class="info-box-title">解析思路</div>${renderRichText(q.exp)}</div>` : ''}
@@ -1257,6 +1355,7 @@ function renderRealWorkspace(q, idx, list, record) {
 
       <div class="btn-row mt-12">
         <button type="button" class="btn btn-outline btn-sm" id="btn-prev-real" ${idx <= 0 ? 'disabled style="opacity:.45;"' : ''}>← 上一题</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btn-open-ai-current">${icon('sparkles', 14)} 问 AI</button>
         <button type="button" class="btn btn-soft btn-sm" id="btn-next-real" ${idx >= list.length - 1 ? 'disabled style="opacity:.45;"' : ''}>下一题 →</button>
       </div>
     </article>

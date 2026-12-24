@@ -35,6 +35,8 @@ export async function renderTodayView(container, ctx) {
   const hsLessons = getHighschoolLessons(gradeMeta.id);
 
   const { score, target, labsDone, juniorLessonsDone, marblesDone, bestSmartScore } = store.computeBaseScore();
+  const revSum = store.getReviewSummary();
+  const aiReady = Boolean(state.aiConfig?.enabled && state.aiConfig?.endpoint?.trim() && state.aiConfig?.apiKey?.trim());
   const ringCircumference = 245;
   const scoreRatio = Math.max(0.08, Math.min(1, score / target));
   const dashOffset = Math.round(ringCircumference * (1 - scoreRatio));
@@ -240,6 +242,22 @@ export async function renderTodayView(container, ctx) {
           </div>
           <span class="badge ${bestSmartScore >= 80 ? 'badge-ok' : 'badge-warn'} num">${bestSmartScore > 0 ? `最高 ${bestSmartScore}` : '冲 80 过关'}</span>
         </button>
+        <button type="button" class="group-row" id="row-review">
+          <span class="row-ic ic-blue">${icon('clock', 18)}</span>
+          <div class="row-body">
+            <div class="row-title">遗忘曲线每日回炉（1/3/7/14天）</div>
+            <div class="row-sub">${revSum.dueCount > 0 ? `${revSum.dueCount} 项已到期，趁忘前 3 分钟巩固` : revSum.totalScheduled > 0 ? `共 ${revSum.totalScheduled} 项受保护 · ${revSum.nextDueDays || 1} 天后到期` : '微课/公式/错题自动按遗忘曲线排期'}</div>
+          </div>
+          <span class="badge ${revSum.dueCount > 0 ? 'badge-err' : 'badge-ok'} num">${revSum.dueCount > 0 ? `${revSum.dueCount} 项到期` : '去回炉'}</span>
+        </button>
+        <button type="button" class="group-row" id="row-ai-drawer">
+          <span class="row-ic ic-mint">${icon('sparkles', 18)}</span>
+          <div class="row-body">
+            <div class="row-title">AI 数学助教 · 随时追问</div>
+            <div class="row-sub">卡壳追问当前题，或直接输入学校作业题</div>
+          </div>
+          <span class="badge ${aiReady ? 'badge-ok' : 'badge-muted'}">${aiReady ? '已连接' : '1分钟配置'}</span>
+        </button>
       </div>
     </section>
 
@@ -375,6 +393,16 @@ export async function renderTodayView(container, ctx) {
   container.querySelector('#row-smartscore')?.addEventListener('click', () => {
     sfx.tap();
     ctx.openSmartScore({ gradeId: gradeMeta.id });
+  });
+
+  container.querySelector('#row-review')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openReview();
+  });
+
+  container.querySelector('#row-ai-drawer')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openAiDrawer(null);
   });
 
   container.querySelector('#row-next-real')?.addEventListener('click', () => {
