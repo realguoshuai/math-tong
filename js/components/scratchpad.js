@@ -118,9 +118,21 @@ function getPt(e) {
 }
 
 function bindCanvasEvents() {
+  const preventDefaultOnly = (e) => {
+    e.preventDefault();
+  };
+
+  // 彻底阻断 iOS Safari 长按放大镜、复制/全选菜单、双指缩放与回弹滚动
+  canvas.addEventListener('touchstart', preventDefaultOnly, { passive: false });
+  canvas.addEventListener('touchmove', preventDefaultOnly, { passive: false });
+  overlay.addEventListener('selectstart', preventDefaultOnly);
+  overlay.addEventListener('contextmenu', preventDefaultOnly);
+  overlay.addEventListener('gesturestart', preventDefaultOnly);
+
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.preventDefault();
+    window.getSelection?.()?.removeAllRanges?.();
     canvas.setPointerCapture?.(e.pointerId);
     drawing = true;
     currentStroke = {
@@ -204,6 +216,8 @@ function bindToolbarEvents() {
 export function openScratchpad(clearOld = false) {
   const el = ensureOverlay();
   if (clearOld) strokes = [];
+  window.getSelection?.()?.removeAllRanges?.();
+  document.body.classList.add('scratchpad-active');
   el.classList.remove('hidden');
   resizeCanvas();
 }
@@ -211,6 +225,7 @@ export function openScratchpad(clearOld = false) {
 export function closeScratchpad() {
   if (!overlay) return;
   overlay.classList.add('hidden');
+  document.body.classList.remove('scratchpad-active');
   drawing = false;
   currentStroke = null;
 }

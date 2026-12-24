@@ -1851,13 +1851,33 @@ button {
 }
 
 /* ==================== 悬浮透明草稿纸画板 ==================== */
+body.scratchpad-active,
+body.scratchpad-active #app-shell,
+body.scratchpad-active #challenge-modal-root,
+body.scratchpad-active #ai-drawer-root {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  overscroll-behavior: none;
+}
+
 .scratchpad-overlay {
   position: fixed;
   inset: 0;
   z-index: 95;
   background: rgba(255, 255, 255, 0.24);
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scratchpad-overlay * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 [data-theme="dark"] .scratchpad-overlay {
@@ -1887,6 +1907,9 @@ button {
   width: 100%;
   height: 100%;
   touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   cursor: crosshair;
 }
 
