@@ -143,6 +143,7 @@ export async function renderProblemsView(container, ctx, params = {}) {
       <span>${escapeHtml(filterBarText)}</span>
       <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
         <button type="button" class="inline-action-link" id="btn-open-scratchpad">${icon('pen', 13)} 草稿纸</button>
+        <button type="button" class="inline-action-link" id="btn-quick-smartscore">${icon('flame', 13)} 冲分</button>
         <button type="button" style="color:var(--primary);font-weight:600;" id="btn-quick-blitz">60 秒排雷 ›</button>
       </div>
     </div>
@@ -275,6 +276,11 @@ function bindChromeEvents(container, ctx, gradeMeta) {
   container.querySelector('#btn-open-scratchpad')?.addEventListener('click', () => {
     sfx.tap();
     ctx.openScratchpad();
+  });
+
+  container.querySelector('#btn-quick-smartscore')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openSmartScore({ gradeId: gradeMeta.id });
   });
 
   container.querySelector('#btn-quick-blitz')?.addEventListener('click', () => {

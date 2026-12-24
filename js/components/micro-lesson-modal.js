@@ -1,11 +1,11 @@
 /**
- * Mathigon 式逐步揭示微课弹窗（v1.5.0）
- * 统一调度初中（junior-labs.js）与高中（highschool-labs.js）双引擎
- * 核心原则：绝不一次甩整页公式墙——一次只给 1 步（①人话直觉 → ②手指互动摸规律 → ③10秒数字验证）
+ * Mathigon 式逐步揭示微课弹窗 + Math Academy 连对 2 变式掌握闭环（v1.12.0）
+ * 统一调度初中（junior-labs.js）与高中（highschool-labs.js / g2-labs.js / g3-labs.js）双引擎
+ * 核心原则：一次只给 1 步（①人话直觉 → ②手指互动摸规律 → ③基础验证 + 换数同型变式 2 盏掌握灯）
  */
 
 import { getHighschoolLessonById, getHighschoolLessons, getJuniorLessonById, getJuniorLessons } from '../data-loader.js';
-import { escapeHtml, renderRichText } from '../math-render.js';
+import { escapeHtml, hydratePendingMath, renderRichText } from '../math-render.js';
 import { store } from '../store.js';
 import { mountG2Lab } from './g2-labs.js';
 import { mountG3Lab } from './g3-labs.js';
@@ -13,6 +13,7 @@ import { mountHighschoolLab } from './highschool-labs.js';
 import { icon } from './icons.js';
 import { mountJuniorLab } from './junior-labs.js';
 import { burstConfetti, sfx } from './sfx.js';
+import { generateVariantForLesson } from './variant-gen.js';
 
 const OPT_KEYS = ['A', 'B', 'C', 'D'];
 
@@ -64,8 +65,10 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
   const flow = {
     step: 1, // 1 -> 2 -> 3 -> 4(done)
     labGoalHit: false,
-    quizPicked: null,
-    quizRight: false,
+    quizStage: 1, // 1 = 原题基础验证, 2 = 换数同型变式, 3 = 双灯通关
+    q1Right: false,
+    variant: null,
+    variantSubmitted: false,
     labMounted: false
   };
 
@@ -75,7 +78,14 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
   const updateProgressBar = () => {
     const fill = root.querySelector('#ml-progress-fill');
     const stepText = root.querySelector('#ml-step-text');
-    const pct = flow.step === 1 ? 25 : flow.step === 2 ? (flow.labGoalHit ? 68 : 52) : flow.step === 3 ? 85 : 100;
+    const pct =
+      flow.step === 1
+        ? 25
+        : flow.step === 2
+          ? (flow.labGoalHit ? 65 : 50)
+          : flow.step === 3
+            ? (flow.quizStage === 2 ? 90 : 78)
+            : 100;
     if (fill) {
       fill.style.width = `${pct}%`;
       if (flow.step === 4) fill.style.background = 'var(--ok-text)';
@@ -149,22 +159,17 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
           </div>
         </section>
 
-        <!-- 第 3 步：10 秒数字验证（解锁后展开） -->
+        <!-- 第 3 步：连对 2 题掌握闭环（原题验证 + 换数同型变式） -->
         <section class="card ml-step-card hidden" id="ml-step-3">
-          <span class="badge badge-ok">${escapeHtml(lesson.step3_quiz.badge)}</span>
-          <div class="ml-quiz-q">${renderRichText(lesson.step3_quiz.question)}</div>
-          <div class="opt-list" id="ml-quiz-opts">
-            ${lesson.step3_quiz.options
-              .map(
-                (opt, i) => `
-              <button type="button" class="opt-btn" data-ml-opt="${i}">
-                <span class="opt-key">${OPT_KEYS[i] || i + 1}</span>
-                <span>${renderRichText(opt)}</span>
-              </button>`
-              )
-              .join('')}
+          <div class="section-head" style="margin-bottom:4px;">
+            <span class="badge badge-ok">${escapeHtml(lesson.step3_quiz.badge)}</span>
+            <span class="section-hint">连过 2 灯 = 真掌握</span>
           </div>
-          <div id="ml-quiz-feedback" class="hidden mt-12"></div>
+          <div class="mastery-lights" id="ml-mastery-lights">
+            <span class="mastery-dot active" id="ml-dot-1">${icon('target', 13)} 1. 基础验证</span>
+            <span class="mastery-dot" id="ml-dot-2">${icon('refresh', 13)} 2. 换数变式</span>
+          </div>
+          <div id="ml-quiz-body"></div>
         </section>
 
         <!-- 通关收束卡片 -->
@@ -273,41 +278,175 @@ export function openMicroLesson({ scope = 'junior', lessonId = null, onFinish } 
     unlockStep3();
   });
 
-  const optBtns = Array.from(root.querySelectorAll('[data-ml-opt]'));
-  const fbBox = root.querySelector('#ml-quiz-feedback');
-  optBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (flow.quizRight) return;
-      const picked = Number(btn.dataset.mlOpt);
-      const isRight = picked === lesson.step3_quiz.answer;
-      flow.quizPicked = picked;
+  const quizBody = root.querySelector('#ml-quiz-body');
 
-      optBtns.forEach((b) => b.classList.remove('wrong', 'correct'));
-      if (isRight) {
-        flow.quizRight = true;
-        btn.classList.add('correct');
-        optBtns.forEach((b) => { b.disabled = true; });
-        if (isHS) store.markHighschoolLessonCleared(lesson.id);
-        else store.markJuniorLessonCleared(lesson.id);
-        sfx.victory();
-        burstConfetti();
+  const updateMasteryLights = () => {
+    const dot1 = root.querySelector('#ml-dot-1');
+    const dot2 = root.querySelector('#ml-dot-2');
+    if (dot1) {
+      dot1.className = `mastery-dot ${flow.quizStage >= 2 ? 'on' : 'active'}`;
+      dot1.innerHTML = `${icon(flow.quizStage >= 2 ? 'check' : 'target', 13)} 1. 基础验证`;
+    }
+    if (dot2) {
+      dot2.className = `mastery-dot ${flow.quizStage >= 3 ? 'on' : flow.quizStage === 2 ? 'active' : ''}`;
+      dot2.innerHTML = `${icon(flow.quizStage >= 3 ? 'check' : 'refresh', 13)} 2. 换数变式`;
+    }
+  };
 
-        fbBox.className = 'feedback-banner ok reveal mt-12';
-        fbBox.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">秒懂答对！</div><div>${renderRichText(lesson.step3_quiz.explain)}</div>`;
+  const completeLesson = () => {
+    flow.quizStage = 3;
+    updateMasteryLights();
+    if (isHS) store.markHighschoolLessonCleared(lesson.id);
+    else store.markJuniorLessonCleared(lesson.id);
+    sfx.victory();
+    burstConfetti();
 
-        flow.step = 4;
-        step4El.classList.remove('hidden');
-        step4El.classList.add('reveal');
-        updateProgressBar();
-        scrollToEl(step4El);
-      } else {
-        btn.classList.add('wrong');
-        sfx.wrong();
-        fbBox.className = 'feedback-banner err reveal mt-12';
-        fbBox.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">差一点点，再试一次！</div><div>提示：回头瞄一眼刚才图里的规律，再点正确选项。</div>`;
-      }
+    flow.step = 4;
+    step4El.classList.remove('hidden');
+    step4El.classList.add('reveal');
+    updateProgressBar();
+    hydratePendingMath(step4El);
+    scrollToEl(step4El);
+  };
+
+  const renderQuizStage2 = () => {
+    flow.quizStage = 2;
+    flow.variant = generateVariantForLesson(lesson.id);
+    flow.variantSubmitted = false;
+    updateMasteryLights();
+    updateProgressBar();
+
+    quizBody.innerHTML = `
+      <div class="section-hint mt-8">换了一组全新数字，不靠背答案再算 1 次：</div>
+      <div class="ml-quiz-q">${renderRichText(flow.variant.q)}</div>
+      <div class="opt-list" id="ml-var-opts">
+        ${flow.variant.opts
+          .map(
+            (opt, i) => `
+          <button type="button" class="opt-btn" data-ml-var-opt="${i}">
+            <span class="opt-key">${OPT_KEYS[i] || i + 1}</span>
+            <span>${renderRichText(opt)}</span>
+          </button>`
+          )
+          .join('')}
+      </div>
+      <div id="ml-quiz-feedback" class="hidden mt-12"></div>
+    `;
+    hydratePendingMath(quizBody);
+
+    const varBtns = Array.from(quizBody.querySelectorAll('[data-ml-var-opt]'));
+    const fbBox = quizBody.querySelector('#ml-quiz-feedback');
+    varBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (flow.variantSubmitted) return;
+        const picked = Number(btn.dataset.mlVarOpt);
+        const isRight = picked === flow.variant.ans;
+        flow.variantSubmitted = true;
+
+        varBtns.forEach((b, idx) => {
+          b.disabled = true;
+          if (idx === flow.variant.ans) b.classList.add('correct');
+          else if (idx === picked && !isRight) b.classList.add('wrong');
+        });
+
+        if (isRight) {
+          fbBox.className = 'feedback-banner ok reveal mt-12';
+          fbBox.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">双灯全亮！换数照样秒杀！</div><div>${renderRichText(flow.variant.exp)}</div>`;
+          hydratePendingMath(fbBox);
+          completeLesson();
+        } else {
+          sfx.wrong();
+          fbBox.className = 'feedback-banner err reveal mt-12';
+          fbBox.innerHTML = `
+            <div style="font-weight:700;margin-bottom:4px;">这组数字算偏了一点，看一眼思路马上再试：</div>
+            <div>${renderRichText(flow.variant.exp)}</div>
+            <div class="btn-row mt-12">
+              <button type="button" class="btn btn-primary btn-sm" id="ml-retry-variant">${icon('refresh', 14)} 换一组数字再试 1 道</button>
+              <button type="button" class="btn btn-outline btn-sm" id="ml-skip-variant">看懂了，直接看总结</button>
+            </div>
+          `;
+          hydratePendingMath(fbBox);
+          fbBox.querySelector('#ml-retry-variant')?.addEventListener('click', () => {
+            sfx.tap();
+            renderQuizStage2();
+          });
+          fbBox.querySelector('#ml-skip-variant')?.addEventListener('click', () => {
+            sfx.tap();
+            completeLesson();
+          });
+        }
+      });
     });
-  });
+  };
+
+  const renderQuizStage1 = () => {
+    flow.quizStage = 1;
+    flow.q1Right = false;
+    updateMasteryLights();
+
+    quizBody.innerHTML = `
+      <div class="ml-quiz-q">${renderRichText(lesson.step3_quiz.question)}</div>
+      <div class="opt-list" id="ml-quiz-opts">
+        ${lesson.step3_quiz.options
+          .map(
+            (opt, i) => `
+          <button type="button" class="opt-btn" data-ml-opt="${i}">
+            <span class="opt-key">${OPT_KEYS[i] || i + 1}</span>
+            <span>${renderRichText(opt)}</span>
+          </button>`
+          )
+          .join('')}
+      </div>
+      <div id="ml-quiz-feedback" class="hidden mt-12"></div>
+    `;
+    hydratePendingMath(quizBody);
+
+    const optBtns = Array.from(quizBody.querySelectorAll('[data-ml-opt]'));
+    const fbBox = quizBody.querySelector('#ml-quiz-feedback');
+    optBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (flow.q1Right) return;
+        const picked = Number(btn.dataset.mlOpt);
+        const isRight = picked === lesson.step3_quiz.answer;
+
+        optBtns.forEach((b) => b.classList.remove('wrong', 'correct'));
+        if (isRight) {
+          flow.q1Right = true;
+          btn.classList.add('correct');
+          optBtns.forEach((b) => { b.disabled = true; });
+          sfx.correct();
+
+          const dot1 = root.querySelector('#ml-dot-1');
+          if (dot1) {
+            dot1.className = 'mastery-dot on';
+            dot1.innerHTML = `${icon('check', 13)} 1. 基础验证`;
+          }
+
+          fbBox.className = 'feedback-banner ok reveal mt-12';
+          fbBox.innerHTML = `
+            <div style="font-weight:700;margin-bottom:4px;">第 1 盏灯点亮！</div>
+            <div>${renderRichText(lesson.step3_quiz.explain)}</div>
+            <button type="button" class="btn btn-cta btn-sm mt-12" id="ml-go-stage-2">
+              ${icon('refresh', 15)} 趁热打铁：换数做第 2 题点亮双灯 →
+            </button>
+          `;
+          hydratePendingMath(fbBox);
+          fbBox.querySelector('#ml-go-stage-2')?.addEventListener('click', () => {
+            sfx.tap();
+            renderQuizStage2();
+          });
+          scrollToEl(fbBox);
+        } else {
+          btn.classList.add('wrong');
+          sfx.wrong();
+          fbBox.className = 'feedback-banner err reveal mt-12';
+          fbBox.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">差一点点，再试一次！</div><div>提示：回头瞄一眼刚才图里的规律，再点正确选项。</div>`;
+        }
+      });
+    });
+  };
+
+  renderQuizStage1();
 
   root.querySelector('#ml-next-lesson')?.addEventListener('click', () => {
     sfx.tap();

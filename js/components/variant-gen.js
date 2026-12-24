@@ -437,6 +437,450 @@ export const VARIANT_TEMPLATES = [
   }
 ];
 
+/* ==================== 补齐 14 节初中 + 6 节高中微课同型变式生成器（Math Academy 闭环用） ==================== */
+const LESSON_VARIANT_GENERATORS = {
+  'jl-abs-distance'() {
+    const a = randInt(1, 5);
+    const d = randInt(2, 4);
+    const lo = a - d;
+    const hi = a + d;
+    const correct = `$${lo} < x < ${hi}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$x < ${lo}$ 或 $x > ${hi}$`,
+      `$${-hi} < x < ${-lo}$`,
+      `$${a} < x < ${hi + 1}$`,
+      `$${lo - 1} < x < ${hi - 1}$`
+    ]);
+    return {
+      topic: '数轴与绝对值距离',
+      q: `不等式 $|x - ${a}| < ${d}$ 的解集是（　　）`,
+      opts,
+      ans,
+      exp: `$|x - ${a}| < ${d}$ 表示数轴上到点 $${a}$ 的距离小于 $${d}$，向左走 $${d}$ 格到 $${lo}$，向右走 $${d}$ 格到 $${hi}$，故为 ${correct}。`
+    };
+  },
+  'jl-ineq-mirror'() {
+    const k = randInt(2, 5);
+    const root = pick([-4, -3, -2, -1, 1, 2, 3, 4]);
+    const rhs = -k * root;
+    const correct = `$x < ${root}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$x > ${root}$`,
+      `$x < ${-root}$`,
+      `$x > ${-root}$`,
+      `$x < ${root + 2}$`,
+      `$x > ${root - 2}$`
+    ]);
+    return {
+      topic: '不等式乘除负数变号',
+      q: `解不等式 $-${k}x > ${rhs}$，结果是（　　）`,
+      opts,
+      ans,
+      exp: `两边同时除以负数 $-${k}$ 时，数轴左右翻面，不等号必须把 $>$ 变成 $<$，得 $x < \\frac{${rhs}}{-${k}} = ${root}$。`
+    };
+  },
+  'jl-mul-area'() {
+    const b = randInt(2, 6);
+    const mid = 2 * b;
+    const c = b * b;
+    const isPlus = Math.random() < 0.5;
+    const sgn = isPlus ? '+' : '-';
+    const correct = `$x^2 ${sgn} ${mid}x + ${c}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$x^2 ${sgn} ${c}$`,
+      `$x^2 ${sgn} ${b}x + ${c}$`,
+      `$x^2 ${isPlus ? '-' : '+'} ${mid}x + ${c}$`,
+      `$x^2 ${sgn} ${mid}x - ${c}$`
+    ]);
+    return {
+      topic: '完全平方面积展开',
+      q: `展开 $(x ${sgn} ${b})^2$ 的结果是（　　）`,
+      opts,
+      ans,
+      exp: `面积法切四块：大块 $x^2$、小块 $+${c}$，别忘了中间两块长条合并为 $${sgn}${mid}x$，得 ${correct}。`
+    };
+  },
+  'jl-cross-rect'() {
+    const p = randInt(1, 4);
+    const q = randInt(p + 1, 6);
+    const b = p + q;
+    const c = p * q;
+    const correct = `$(x + ${p})(x + ${q})$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$(x - ${p})(x - ${q})$`,
+      `$(x + 1)(x + ${c})$`,
+      `$(x + ${p})(x - ${q})$`,
+      `$(x + ${p + 1})(x + ${q - 1})$`
+    ]);
+    return {
+      topic: '十字相乘因式分解',
+      q: `把 $x^2 + ${b}x + ${c}$ 因式分解的结果是（　　）`,
+      opts,
+      ans,
+      exp: `找两个数乘积为 $${c}$、和为 $${b}$：正好是 $${p}$ 与 $${q}$，故拆成 ${correct}。`
+    };
+  },
+  'jl-complete-sq'() {
+    const h = randInt(2, 5);
+    const b = 2 * h;
+    const extra = randInt(1, 5);
+    const c = h * h + extra;
+    const correct = `$(x + ${h})^2 + ${extra}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$(x + ${h})^2 + ${c}$`,
+      `$(x + ${b})^2 + ${extra}$`,
+      `$(x + ${h})^2 - ${extra}$`,
+      `$(x - ${h})^2 + ${extra}$`
+    ]);
+    return {
+      topic: '配方法几何补角',
+      q: `把 $x^2 + ${b}x + ${c}$ 配方成顶点式，结果是（　　）`,
+      opts,
+      ans,
+      exp: `一次项系数 $${b}$ 的一半是 $${h}$，补角需要 $${h}^2 = ${h * h}$，剩 $+${c} - ${h * h} = +${extra}$，得 ${correct}。`
+    };
+  },
+  'jl-line-stairs'() {
+    const x1 = randInt(0, 2);
+    const dx = randInt(1, 3);
+    const k = pick([-3, -2, -1, 2, 3, 4]);
+    const y1 = randInt(-2, 3);
+    const x2 = x1 + dx;
+    const y2 = y1 + k * dx;
+    const correct = `$${k}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${-k}$`,
+      `$${k + 1}$`,
+      `$${k - 1}$`,
+      `$${k * 2}$`
+    ]);
+    return {
+      topic: '一次函数与斜率楼梯',
+      q: `经过点 $(${x1}, ${y1})$ 和 $(${x2}, ${y2})$ 的直线，其斜率 $k$ 为（　　）`,
+      opts,
+      ans,
+      exp: `斜率就是“纵差除以横差”：$k = \\frac{${y2} - (${y1})}{${x2} - ${x1}} = \\frac{${y2 - y1}}{${dx}} = ${k}$。`
+    };
+  },
+  'jl-vieta-roots'() {
+    const r1 = pick([-3, -2, -1, 1, 2]);
+    const r2 = r1 + pick([2, 3, 4]);
+    const b = -(r1 + r2);
+    const c = r1 * r2;
+    const expr = `x^2 ${signedTerm(b, 'x')} ${signedConst(c)}`.replace(/\s+/g, ' ').trim();
+    const askSum = Math.random() < 0.5;
+    const val = askSum ? r1 + r2 : r1 * r2;
+    const correct = `$${val}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${-val}$`,
+      `$${askSum ? r1 * r2 : r1 + r2}$`,
+      `$${val + 2}$`,
+      `$${val - 2}$`,
+      `$${val + 3}$`,
+      `$${val - 1}$`
+    ]);
+    return {
+      topic: '韦达定理两根关系',
+      q: `已知方程 $${expr} = 0$ 的两根为 $x_1, x_2$，则 ${askSum ? '$x_1 + x_2$' : '$x_1 x_2$'} 等于（　　）`,
+      opts,
+      ans,
+      exp: `由韦达定理：$x_1 + x_2 = -\\frac{b}{a} = ${r1 + r2}$，$x_1 x_2 = \\frac{c}{a} = ${r1 * r2}$。`
+    };
+  },
+  'jl-pythagoras-trig'() {
+    const tri = pick([
+      { a: 3, b: 4, c: 5 },
+      { a: 6, b: 8, c: 10 },
+      { a: 5, b: 12, c: 13 }
+    ]);
+    const askSin = Math.random() < 0.5;
+    const correct = askSin ? `$${fracTex(tri.a, tri.c)}$` : `$${fracTex(tri.b, tri.c)}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${fracTex(tri.b, tri.c)}$`,
+      `$${fracTex(tri.a, tri.c)}$`,
+      `$${fracTex(tri.a, tri.b)}$`,
+      `$${fracTex(tri.b, tri.a)}$`,
+      `$${fracTex(tri.c, tri.a)}$`
+    ]);
+    return {
+      topic: '勾股定理与锐角三角比',
+      q: `直角三角形两直角边分别为 $${tri.a}$ 和 $${tri.b}$，其中对边为 $${tri.a}$ 的锐角记为 $\\theta$，则 ${askSin ? '$\\sin\\theta$' : '$\\cos\\theta$'} 等于（　　）`,
+      opts,
+      ans,
+      exp: `先用勾股定理得斜边 $c = \\sqrt{${tri.a}^2 + ${tri.b}^2} = ${tri.c}$，再套“正弦对边比斜边、余弦邻边比斜边”得 ${correct}。`
+    };
+  },
+  'jl-power-ladder'() {
+    const base = pick([2, 3]);
+    const p = randInt(2, 3);
+    const val = Math.pow(base, p);
+    const correct = `$\\frac{1}{${val}}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$-${val}$`,
+      `$${val}$`,
+      `$-\\frac{1}{${val}}$`,
+      `$\\frac{1}{${base * p}}$`
+    ]);
+    return {
+      topic: '负整数指数幂',
+      q: `计算 $${base}^{-${p}}$ 的值是（　　）`,
+      opts,
+      ans,
+      exp: `负指数表示“取倒数”而不是加负号：$${base}^{-${p}} = \\frac{1}{${base}^{${p}}} = \\frac{1}{${val}}$。`
+    };
+  },
+  'jl-delta-elevator'() {
+    const kind = pick(['two', 'one', 'zero']);
+    let b; let c; let ansTxt;
+    if (kind === 'two') { b = 4; c = randInt(-2, 3); ansTxt = '2 个不同实根'; }
+    else if (kind === 'one') { const h = randInt(2, 4); b = 2 * h; c = h * h; ansTxt = '1 个实根（相切）'; }
+    else { b = 2; c = randInt(3, 6); ansTxt = '无实根'; }
+    const delta = b * b - 4 * c;
+    const expr = `x^2 + ${b}x ${signedConst(c)}`.replace(/\s+/g, ' ').trim();
+    const { opts, ans } = buildOptions(ansTxt, ['2 个不同实根', '1 个实根（相切）', '无实根', '无法判断']);
+    return {
+      topic: '判别式与实根个数',
+      q: `一元二次方程 $${expr} = 0$ 的实数根个数是（　　）`,
+      opts,
+      ans,
+      exp: `算判别式 $\\Delta = b^2 - 4ac = ${b}^2 - 4\\times 1\\times(${c}) = ${delta}$，${delta > 0 ? '大于 0 有 2 个不同实根' : delta === 0 ? '等于 0 恰有 1 个实根' : '小于 0 无实根'}。`
+    };
+  },
+  'jl-inverse-rect'() {
+    const k = pick([4, 6, 8, 10, 12]);
+    const isNeg = Math.random() < 0.4;
+    const realK = isNeg ? -k : k;
+    const correct = `$${k}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${k / 2}$`,
+      `$${k * 2}$`,
+      `$-${k}$`,
+      `$${k + 2}$`
+    ]);
+    return {
+      topic: '反比例函数面积不变性',
+      q: `点 $P$ 在反比例函数 $y = \\frac{${realK}}{x}$ 图象上，过 $P$ 分别向两坐标轴作垂线，围成的矩形面积恒为（　　）`,
+      opts,
+      ans,
+      exp: `矩形面积 $= |x|\\cdot|y| = |xy| = |k| = |${realK}| = ${k}$（面积永远是非负数）。`
+    };
+  },
+  'jl-linear-system'() {
+    const x = randInt(1, 4);
+    const y = x + pick([1, 2, 3]);
+    const s = x + y;
+    const d = x - y;
+    const correct = `$(${x}, ${y})$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$(${y}, ${x})$`,
+      `$(${x + 1}, ${y - 1})$`,
+      `$(${-x}, ${y})$`,
+      `$(${x}, ${-y})$`,
+      `$(${x + 2}, ${y})$`
+    ]);
+    return {
+      topic: '二元一次方程组与交点',
+      q: `直线 $x + y = ${s}$ 与直线 $x - y = ${d}$ 的交点坐标是（　　）`,
+      opts,
+      ans,
+      exp: `两式相加得 $2x = ${s + d} \\implies x = ${x}$，代回得 $y = ${y}$，交点即方程组的解 ${correct}。`
+    };
+  },
+  'jl-circle-angle'() {
+    const inscribed = pick([25, 30, 35, 40, 50, 55]);
+    const central = inscribed * 2;
+    const askCentral = Math.random() < 0.5;
+    const correct = askCentral ? `$${central}^\\circ$` : `$${inscribed}^\\circ$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${inscribed}^\\circ$`,
+      `$${central}^\\circ$`,
+      `$${90 - inscribed}^\\circ$`,
+      `$${180 - central}^\\circ$`,
+      `$${central + 20}^\\circ$`
+    ]);
+    return {
+      topic: '圆心角与圆周角关系',
+      q: askCentral
+        ? `同弧所对的圆周角为 $${inscribed}^\\circ$，则它所对的圆心角为（　　）`
+        : `同弧所对的圆心角为 $${central}^\\circ$，则它所对的圆周角为（　　）`,
+      opts,
+      ans,
+      exp: `同弧所对的圆心角永远是圆周角的 $2$ 倍：$${central}^\\circ = 2\\times ${inscribed}^\\circ$。`
+    };
+  },
+  'jl-similar-scale'() {
+    const k = pick([2, 3, 4]);
+    const s1 = randInt(2, 5);
+    const s2 = s1 * k * k;
+    const correct = `$${s2}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${s1 * k}$`,
+      `$${s2 + s1}$`,
+      `$${Math.max(1, s2 - s1)}$`,
+      `$${s2 + k}$`,
+      `$${s1 * (k + 1)}$`
+    ]);
+    return {
+      topic: '相似三角形面积比',
+      q: `两个相似三角形的相似比（边长比）为 $1 : ${k}$，若小三角形面积为 $${s1}$，则大三角形面积为（　　）`,
+      opts,
+      ans,
+      exp: `面积比等于相似比的**平方**：$1^2 : ${k}^2 = 1 : ${k * k}$，故大三角形面积 $= ${s1} \\times ${k * k} = ${s2}$。`
+    };
+  },
+  'hl-parity-fold'() {
+    const a = randInt(2, 6);
+    const val = randInt(3, 9);
+    const isOdd = Math.random() < 0.5;
+    const ansVal = isOdd ? -val : val;
+    const correct = `$${ansVal}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${-ansVal}$`,
+      `$0$`,
+      `$${val + a}$`,
+      `$${val - a}$`
+    ]);
+    return {
+      topic: '函数奇偶性求值',
+      q: `已知 $f(x)$ 是定义在 $\\mathbf{R}$ 上的${isOdd ? '奇函数' : '偶函数'}，且 $f(${a}) = ${val}$，则 $f(-${a}) =$（　　）`,
+      opts,
+      ans,
+      exp: `${isOdd ? '奇函数关于原点对称，$f(-x) = -f(x)$' : '偶函数关于 $y$ 轴对称，$f(-x) = f(x)$'}，故 $f(-${a}) = ${ansVal}$。`
+    };
+  },
+  'hl-exp-log-mirror'() {
+    const base = pick([2, 3, 5]);
+    const exp = randInt(2, 3);
+    const N = Math.pow(base, exp);
+    const correct = `$${exp}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${exp + 1}$`,
+      `$${exp + 2}$`,
+      `$${N}$`,
+      `$-${exp}$`,
+      `$${base + exp}$`
+    ]);
+    return {
+      topic: '指对互化求值',
+      q: `计算 $\\log_${base} ${N}$ 的值是（　　）`,
+      opts,
+      ans,
+      exp: `指对互化问的是“$${base}$ 的几次方等于 $${N}$？”因为 $${base}^{${exp}} = ${N}$，所以结果是 $${exp}$。`
+    };
+  },
+  'hl-deriv-tangent'() {
+    const a = randInt(1, 3);
+    const x0 = randInt(1, 3);
+    const slope = 2 * a * x0;
+    const correct = `$${slope}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${a * x0 * x0}$`,
+      `$${a * x0}$`,
+      `$${slope + 2}$`,
+      `$${2 * a}$`,
+      `$${slope + 1}$`,
+      `$${slope - 1}$`
+    ]);
+    return {
+      topic: '导数几何意义求切线斜率',
+      q: `曲线 $y = ${a === 1 ? '' : a}x^2$ 在点 $x = ${x0}$ 处的切线斜率为（　　）`,
+      opts,
+      ans,
+      exp: `先求导得 $y' = ${2 * a}x$，再把切点横坐标 $x = ${x0}$ 代入得切线斜率 $k = ${2 * a}\\times ${x0} = ${slope}$。`
+    };
+  },
+  'hl-ellipse-rope'() {
+    const a = pick([4, 5, 6, 7]);
+    const pf1 = randInt(2, a);
+    const pf2 = 2 * a - pf1;
+    const correct = `$${pf2}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${a - pf1 > 0 ? a - pf1 : a + 1}$`,
+      `$${pf2 + 2}$`,
+      `$${Math.max(1, pf2 - 2)}$`,
+      `$${2 * a}$`
+    ]);
+    return {
+      topic: '椭圆定长绳定义',
+      q: `已知椭圆 $\\frac{x^2}{${a * a}} + \\frac{y^2}{${(a - 1) * (a - 1)}} = 1$ 上一点 $P$ 到左焦点 $F_1$ 的距离为 $${pf1}$，则到右焦点 $F_2$ 的距离 $|PF_2| =$（　　）`,
+      opts,
+      ans,
+      exp: `椭圆定长绳规则：$|PF_1| + |PF_2| = 2a = ${2 * a}$，所以 $|PF_2| = ${2 * a} - ${pf1} = ${pf2}$。`
+    };
+  },
+  'hl-expect-seesaw'() {
+    const p1 = pick([2, 3, 4]); // 0.2 / 0.3 / 0.4
+    const p2 = 10 - p1;
+    const x1 = randInt(0, 2);
+    const x2 = x1 + pick([5, 10]);
+    const ex = (x1 * p1 + x2 * p2) / 10;
+    const exTxt = Number.isInteger(ex) ? String(ex) : ex.toFixed(1);
+    const correct = `$${exTxt}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${((x1 + x2) / 2).toFixed(1).replace(/\.0$/, '')}$`,
+      `$${((x1 * p2 + x2 * p1) / 10).toFixed(1).replace(/\.0$/, '')}$`,
+      `$${x2}$`,
+      `$${(ex + 1).toFixed(1).replace(/\.0$/, '')}$`
+    ]);
+    return {
+      topic: '离散随机变量数学期望',
+      q: `随机变量 $X$ 取 $${x1}$ 的概率为 $0.${p1}$，取 $${x2}$ 的概率为 $0.${p2}$，则数学期望 $E(X) =$（　　）`,
+      opts,
+      ans,
+      exp: `期望就是按概率加权的重心：$E(X) = ${x1}\\times 0.${p1} + ${x2}\\times 0.${p2} = ${exTxt}$。`
+    };
+  },
+  'hl-tri-sine-cos'() {
+    const a = pick([2, 4, 6]);
+    const b = pick([3, 5, 7]);
+    const correct = `$${fracTex(a * b, 4)}$`;
+    const { opts, ans } = buildOptions(correct, [
+      `$${fracTex(a * b, 2)}$`,
+      `$${a * b}$`,
+      `$${fracTex(a * b + 4, 4)}$`,
+      `$${a + b}$`,
+      `$${a * b + 2}$`
+    ]);
+    return {
+      topic: '三角形面积公式',
+      q: `在 $\\triangle ABC$ 中，已知 $a = ${a},\\ b = ${b},\\ C = 30^\\circ$，则 $\\triangle ABC$ 的面积为（　　）`,
+      opts,
+      ans,
+      exp: `直接代面积公式 $S = \\frac{1}{2}ab\\sin C = \\frac{1}{2}\\times ${a}\\times ${b}\\times \\frac{1}{2} = ${fracTex(a * b, 4)}$。`
+    };
+  }
+};
+
+export function generateVariantForLesson(lessonId) {
+  const matchedTpl = VARIANT_TEMPLATES.find((t) => t.lessonRef === lessonId);
+  if (matchedTpl) {
+    return {
+      id: `lvar-${matchedTpl.key}-${Date.now().toString(36)}`,
+      topic: matchedTpl.topic,
+      lessonRef: lessonId,
+      type: 1,
+      ...matchedTpl.generate()
+    };
+  }
+  const gen = LESSON_VARIANT_GENERATORS[lessonId];
+  if (gen) {
+    return {
+      id: `lvar-${lessonId}-${Date.now().toString(36)}`,
+      lessonRef: lessonId,
+      type: 1,
+      ...gen()
+    };
+  }
+  const fallback = pick(VARIANT_TEMPLATES);
+  return {
+    id: `lvar-fb-${Date.now().toString(36)}`,
+    topic: fallback.topic,
+    lessonRef: lessonId,
+    type: 1,
+    ...fallback.generate()
+  };
+}
+
 export function hasVariantForChapter(chapterId) {
   return VARIANT_TEMPLATES.some((t) => t.chapterId === chapterId);
 }

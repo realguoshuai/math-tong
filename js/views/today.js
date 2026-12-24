@@ -34,7 +34,7 @@ export async function renderTodayView(container, ctx) {
   const juniorLessons = getJuniorLessons();
   const hsLessons = getHighschoolLessons(gradeMeta.id);
 
-  const { score, target, labsDone, juniorLessonsDone } = store.computeBaseScore();
+  const { score, target, labsDone, juniorLessonsDone, marblesDone, bestSmartScore } = store.computeBaseScore();
   const ringCircumference = 245;
   const scoreRatio = Math.max(0.08, Math.min(1, score / target));
   const dashOffset = Math.round(ringCircumference * (1 - scoreRatio));
@@ -215,6 +215,22 @@ export async function renderTodayView(container, ctx) {
           </div>
           <span class="badge badge-primary">技能树</span>
         </button>
+        <button type="button" class="group-row" id="row-marbleslides">
+          <span class="row-ic ic-mint">${icon('compass', 18)}</span>
+          <div class="row-body">
+            <div class="row-title">函数弹珠吃星（6 关物理滑道）</div>
+            <div class="row-sub">拖参数改写函数曲线，让弹珠扫过 3 颗星</div>
+          </div>
+          <span class="badge ${marblesDone >= 6 ? 'badge-ok' : 'badge-primary'} num">${marblesDone}/6 通关</span>
+        </button>
+        <button type="button" class="group-row" id="row-smartscore">
+          <span class="row-ic ic-amber">${icon('flame', 18)}</span>
+          <div class="row-body">
+            <div class="row-title">SmartScore 动态熟练度冲分</div>
+            <div class="row-sub">0→100 实时计分 · 答错强制双栏错因对照</div>
+          </div>
+          <span class="badge ${bestSmartScore >= 80 ? 'badge-ok' : 'badge-warn'} num">${bestSmartScore > 0 ? `最高 ${bestSmartScore}` : '冲 80 过关'}</span>
+        </button>
       </div>
     </section>
 
@@ -335,6 +351,16 @@ export async function renderTodayView(container, ctx) {
   container.querySelector('#row-skill-tree')?.addEventListener('click', () => {
     sfx.tap();
     ctx.openSkillTree();
+  });
+
+  container.querySelector('#row-marbleslides')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openMarbleslides();
+  });
+
+  container.querySelector('#row-smartscore')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openSmartScore({ gradeId: gradeMeta.id });
   });
 
   container.querySelector('#row-next-real')?.addEventListener('click', () => {

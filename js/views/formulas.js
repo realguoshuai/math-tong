@@ -238,12 +238,25 @@ export async function renderFormulasView(container, ctx, params = {}) {
            .join('')}`
       : '';
 
+    const marblesDone = Object.values(state.marblesCleared || {}).filter(Boolean).length;
+    const marbleBannerHtml = `
+      <div class="ml-drawer-banner">
+        <div class="ml-drawer-banner-text">
+          <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;">
+            ${icon('compass', 16)} 函数弹珠吃星（${marblesDone}/6 关）
+          </div>
+          <div class="section-hint">调参数造曲线滑道，把一次/二次/绝对值/指数/正弦/反比例彻底玩透</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-open-marbleslides" style="flex-shrink:0;">开玩 ›</button>
+      </div>
+    `;
+
     const filteredTopics = viewState.chapterId === 'all'
       ? topics
       : topics.filter((t) => t.chapterId === viewState.chapterId || (currentChapter?.topicId && t.id === currentChapter.topicId));
     contentHtml = filteredTopics.length === 0 && !hsBlockHtml
-      ? '<div class="card empty-state">该章节暂未配置概念图解。</div>'
-      : hsBlockHtml + filteredTopics.map((t) => renderTopicConceptCard(t, state.conceptLearned?.[t.id])).join('');
+      ? marbleBannerHtml + '<div class="card empty-state">该章节暂未配置概念图解。</div>'
+      : marbleBannerHtml + hsBlockHtml + filteredTopics.map((t) => renderTopicConceptCard(t, state.conceptLearned?.[t.id])).join('');
   } else {
     const filteredFormulas = viewState.chapterId === 'all'
       ? formulas
@@ -339,6 +352,11 @@ export async function renderFormulasView(container, ctx, params = {}) {
     sfx.tap();
     viewState.mode = 'concept';
     renderFormulasView(container, ctx);
+  });
+
+  container.querySelector('#btn-open-marbleslides')?.addEventListener('click', () => {
+    sfx.tap();
+    ctx.openMarbleslides();
   });
 
   // 底部筛选抽屉事件

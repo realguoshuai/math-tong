@@ -1,5 +1,5 @@
 /**
- * 数学通 v1.11.1 PWA 应用入口：极简首屏壳 + 全视图/弹窗按需动态加载 + 默认静音 + KaTeX 异步回填
+ * 数学通 v1.12.0 PWA 应用入口：极简首屏壳 + 全视图/弹窗按需动态加载 + 默认静音 + KaTeX 异步回填
  */
 
 import { icon } from './components/icons.js';
@@ -140,6 +140,20 @@ const appContext = {
   async openVariant(opts = {}) {
     const { openVariantModal } = await import('./components/variant-gen.js');
     openVariantModal({
+      ...opts,
+      onFinish: () => renderCurrent()
+    });
+  },
+  async openMarbleslides(levelId = null) {
+    const { openMarbleslidesModal } = await import('./components/marbleslides-modal.js');
+    openMarbleslidesModal({
+      levelId,
+      onFinish: () => renderCurrent()
+    });
+  },
+  async openSmartScore(opts = {}) {
+    const { openSmartScoreModal } = await import('./components/smartscore-modal.js');
+    openSmartScoreModal({
       ...opts,
       onFinish: () => renderCurrent()
     });

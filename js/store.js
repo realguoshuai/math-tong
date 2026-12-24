@@ -47,6 +47,8 @@ function createDefaultProgress() {
     labCleared: {},
     juniorLessonsCleared: {},
     highschoolLessonsCleared: {},
+    marblesCleared: {},
+    smartScoreBest: {},
     blitzBest: { score: 0, maxCombo: 0 },
     sprintBest: { score: 0, count: 0, bestSec: 0 },
     sprintHistory: [],
@@ -104,6 +106,8 @@ function normalizeProgress(raw) {
     labCleared: src.labCleared && typeof src.labCleared === 'object' ? src.labCleared : {},
     juniorLessonsCleared: src.juniorLessonsCleared && typeof src.juniorLessonsCleared === 'object' ? src.juniorLessonsCleared : {},
     highschoolLessonsCleared: src.highschoolLessonsCleared && typeof src.highschoolLessonsCleared === 'object' ? src.highschoolLessonsCleared : {},
+    marblesCleared: src.marblesCleared && typeof src.marblesCleared === 'object' ? src.marblesCleared : {},
+    smartScoreBest: src.smartScoreBest && typeof src.smartScoreBest === 'object' ? src.smartScoreBest : {},
     blitzBest: { ...base.blitzBest, ...(src.blitzBest || {}) },
     sprintBest: { ...base.sprintBest, ...(src.sprintBest || {}) },
     sprintHistory: Array.isArray(src.sprintHistory) ? src.sprintHistory.slice(-20) : [],
@@ -238,11 +242,14 @@ export const store = {
     const labsDone = Math.min(7, Object.values(progress.labCleared || {}).filter(Boolean).length);
     const juniorLessonsDone = Math.min(14, Object.values(progress.juniorLessonsCleared || {}).filter(Boolean).length);
     const highschoolLessonsDone = Math.min(16, Object.values(progress.highschoolLessonsCleared || {}).filter(Boolean).length);
+    const marblesDone = Math.min(6, Object.values(progress.marblesCleared || {}).filter(Boolean).length);
+    const bestSmartScore = Math.max(0, ...Object.values(progress.smartScoreBest || {}).map((x) => x?.score || 0));
 
     // 1) 理解地基（最高 32 分）
-    const fPts = Math.min(1, fMastered / fTotal) * 12;
-    const tPts = Math.min(1, tLearned / tTotal) * 6;
-    const lPts = (labsDone / 7) * 5;
+    const fPts = Math.min(1, fMastered / fTotal) * 11;
+    const tPts = Math.min(1, tLearned / tTotal) * 5.5;
+    const lPts = (labsDone / 7) * 4.5;
+    const mPts = (marblesDone / 6) * 2;
     const jPts = (juniorLessonsDone / 14) * 3.5;
     const hPts = (highschoolLessonsDone / 16) * 5.5;
 
@@ -251,17 +258,18 @@ export const store = {
     const dPts = Math.min(1, dSolved / dTotal) * 11;
     const rPts = Math.min(1, rSolved / rTotal) * 7;
 
-    // 3) 限时实考检验（最高 12 分：15分钟冲刺 9 分 + 60秒排雷 3 分）
+    // 3) 限时实考检验（最高 12 分：15分钟冲刺 8 分 + SmartScore 熟练度 2 分 + 60秒排雷 2 分）
     const hist = Array.isArray(progress.sprintHistory) ? progress.sprintHistory : [];
     const bestSprint = Math.max(progress.sprintBest?.score || 0, ...hist.map((x) => x.score || 0));
     const recent3 = hist.slice(-3);
     const recentAvg = recent3.length ? recent3.reduce((s, x) => s + (x.score || 0), 0) / recent3.length : bestSprint;
     const effSprint = hist.length ? bestSprint * 0.4 + recentAvg * 0.6 : bestSprint;
-    const sprintPts = Math.min(1, effSprint / 41) * 9;
-    const blitzPts = Math.min(1, (progress.blitzBest?.score || 0) / 15) * 3;
+    const sprintPts = Math.min(1, effSprint / 41) * 8;
+    const smartPts = Math.min(1, bestSmartScore / 80) * 2;
+    const blitzPts = Math.min(1, (progress.blitzBest?.score || 0) / 15) * 2;
 
-    const score = Math.min(115, Math.round(45 + fPts + tPts + lPts + jPts + hPts + pPts + dPts + rPts + sprintPts + blitzPts));
-    return { score, target: 105, labsDone, juniorLessonsDone, highschoolLessonsDone, realSolved: rSolved };
+    const score = Math.min(115, Math.round(45 + fPts + tPts + lPts + mPts + jPts + hPts + pPts + dPts + rPts + sprintPts + smartPts + blitzPts));
+    return { score, target: 105, labsDone, juniorLessonsDone, highschoolLessonsDone, marblesDone, bestSmartScore, realSolved: rSolved };
   },
 
   /* ---- 多学习者管理 ---- */
@@ -360,6 +368,29 @@ export const store = {
     if (firstTime) touchActivity('formula');
     persistAll();
     return firstTime;
+  },
+
+  markMarbleCleared(levelId) {
+    if (!progress.marblesCleared) progress.marblesCleared = {};
+    const firstTime = !progress.marblesCleared[levelId];
+    progress.marblesCleared[levelId] = true;
+    if (firstTime) touchActivity('formula');
+    persistAll();
+    return firstTime;
+  },
+
+  recordSmartScore(scopeKey, score) {
+    if (!progress.smartScoreBest) progress.smartScoreBest = {};
+    const prev = progress.smartScoreBest[scopeKey] || { score: 0, sessions: 0 };
+    const isRecord = score > (prev.score || 0);
+    progress.smartScoreBest[scopeKey] = {
+      score: Math.max(prev.score || 0, score),
+      sessions: (prev.sessions || 0) + 1,
+      updatedAt: Date.now()
+    };
+    touchActivity('challenge');
+    persistAll();
+    return isRecord;
   },
 
   recordBlitz(score, maxCombo) {
